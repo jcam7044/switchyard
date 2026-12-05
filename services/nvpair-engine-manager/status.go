@@ -279,6 +279,7 @@ func (e *Executor) refreshPassiveStatus(engine string, st *engineState, key stat
 	}
 
 	enabled, _, _ := e.desired.get(engine)
+	declined := identified && e.passiveAdoptionDeclined(engine, st)
 	st.mu.Lock()
 	if st.opDone != nil || st.revision != key.revision {
 		run.stale = true
@@ -315,7 +316,7 @@ func (e *Executor) refreshPassiveStatus(engine string, st *engineState, key stat
 					st.binPath = ""
 				}
 			}
-		case identified && !st.stopping:
+		case identified && !st.stopping && !declined:
 			emit = !before.Running || !before.Healthy || !oldAdopted || before.Port != key.port
 			st.installed = true
 			st.running = true
@@ -438,6 +439,9 @@ func (e *Executor) reconcilePresence(ctx context.Context, engine string, st *eng
 		return presenceResult{Occupied: true}
 	}
 
+	if !allowWhileStopping && e.passiveAdoptionDeclined(engine, st) {
+		return presenceResult{Identified: true, Occupied: true}
+	}
 	st.mu.Lock()
 	if st.stopping && !allowWhileStopping {
 		st.mu.Unlock()
@@ -474,4 +478,26 @@ func (e *Executor) emitState(engine string) {
 		return
 	}
 	e.notify("engine:state-changed", e.snapshot(engine, st))
+}
+
+// passiveAdoptionDeclined reports whether a status check must leave an
+// identified listener alone because the user has not turned the engine on.
+//
+// It applies to a server the user runs (stop.may_leave_running): that server
+// answers whether or not the user wants PAIR to route to it, so finding it
+// listening says nothing about intent. Adopting it anyway would show the engine
+// as running while it is off, which the broker then refuses to route to. Only
+// saved ON intent adopts it passively; an explicit Start adopts it directly.
+func (e *Executor) passiveAdoptionDeclined(engine string, st *engineState) bool {
+	if sp := st.plat.Runtime.Stop; sp == nil || !sp.MayLeaveRunning {
+		return false
+	}
+	st.mu.Lock()
+	alreadyAdopted := st.running && st.adopted
+	st.mu.Unlock()
+	if alreadyAdopted {
+		return false
+	}
+	enabled, known, err := e.desired.get(engine)
+	return err != nil || !known || !enabled
 }

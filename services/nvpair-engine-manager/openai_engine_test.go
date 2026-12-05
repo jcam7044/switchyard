@@ -177,3 +177,52 @@ func TestOpenAIEngine_StopReleasesAServerItCannotStop(t *testing.T) {
 	assert.False(t, st.Running, "the engine is off even though its server still answers (%+v)", st)
 	assert.Empty(t, ex.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI], "a stopped engine advertises no models")
 }
+
+// TestOpenAIEngine_StaysOffAcrossARestartWhileItsServerRuns is the regression
+// guard for an engine shown as running while it was off: the user's server kept
+// answering after Stop, a restarted engine-manager found it, and reported the
+// engine running and not enabled, which the broker refuses to route to. Until
+// the user turns it on, finding the server must not make the engine running.
+func TestOpenAIEngine_StaysOffAcrossARestartWhileItsServerRuns(t *testing.T) {
+	srv := openAIServer(t, "my-model")
+	port := portOf(t, srv.URL)
+	dataDir := t.TempDir()
+	executorAt := func() *Executor {
+		manifest := bundledManifestSet(t)[engines.NameOpenAI]
+		key := runtime.GOOS + "/" + runtime.GOARCH
+		platform := manifest.Platforms[key]
+		platform.Runtime.Port = port
+		manifest.Platforms[key] = platform
+		reg := NewRegistry()
+		reg.engines[manifest.Engine] = manifest
+		return NewExecutor(reg, NewReporter(nil), func(string, any) {}, dataDir)
+	}
+	first := executorAt()
+	require.NoError(t, first.Install(context.Background(), engines.NameOpenAI))
+	require.NoError(t, first.Start(context.Background(), engines.NameOpenAI))
+	require.NoError(t, first.Stop(engines.NameOpenAI))
+
+	restarted := executorAt()
+	st, err := restarted.Status(engines.NameOpenAI)
+
+	require.NoError(t, err)
+	assert.False(t, st.Running, "an engine the user turned off stays off while its server answers (%+v)", st)
+	assert.Empty(t, restarted.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI])
+
+	require.NoError(t, restarted.Start(context.Background(), engines.NameOpenAI))
+	st, err = restarted.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.True(t, st.Running, "turning it on attaches to the running server (%+v)", st)
+}
+
+func TestOpenAIEngine_IsNotRunningBeforeTheUserTurnsItOn(t *testing.T) {
+	srv := openAIServer(t, "my-model")
+	ex := openAIExecutor(t, portOf(t, srv.URL))
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+
+	st, err := ex.Status(engines.NameOpenAI)
+
+	require.NoError(t, err)
+	assert.True(t, st.Installed)
+	assert.False(t, st.Running, "a server answering on the port is not a request to route to it (%+v)", st)
+}
