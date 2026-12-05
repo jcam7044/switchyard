@@ -318,6 +318,11 @@ type StopSpec struct {
 	Signal string   `json:"signal,omitempty"` // "term" (default) | "kill"
 	Cmd    []string `json:"cmd,omitempty"`    // optional explicit stop command
 	GraceS int      `json:"grace_s,omitempty"`
+	// MayLeaveRunning says the stop command is allowed to leave the server up,
+	// because the server may be one the user runs and PAIR only attached to.
+	// Stop then releases the engine once the command succeeds instead of
+	// waiting for the listener to close.
+	MayLeaveRunning bool `json:"may_leave_running,omitempty"`
 }
 
 // Action is a config-declared operation exposed over engine:action.

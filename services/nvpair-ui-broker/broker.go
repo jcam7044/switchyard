@@ -1533,8 +1533,14 @@ func (b *Broker) forwardEngineNotification(method string, params json.RawMessage
 			Port      int    `json:"port"`
 			Installed bool   `json:"installed"`
 			Enabled   bool   `json:"enabled"`
+			Running   bool   `json:"running"`
 		}
 		if json.Unmarshal(params, &state) == nil && state.Port > 0 && state.Port <= 65535 {
+			if profile, known := engineProxyProfileFor(state.Engine); known && profile.ExternalServer {
+				runtime := b.engineProxy(profile)
+				runtime.backendPort.Store(int32(state.Port))
+				runtime.externalRunning.Store(state.Installed && state.Enabled && state.Running)
+			}
 			if profile, known := engineProxyProfileFor(state.Engine); known && profile.LoadOnRequest {
 				runtime := b.engineProxy(profile)
 				runtime.backendPort.Store(int32(state.Port))

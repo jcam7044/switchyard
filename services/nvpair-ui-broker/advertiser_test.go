@@ -222,3 +222,50 @@ func TestOllamaFacade_IsPendingBackend(t *testing.T) {
 	})
 	require.True(t, b.ollamaFacadeIsPendingBackend(), "recovery must keep probes blocked until the proxy vacates 11434")
 }
+
+// TestExternalServer_FollowsReportedPortAndRunningState covers a server the
+// user runs: its port comes from engine-manager's state report, which may
+// differ from the engine's default, and it is advertised only while
+// engine-manager reports it running. Turning the engine off must stop routing
+// to it even though the server keeps answering.
+func TestExternalServer_FollowsReportedPortAndRunningState(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer backend.Close()
+	_, portText, err := net.SplitHostPort(backend.Listener.Addr().String())
+	require.NoError(t, err)
+	backendPort, err := strconv.Atoi(portText)
+	require.NoError(t, err)
+	proxyPort := 44000
+	if backendPort == proxyPort {
+		proxyPort++
+	}
+
+	profile, ok := engineProxyProfileFor("openai")
+	require.True(t, ok)
+	require.True(t, profile.ExternalServer, "the OpenAI-compatible engine is a user-run server")
+	b := brokerWithEngineProxyProfile(profile)
+	b.regCache = relay.NewRegistrationCache()
+	b.engineProxy(profile).backendPort.Store(int32(profile.EnginePortBase))
+	updates := attachAdvertiserProxy(t, b, profile, proxyPort)
+	report := func(running bool) {
+		params, err := json.Marshal(map[string]any{"engine": "openai", "port": backendPort, "installed": true, "enabled": running, "running": running})
+		require.NoError(t, err)
+		b.forwardEngineNotification("engine:state-changed", params)
+	}
+
+	report(true)
+	b.reconcileAdvertiseEngine(profile, backend.Client())
+
+	registrations := b.regCache.Snapshot()
+	require.Len(t, registrations, 1, "a running server on its reported port is advertised")
+	assert.Equal(t, noderec.ServiceOpenAI, registrations[0].Service)
+	update := <-updates
+	assert.Equal(t, backendPort, update.Port, "the backend follows the reported port, not the default")
+
+	report(false)
+	b.reconcileAdvertiseEngine(profile, backend.Client())
+
+	assert.Empty(t, b.regCache.Snapshot(), "an engine turned off is not advertised while its server still answers")
+}

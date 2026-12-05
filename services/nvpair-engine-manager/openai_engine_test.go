@@ -159,3 +159,21 @@ func TestOpenAIEngine_StartRunsTheStartScriptWhenNothingIsListening(t *testing.T
 	require.NoError(t, err)
 	assert.False(t, st.Running, "Stop runs the stop script (%+v)", st)
 }
+
+// TestOpenAIEngine_StopReleasesAServerItCannotStop covers turning the engine
+// off while the user's own server keeps running: the default stop script does
+// nothing, and that is a successful stop rather than a failure. A later status
+// check must not attach to the still-running server behind the user's Stop.
+func TestOpenAIEngine_StopReleasesAServerItCannotStop(t *testing.T) {
+	srv := openAIServer(t, "my-model")
+	ex := openAIExecutor(t, portOf(t, srv.URL))
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+	require.NoError(t, ex.Start(context.Background(), engines.NameOpenAI))
+
+	require.NoError(t, ex.Stop(engines.NameOpenAI), "the server staying up is expected for a server PAIR does not own")
+
+	st, err := ex.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.False(t, st.Running, "the engine is off even though its server still answers (%+v)", st)
+	assert.Empty(t, ex.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI], "a stopped engine advertises no models")
+}

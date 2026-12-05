@@ -64,7 +64,8 @@
           "cmd": [
             "{install_dir}/stop.sh"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     },
@@ -88,7 +89,8 @@
           "cmd": [
             "{install_dir}/stop.sh"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     },
@@ -112,7 +114,8 @@
           "cmd": [
             "{install_dir}/stop.sh"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     },
@@ -136,7 +139,8 @@
           "cmd": [
             "{install_dir}/stop.sh"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     },
@@ -163,7 +167,8 @@
           "cmd": [
             "{install_dir}\\stop.cmd"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     },
@@ -190,7 +195,8 @@
           "cmd": [
             "{install_dir}\\stop.cmd"
           ],
-          "grace_s": 15
+          "grace_s": 15,
+          "may_leave_running": true
         }
       }
     }

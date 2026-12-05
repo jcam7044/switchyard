@@ -232,7 +232,7 @@ applies to the host the test runs on.
 | `start` | string[][] | command mode | Ordered bring-up commands (each an argv) for `command` mode, e.g. `[["{cli}","server","start","--port","{port}"]]`. |
 | `cli` | string | no | The engine's control-CLI path for this platform, referenced as `{cli}` by start/stop/actions so the manifest's **global** actions resolve to the correct per-OS binary. |
 | `ready` | probe | no | Readiness probe; `start` waits for it before reporting Running. |
-| `stop` | object | no | Process mode: `signal` (`"term"` default, or `"kill"`) + `grace_s` (seconds before force-kill). Command mode: `cmd` (argv) to bring the engine down. |
+| `stop` | object | no | Process mode: `signal` (`"term"` default, or `"kill"`) + `grace_s` (seconds before force-kill). Command mode: `cmd` (argv) to bring the engine down. `may_leave_running: true` lets a successful `cmd` leave the listener up, for a server the user runs that PAIR only attached to; Stop then releases the engine instead of waiting for the port to close. |
 | `health` | probe | no | Periodic liveness probe while Running; `interval_s` between checks. |
 
 A **probe** is `{ "http": "<url>", "status": <int>, "timeout_s": <int>, "interval_s": <int> }`

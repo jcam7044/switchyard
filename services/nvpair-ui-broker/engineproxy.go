@@ -55,6 +55,14 @@ type engineProxyProfile struct {
 	// engine-specific compatibility-port takeover requires it.
 	Ownership engineOwnership
 
+	// ExternalServer marks a server the user runs rather than one PAIR installs.
+	// Its port is whatever engine-manager reports, which the user may have set
+	// outside the settings flow, so the broker follows engine:state-changed
+	// instead of assuming EnginePortBase. Because a server PAIR does not own
+	// keeps answering after the user turns the engine off, it is advertised
+	// only while engine-manager reports it enabled and running.
+	ExternalServer bool
+
 	// HealthProbePath is the path whose 200 means "this engine is answering".
 	// Ollama's liveness convention is a plain GET of the root; an
 	// OpenAI-compatible engine answers on its model list.
@@ -119,6 +127,11 @@ type engineProxyRuntime struct {
 	// as a reason to fail closed rather than assume a default.
 	backendPort atomic.Int32
 
+	// externalRunning is engine-manager's last report that an ExternalServer
+	// engine is enabled and running. It gates advertisement; see
+	// engineProxyProfile.ExternalServer.
+	externalRunning atomic.Bool
+
 	// startupPort is the explicit port the next spawn should bind. Zero lets
 	// the proxy restore its own persisted port.
 	startupPort atomic.Int32
@@ -174,7 +187,7 @@ func buildEngineProxyProfiles() []engineProxyProfile {
 		// An OpenAI-compatible server is usually started outside PAIR, so the
 		// broker has no takeover authority over it. /health is not part of the
 		// OpenAI API; /v1/models is.
-		"openai": {Ownership: adoptedEngine, HealthProbePath: "/v1/models"},
+		"openai": {Ownership: adoptedEngine, ExternalServer: true, HealthProbePath: "/v1/models"},
 	}
 	out := make([]engineProxyProfile, 0, len(engines.All()))
 	for _, e := range engines.All() {

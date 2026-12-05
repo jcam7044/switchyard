@@ -678,7 +678,7 @@ func (e *Executor) runCommandStop(st *engineState, engine string, rt Runtime, po
 	if runErr != nil {
 		return fmt.Errorf("stop %s: %w", engine, runErr)
 	}
-	if rt.Ready != nil {
+	if rt.Ready != nil && !sp.MayLeaveRunning {
 		grace := 5 * time.Second
 		if sp.GraceS > 0 {
 			grace = time.Duration(sp.GraceS) * time.Second

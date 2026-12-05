@@ -205,6 +205,7 @@ func (b *Broker) reconcileAdvertiseEngine(profile engineProxyProfile, client *ht
 	up := enginePort > 0 &&
 		proxyPort > 0 &&
 		enginePort != proxyPort &&
+		(!profile.ExternalServer || b.engineProxy(profile).externalRunning.Load()) &&
 		checkEngineHealth(profile, client, enginePort)
 	if up {
 		b.registerService(noderec.RegisterParams{Service: profile.DiscoveryService, Port: proxyPort})

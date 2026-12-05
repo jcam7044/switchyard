@@ -50,6 +50,10 @@ If you want PAIR to start and stop the server, edit the scripts:
 - `stop.sh` (`stop.cmd`) runs when you stop the engine in PAIR. Leave it as an
   empty script if PAIR should never stop a server you manage yourself.
 
+Turning the engine off always stops PAIR routing to it. If the stop script
+leaves the server running, the server keeps serving its own clients; PAIR just
+stops sending it requests.
+
 Selecting **Install** again keeps scripts you have edited.
 
 ## Clients
