@@ -6,7 +6,7 @@ import type { GpuInfo, SystemTopology } from '@/shared/types/hardware'
 /**
  * Inference-ready GPU selection for the node charts.
  *
- * PAIR UI does NO client-side GPU classification. The backend tells us which
+ * Switchyard UI does NO client-side GPU classification. The backend tells us which
  * hardware is inference-ready via the node-level
  * `SystemTopology.inferenceHardwareIds` list (see the routing limitations in
  * docs/services-parity.md):

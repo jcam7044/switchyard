@@ -818,7 +818,7 @@ func (c *catalogService) fetchHF(ctx context.Context, q url.Values) ([]hfModelRo
 		return nil, fmt.Errorf("build model catalog request: %w", withoutURL(err))
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PAIR/1.0")
+	req.Header.Set("User-Agent", "Switchyard/1.0")
 
 	resp, err := c.client.Do(req)
 	if err != nil {

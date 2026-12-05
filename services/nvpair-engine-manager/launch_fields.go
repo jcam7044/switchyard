@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// These are PAIR's policy fields, independent of any engine or CLI syntax.
+// These are Switchyard's policy fields, independent of any engine or CLI syntax.
 // Their validators cannot be weakened by a manifest. Proxy ports belong to the
 // broker and are deliberately not injectable into an engine's arguments.
 type launchField struct {

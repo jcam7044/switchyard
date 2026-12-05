@@ -202,7 +202,7 @@ func TestLlamaCPP_UsesOpenAIInventoryAndChat(t *testing.T) {
 	require.Equal(t, observedRequest{http.MethodPost, "/v1/chat/completions", "llama-demo", 1}, <-observed)
 }
 
-// A Personal AI Router proxy answers /v1/models with the whole cluster's
+// A Switchyard proxy answers /v1/models with the whole cluster's
 // inventory and forwards /api/v1/models to one node, so the aggregated list must
 // win. The native list still supplies the type and capability fields the
 // generation filter needs.
@@ -343,7 +343,7 @@ func TestConnection_IsLocalOnly(t *testing.T) {
 	}
 }
 
-// The default must be the proxy facade (1234), not PAIR's managed LM Studio
+// The default must be the proxy facade (1234), not Switchyard's managed LM Studio
 // backend (1235+). Defaulting to the backend would bypass lmstudio-proxy and
 // route nothing through the cluster.
 func TestLMStudio_UsesPort1234ByDefault(t *testing.T) {

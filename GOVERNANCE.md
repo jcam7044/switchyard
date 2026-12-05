@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Governance
 
-NVIDIA Personal AI Router (PAIR) is developed through pull-request review.
+Switchyard is developed through pull-request review.
 Project maintainers review proposed changes and merge them after acceptance.
 
 ## How Changes Are Accepted
@@ -30,7 +30,7 @@ A release updates the following together:
 - Notices
 - Affected documentation
 - Release notes on the
-  [releases page](https://github.com/NVIDIA/Personal-AI-Router/releases)
+  [releases page](https://github.com/jcam7044/switchyard/releases)
 
 Artifact publication is a separate controlled process. This document does not
 define that process.

@@ -511,8 +511,8 @@ func TestE2EStdinClose_StopsEngine(t *testing.T) {
 	cfg := t.TempDir()
 	home := t.TempDir()
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		writeFakeManifest(t, dir)
 	}

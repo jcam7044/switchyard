@@ -395,10 +395,10 @@ func (m Model) banner() string {
 	//
 	// The shortest option fits minTerminalWidth, so one of these always fits.
 	for _, text := range []string{
-		fmt.Sprintf(" PAIR %s is available (you have %s) - %s",
+		fmt.Sprintf(" Switchyard %s is available (you have %s) - %s",
 			m.updateLatest, ReleaseVersion, updateReleasesPage),
-		fmt.Sprintf(" PAIR %s is available (you have %s)", m.updateLatest, ReleaseVersion),
-		fmt.Sprintf(" PAIR %s is available", m.updateLatest),
+		fmt.Sprintf(" Switchyard %s is available (you have %s)", m.updateLatest, ReleaseVersion),
+		fmt.Sprintf(" Switchyard %s is available", m.updateLatest),
 		" Update available",
 	} {
 		if lipgloss.Width(text+dismiss) <= m.width {

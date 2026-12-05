@@ -31,8 +31,8 @@ func TestEngineManager_HandlesLifecycleRequestsOverStdio(t *testing.T) {
 	// Drop the test manifest in every location os.UserConfigDir might
 	// resolve to, so the child finds it regardless of OS.
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),                                    // Windows %LocalAppData%, Linux $XDG_CONFIG_HOME
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"), // macOS
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),                                    // Windows %LocalAppData%, Linux $XDG_CONFIG_HOME
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"), // macOS
 	} {
 		writeFakeManifest(t, dir)
 	}
@@ -83,8 +83,8 @@ func TestE2EPortSave_PreservesLaunchOverrides(t *testing.T) {
 		},
 	}
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
 		require.NoError(t, writeJSONAtomic(filepath.Join(dir, "ollama.json"), override))
@@ -113,8 +113,8 @@ func TestEngineManager_PreservesDesiredStateAcrossShutdown(t *testing.T) {
 	cfg := t.TempDir()
 	home := t.TempDir()
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		writeFakeManifest(t, dir)
 	}
@@ -162,8 +162,8 @@ func TestE2EPrepareShutdown_CancelsStartingEngine(t *testing.T) {
 	platform.Runtime.Ready.TimeoutS = 120
 	manifest.Platforms[hostKey()] = platform
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		writeE2EManifest(t, dir, manifest)
 	}
@@ -388,7 +388,7 @@ func TestEngineManager_RelaysSettingsRebindAndReloadsWorker(t *testing.T) {
 	engine := "llamacpp"
 	port, err := freePort()
 	require.NoError(t, err)
-	for _, dir := range []string{filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"), filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines")} {
+	for _, dir := range []string{filepath.Join(cfg, "Switchyard", "Switchyard", "engines"), filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines")} {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
 		require.NoError(t, writeJSONAtomic(filepath.Join(dir, engine+".json"), map[string]any{"engine": engine, "runtime": map[string]int{"port": port}}))
 	}

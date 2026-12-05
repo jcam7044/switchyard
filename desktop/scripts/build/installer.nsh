@@ -9,7 +9,7 @@
 ; `npm start` need none of this.
 
 !macro pairCloseRunningProcesses
-  DetailPrint "Checking for running NVIDIA PAIR processes..."
+  DetailPrint "Checking for running Switchyard processes..."
   ; taskkill exits non-zero when the image isn't running; nsExec routes that
   ; into the log and we never check the return code, so a missing process is a
   ; no-op and never aborts the (un)installer. Keep this list in sync with
@@ -41,14 +41,14 @@
 ; of that section, so an appended customUnInstallSection would never execute.
 ;
 ; Per-user data here means settings, logs, cluster identity and certificates,
-; and engines NVIDIA PAIR installed (those are removed by
+; and engines Switchyard installed (those are removed by
 ; pairUninstallManagedEngines above, which runs first). Downloaded model weights
 ; live outside these roots and are never touched: every engine declares its
 ; model store as models_dir, and a test in services/nvpair-engine-manager fails
 ; if one of them resolves inside the app data root.
 ;
 ; UNINSTALLER SAFETY: only ever delete the three per-user AppData roots and the
-; exact PAIR-managed vLLM payload below.
+; exact Switchyard-managed vLLM payload below.
 ; Never touch $INSTDIR (C:\Program Files\...). The uninstaller itself lives at
 ; $INSTDIR\Uninstall ${PRODUCT_FILENAME}.exe and is removed by the template's
 ; own RMDir /r $INSTDIR + DeleteRegKey; deleting it here would orphan the
@@ -63,23 +63,18 @@
 ;
 ; Per-user data roots (kept in sync with src/shared/constants/app.ts
 ; APP_ORG/APP_DATA_DIR_NAME and the Go appdir
-; "Nvidia Corporation/Personal AI Router"):
-;   - Shared app data:    %LOCALAPPDATA%\Nvidia Corporation\Personal AI Router
-;   - Previous app data:  %LOCALAPPDATA%\NVIDIA Corporation\PAIR
+; "Switchyard/Switchyard"):
+;   - Shared app data:    %LOCALAPPDATA%\Switchyard\Switchyard
 ;   - electron-updater:   %LOCALAPPDATA%\nvpair-updater
 ;   - Managed vLLM:       %USERPROFILE%\.nvpair\engine-bin\vllm
-; On Windows the "NVIDIA Corporation" / "Nvidia Corporation" casing resolves to
-; the same case-insensitive folder.
 ; Per-user data roots. Keep in sync with src/shared/constants/app.ts and the
 ; append-only inventory in repo-root scripts/wipe-app-data.ps1 / wipe-app-data.sh.
 !macro pairRemoveUserData
-  DetailPrint "Removing NVIDIA PAIR user data..."
+  DetailPrint "Removing Switchyard user data..."
   ClearErrors
   ReadEnvStr $0 LOCALAPPDATA
   ReadEnvStr $1 USERPROFILE
-  RMDir /r "$0\Nvidia Corporation\Personal AI Router"
-  RMDir /r "$0\NVIDIA Corporation\PAIR"
-  RMDir "$0\NVIDIA Corporation"
+  RMDir /r "$0\Switchyard\Switchyard"
   RMDir /r "$0\nvpair-updater"
   RMDir /r "$1\.nvpair\engine-bin\vllm"
   RMDir "$1\.nvpair\engine-bin"
@@ -87,16 +82,16 @@
   ClearErrors
 !macroend
 
-; Remove the engines NVIDIA PAIR installed, which the data-root removal below
+; Remove the engines Switchyard installed, which the data-root removal below
 ; cannot do on its own. Ollama and llama.cpp install under a data root and so
 ; disappear with it, but LM Studio's vendor installer always lands in
 ; %USERPROFILE%\.lmstudio and nothing here ever reached it — so removing "the
-; engines NVIDIA PAIR installed" removed one engine and left the other.
+; engines Switchyard installed" removed one engine and left the other.
 ;
 ; engine-manager owns this because the manifests do: it knows each engine's
 ; install location, and it skips each engine's model store, so the prompt's
 ; promise that downloaded models are kept holds for engine files too. It also
-; only removes an install PAIR recorded as its own, so a copy of LM Studio the
+; only removes an install Switchyard recorded as its own, so a copy of LM Studio the
 ; user installed themselves is left alone.
 ;
 ; ORDER MATTERS: this must run before pairRemoveUserData (the records of which
@@ -108,14 +103,14 @@
 ; when an individual engine cannot be removed, so every failure mode here lets
 ; the uninstall continue.
 !macro pairUninstallManagedEngines
-  DetailPrint "Removing engines NVIDIA PAIR installed..."
+  DetailPrint "Removing engines Switchyard installed..."
   nsExec::ExecToLog '"$INSTDIR\resources\cli-bin\nvpair-engine-manager.exe" --uninstall-managed'
 !macroend
 
 ; Best-effort: when the user opts to remove data, stop any process whose
 ; executable lives UNDER one of the data roots (e.g. an engine like Ollama
-; running from %LOCALAPPDATA%\Nvidia Corporation\Personal AI Router\engine-bin\)
-; or the PAIR-managed vLLM directory
+; running from %LOCALAPPDATA%\Switchyard\Switchyard\engine-bin\)
+; or the Switchyard-managed vLLM directory
 ; so RMDir /r can then delete it. Scoped by ExecutablePath, so an external
 ; Ollama installed elsewhere is never touched. nsExec::ExecToLog never aborts the (un)installer,
 ; PowerShell swallows its own errors (-ErrorAction SilentlyContinue), and a
@@ -123,30 +118,28 @@
 ; uninstall continue. PowerShell reads $env:LOCALAPPDATA itself so usernames
 ; containing spaces need no extra quoting.
 !macro pairKillProcessesInDataDirs
-  DetailPrint "Stopping any processes running from NVIDIA PAIR data folders..."
-  nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and ($$_.ExecutablePath -like \"$$env:LOCALAPPDATA\NVIDIA Corporation\PAIR\*\" -or $$_.ExecutablePath -like \"$$env:LOCALAPPDATA\Nvidia Corporation\Personal AI Router\*\" -or $$_.ExecutablePath -like \"$$env:USERPROFILE\.nvpair\engine-bin\vllm\*\") } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"'
+  DetailPrint "Stopping any processes running from Switchyard data folders..."
+  nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and ($$_.ExecutablePath $$_.ExecutablePath -like \"$$env:LOCALAPPDATA\Switchyard\Switchyard\*\" -or $$_.ExecutablePath -like \"$$env:USERPROFILE\.nvpair\engine-bin\vllm\*\") } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"'
   ; Give the OS a moment to release the file handles before RMDir /r.
   Sleep 1000
 !macroend
 
 ; Non-fatal fallback: if something still held a binary open under a data root
-; (e.g. %LOCALAPPDATA%\Nvidia Corporation\Personal AI Router\engine-bin\) and the kill above
+; (e.g. %LOCALAPPDATA%\Switchyard\Switchyard\engine-bin\) and the kill above
 ; didn't catch it in time, RMDir /r leaves it behind. List whatever survived and
 ; continue — the uninstall must never abort over locked user data.
 !macro pairWarnIfDataRemains
   ReadEnvStr $0 LOCALAPPDATA
   ReadEnvStr $1 USERPROFILE
   StrCpy $9 ""
-  IfFileExists "$0\Nvidia Corporation\Personal AI Router\*.*" 0 +2
-    StrCpy $9 "$9$\n$0\Nvidia Corporation\Personal AI Router"
-  IfFileExists "$0\NVIDIA Corporation\PAIR\*.*" 0 +2
-    StrCpy $9 "$9$\n$0\NVIDIA Corporation\PAIR"
+  IfFileExists "$0\Switchyard\Switchyard\*.*" 0 +2
+    StrCpy $9 "$9$\n$0\Switchyard\Switchyard"
   IfFileExists "$0\nvpair-updater\*.*" 0 +2
     StrCpy $9 "$9$\n$0\nvpair-updater"
   IfFileExists "$1\.nvpair\engine-bin\vllm\*.*" 0 +2
     StrCpy $9 "$9$\n$1\.nvpair\engine-bin\vllm"
   StrCmp $9 "" pairNoLeftover
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Some NVIDIA PAIR data could not be removed because files were still in use (for example, a running engine such as Ollama).$\n$\nClose those programs, then delete these folders manually:$9"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Some Switchyard data could not be removed because files were still in use (for example, a running engine such as Ollama).$\n$\nClose those programs, then delete these folders manually:$9"
   pairNoLeftover:
 !macroend
 
@@ -160,75 +153,75 @@
 ; closed to anything off the local link, so covering all profiles does not
 ; expose the node on untrusted public networks.
 ;
-; The rule names keep the "Personal AI Router" prefix even though the product is
-; shown as NVIDIA PAIR: pairRemoveFirewallRules, including the copy inside every
+; The rule names keep the "Switchyard" prefix even though the product is
+; shown as Switchyard: pairRemoveFirewallRules, including the copy inside every
 ; already-installed uninstaller, deletes rules by exact name. Renaming them would
 ; leave the old allow rules behind on upgraded machines.
 !macro pairAddFirewallRules
-  DetailPrint "Adding NVIDIA PAIR firewall rules..."
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Engine Proxy" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-proxy.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Node Info" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-node-info.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Node Scanner" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-node-scanner.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Workload Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Errors" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-errors.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Cluster Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-cluster-manager.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Engine Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-engine-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  DetailPrint "Adding Switchyard firewall rules..."
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Engine Proxy" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-proxy.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Node Info" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-node-info.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Node Scanner" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-node-scanner.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Workload Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Errors" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-errors.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Cluster Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-cluster-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Engine Manager" dir=in action=allow program="$INSTDIR\resources\cli-bin\nvpair-engine-manager.exe" enable=yes profile=any remoteip=localsubnet'
   ; No mDNS rule for nvpair-proxy: it opens no UDP socket. Its routing targets
   ; arrive over the broker's discovery relay, and zeroconf/miekg are indirect
   ; dependencies it never browses with. The pre-unification ollama-proxy did
   ; browse, which is where this rule came from; the delete below stays so an
   ; upgrade clears the inherited entry.
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router mDNS Node Info (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-node-info.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router mDNS Node Scanner (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-node-scanner.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router mDNS Workload Manager (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router mDNS Errors (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-errors.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Workload Manager (TCP 14320)" dir=in action=allow protocol=TCP localport=14320 program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Cluster Manager (TCP 14321)" dir=in action=allow protocol=TCP localport=14321 program="$INSTDIR\resources\cli-bin\nvpair-cluster-manager.exe" enable=yes profile=any remoteip=localsubnet'
-  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Personal AI Router Engine Manager (TCP 14322)" dir=in action=allow protocol=TCP localport=14322 program="$INSTDIR\resources\cli-bin\nvpair-engine-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard mDNS Node Info (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-node-info.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard mDNS Node Scanner (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-node-scanner.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard mDNS Workload Manager (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard mDNS Errors (UDP 5353)" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\resources\cli-bin\nvpair-errors.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Workload Manager (TCP 14320)" dir=in action=allow protocol=TCP localport=14320 program="$INSTDIR\resources\cli-bin\nvpair-workload-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Cluster Manager (TCP 14321)" dir=in action=allow protocol=TCP localport=14321 program="$INSTDIR\resources\cli-bin\nvpair-cluster-manager.exe" enable=yes profile=any remoteip=localsubnet'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Switchyard Engine Manager (TCP 14322)" dir=in action=allow protocol=TCP localport=14322 program="$INSTDIR\resources\cli-bin\nvpair-engine-manager.exe" enable=yes profile=any remoteip=localsubnet'
 !macroend
 
 !macro pairRemoveFirewallRules
-  DetailPrint "Removing NVIDIA PAIR firewall rules..."
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Engine Proxy"'
+  DetailPrint "Removing Switchyard firewall rules..."
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Engine Proxy"'
   ; The per-engine rules a pre-unification install created. Deleting a rule
   ; that does not exist is a harmless no-op, and without these an upgrade
   ; leaves rules pointing at binaries this version no longer ships.
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Ollama Proxy"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router LM Studio Proxy"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Node Info"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Node Scanner"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Workload Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Errors"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Cluster Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Engine Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Ollama Proxy"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard LM Studio Proxy"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Node Info"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Node Scanner"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Workload Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Errors"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Cluster Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Engine Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS (UDP 5353)"'
   ; Pre-unification; see above.
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS LM Studio Proxy (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS Node Info (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS Node Scanner (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS Workload Manager (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router mDNS Errors (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Workload Manager (TCP 14320)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Cluster Manager (TCP 14321)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Personal AI Router Engine Manager (TCP 14322)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS LM Studio Proxy (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Node Info (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Node Scanner (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Workload Manager (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Errors (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Workload Manager (TCP 14320)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Cluster Manager (TCP 14321)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Engine Manager (TCP 14322)"'
   ; Remove pre-rebrand rules left by older installations.
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Ollama Proxy"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR LM Studio Proxy"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Node Info"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Node Scanner"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Workload Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Errors"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Cluster Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Engine Manager"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS LM Studio Proxy (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS Node Info (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS Node Scanner (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS Workload Manager (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR mDNS Errors (UDP 5353)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Workload Manager (TCP 14320)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Cluster Manager (TCP 14321)"'
-  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="PAIR Engine Manager (TCP 14322)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Ollama Proxy"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard LM Studio Proxy"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Node Info"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Node Scanner"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Workload Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Errors"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Cluster Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Engine Manager"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS LM Studio Proxy (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Node Info (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Node Scanner (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Workload Manager (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard mDNS Errors (UDP 5353)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Workload Manager (TCP 14320)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Cluster Manager (TCP 14321)"'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Switchyard Engine Manager (TCP 14322)"'
 !macroend
 
 !macro customHeader
@@ -278,7 +271,7 @@
 ; fine — a delete-pending lock left by the previous version's uninstaller, or an
 ; endpoint-protection agent removing binaries as they land — therefore finishes
 ; as a "successful" install: registry entries written, shortcuts created, and no
-; application behind them. That is what a user sees as "PAIR.exe has been
+; application behind them. That is what a user sees as "Switchyard.exe has been
 ; changed or moved" from a shortcut that never had a target.
 ;
 ; Checking the app executable and the broker is enough: they come from the same
@@ -310,7 +303,7 @@
     Delete "$newDesktopLink"
     Delete "$newStartMenuLink"
     ClearErrors
-    MessageBox MB_OK|MB_ICONSTOP "NVIDIA PAIR could not be installed.$\n$\nThe installer unpacked its files but these executables are missing:$9$\n$\nThis usually means security software removed them, or a previous version was still running and held them open. Close NVIDIA PAIR, allow it in your security software, and run the installer again.$\n$\nUninstall the partial installation from Add/Remove Programs first if the problem repeats." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Switchyard could not be installed.$\n$\nThe installer unpacked its files but these executables are missing:$9$\n$\nThis usually means security software removed them, or a previous version was still running and held them open. Close Switchyard, allow it in your security software, and run the installer again.$\n$\nUninstall the partial installation from Add/Remove Programs first if the problem repeats." /SD IDOK
     SetErrorLevel 2
     Quit
   ${endif}
@@ -326,7 +319,7 @@
   ${if} ${Errors}
     ClearErrors
     Delete "$INSTDIR\resources\installer-tools\VC_redist.x64.exe"
-    MessageBox MB_OK|MB_ICONSTOP "NVIDIA PAIR could not start the Microsoft Visual C++ Runtime installer.$\n$\nRestart Windows and run this installer again. If the problem continues, install the latest supported Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe, then retry." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Switchyard could not start the Microsoft Visual C++ Runtime installer.$\n$\nRestart Windows and run this installer again. If the problem continues, install the latest supported Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe, then retry." /SD IDOK
     SetErrorLevel 3
     Quit
   ${endif}
@@ -343,7 +336,7 @@
     DetailPrint "Microsoft Visual C++ Runtime installed; Windows restart required."
     SetRebootFlag true
   ${else}
-    MessageBox MB_OK|MB_ICONSTOP "NVIDIA PAIR could not install the Microsoft Visual C++ Runtime (exit code $8).$\n$\nRestart Windows and run this installer again. If the problem continues, install the latest supported Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe, then retry." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Switchyard could not install the Microsoft Visual C++ Runtime (exit code $8).$\n$\nRestart Windows and run this installer again. If the problem continues, install the latest supported Visual C++ Redistributable from https://aka.ms/vc14/vc_redist.x64.exe, then retry." /SD IDOK
     SetErrorLevel 3
     Quit
   ${endif}
@@ -385,7 +378,7 @@
     ${if} $PairInteractiveUninstall == "1"
       ; A plain MessageBox (no /SD) still displays in NSIS silent mode, so the
       ; one-click interactive uninstall shows this prompt. Default button = No.
-      MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also remove all NVIDIA PAIR data?$\n$\nThis permanently deletes your settings, logs, cluster identity and certificates, and any engines NVIDIA PAIR installed. Your downloaded models are not removed, and neither are engines you installed yourself. Click No to keep your data for a future reinstall." IDYES pairDataYes IDNO pairDataDone
+      MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also remove all Switchyard data?$\n$\nThis permanently deletes your settings, logs, cluster identity and certificates, and any engines Switchyard installed. Your downloaded models are not removed, and neither are engines you installed yourself. Click No to keep your data for a future reinstall." IDYES pairDataYes IDNO pairDataDone
       pairDataYes:
         StrCpy $8 "1"
       pairDataDone:

@@ -171,7 +171,7 @@ func settingsUnavailableReason(snap enginesettings.Snapshot) string {
 		return snap.Reason
 	}
 	if snap.Adopted {
-		return "this engine was already running when PAIR found it, so PAIR does not own how it starts"
+		return "this engine was already running when Switchyard found it, so Switchyard does not own how it starts"
 	}
 	return "this engine's startup settings cannot be edited right now"
 }

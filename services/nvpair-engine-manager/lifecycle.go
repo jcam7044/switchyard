@@ -218,7 +218,7 @@ func (e *Executor) doStart(ctx context.Context, st *engineState, engine string, 
 		return refuse(fmt.Errorf("cannot start engine %q on port %d: the port is occupied by a service that did not identify as %s", engine, port, st.manifest.DisplayName))
 	}
 	// Not reported: a client offers Install, not Start, for an engine that is
-	// not installed, and an engine removed outside PAIR would otherwise raise an
+	// not installed, and an engine removed outside Switchyard would otherwise raise an
 	// error on every launch that restores it.
 	if !pathInstalled {
 		return fmt.Errorf("engine %q is not installed", engine)
@@ -584,7 +584,7 @@ func (e *Executor) doStop(st *engineState, engine string) error {
 				e.markStopped(st, engine)
 				return nil
 			}
-			// The listener is still up. If it's a PAIR-managed orphan on our
+			// The listener is still up. If it's a Switchyard-managed orphan on our
 			// own port — our engine binary left running by a prior run that
 			// lost its handle — reclaim it by terminating the PID bound to the
 			// port, so a user OFF actually takes effect instead of being
@@ -987,7 +987,7 @@ func (e *Executor) retryFailedStops() {
 // stopEngines stops the named engines and returns those whose stop failed
 // through a process handle or a stop command, the failures a later attempt can
 // fix. Without either, doStop declines a foreign listener or has already
-// escalated against PAIR's own orphan, and a retry would only repeat that.
+// escalated against Switchyard's own orphan, and a retry would only repeat that.
 //
 // Engines stop concurrently. Each doStop can wait up to the manifest grace
 // (default 5s) for its engine to exit, so a sequential sweep would take

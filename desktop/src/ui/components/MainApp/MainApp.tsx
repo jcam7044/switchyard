@@ -3,7 +3,7 @@
 
 /**
  * Main App Component
- * Root component for the PAIR management application
+ * Root component for the Switchyard management application
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'

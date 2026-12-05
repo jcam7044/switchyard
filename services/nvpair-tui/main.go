@@ -92,7 +92,7 @@ func main() {
 	appearanceSettled()
 	// Recorded because a wrong answer is visible but unexplained: the operator
 	// sees colours that do not suit their terminal and has nothing telling
-	// them what PAIR concluded, or that --appearance would override it.
+	// them what Switchyard concluded, or that --appearance would override it.
 	slog.Debug("terminal appearance", "requested", string(chosen),
 		"using", string(ui.DetectedAppearance()))
 

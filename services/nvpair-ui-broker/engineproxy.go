@@ -33,7 +33,7 @@ import (
 type engineOwnership int
 
 const (
-	// adoptedEngine — the engine may have been started outside PAIR, so the
+	// adoptedEngine — the engine may have been started outside Switchyard, so the
 	// broker has no takeover authority over it. It is repositioned only while
 	// stopped, and even then the move is deferred until the proxy has proved
 	// it holds the facade port. Ollama.
@@ -55,10 +55,10 @@ type engineProxyProfile struct {
 	// engine-specific compatibility-port takeover requires it.
 	Ownership engineOwnership
 
-	// ExternalServer marks a server the user runs rather than one PAIR installs.
+	// ExternalServer marks a server the user runs rather than one Switchyard installs.
 	// Its port is whatever engine-manager reports, which the user may have set
 	// outside the settings flow, so the broker follows engine:state-changed
-	// instead of assuming EnginePortBase. Because a server PAIR does not own
+	// instead of assuming EnginePortBase. Because a server Switchyard does not own
 	// keeps answering after the user turns the engine off, it is advertised
 	// only while engine-manager reports it enabled and running.
 	ExternalServer bool
@@ -184,7 +184,7 @@ func buildEngineProxyProfiles() []engineProxyProfile {
 		"lmstudio": {Ownership: managedEngine, HealthProbePath: "/v1/models"},
 		"llamacpp": {Ownership: managedEngine, HealthProbePath: "/health"},
 		"vllm":     {Ownership: managedEngine, HealthProbePath: "/health"},
-		// An OpenAI-compatible server is usually started outside PAIR, so the
+		// An OpenAI-compatible server is usually started outside Switchyard, so the
 		// broker has no takeover authority over it. /health is not part of the
 		// OpenAI API; /v1/models is.
 		"openai": {Ownership: adoptedEngine, ExternalServer: true, HealthProbePath: "/v1/models"},

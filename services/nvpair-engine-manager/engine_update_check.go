@@ -109,7 +109,7 @@ func readEngineVersionJSON(client *http.Client, req *http.Request, result any) e
 	return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(result)
 }
 
-// Use the node's original loopback port. A PAIR proxy marks identity probes
+// Use the node's original loopback port. A Switchyard proxy marks identity probes
 // as unsupported, and a redirect could supply a different engine's version.
 func (e *Executor) readRunningEngineVersion(ctx context.Context, port int, path string, result any) error {
 	endpoint := url.URL{Scheme: "http", Host: fmt.Sprintf("127.0.0.1:%d", port), Path: path}

@@ -45,7 +45,7 @@ func requireMulticastOrFail(t *testing.T, err error) {
 
 // testResponder builds a Responder with fixed fields so the record-building
 // tests don't depend on the host's real interfaces or hostname. hostName is
-// the synthetic host record PAIR claims, never a machine name; the instance
+// the synthetic host record Switchyard claims, never a machine name; the instance
 // name "myhost" stays a display name and owns no address record of its own.
 func testResponder(txt []string) *Responder {
 	r := &Responder{
@@ -126,7 +126,7 @@ func TestNewResponder_NormalizesNames(t *testing.T) {
 
 // TestNewResponder_DoesNotAdvertiseTheOperatingSystemHostname is the red for
 // the real defect: NewResponder used to derive its host record — the SRV target
-// and the name its A records answer under — from os.Hostname(), so PAIR
+// and the name its A records answer under — from os.Hostname(), so Switchyard
 // claimed the machine's name and macOS answered the contention by renaming the
 // computer's Local hostname (issue #229). It runs the constructor for real,
 // which needs a multicast-capable interface, so it skips on that one named
@@ -372,7 +372,7 @@ func sortedRecordStrings(rrs []dns.RR) []string {
 }
 
 // TestGoodbye_RetractsEveryRecordTheResponderClaimed is the D4 red: on
-// shutdown PAIR must retract the SRV, TXT and A records it claimed at TTL 0,
+// shutdown Switchyard must retract the SRV, TXT and A records it claimed at TTL 0,
 // not just the PTR. Peers handed only a PTR retraction keep a live SRV target,
 // TXT and A cached for up to the 120s record TTL, resolving and connecting to
 // a node that is already gone for that whole window. It drives goodbyeMsg and

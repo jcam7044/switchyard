@@ -229,7 +229,7 @@ None. The store is in-memory for the process lifetime, guarded by one `sync.RWMu
 
 - **Owned**: the merged in-memory error map keyed by `(nodeId, id)`, the `er` peer set projected from the last relay snapshot, the push-target set holding each peer's candidate `host:port` list and cluster UUID, and the address confirmed reachable for each peer. All transient.
 - **Source of truth**: for local-origin entries, yes, for the life of the process — it is the node's registry of record and what the UI renders. For peer entries, no: the origin node is authoritative and its next push replaces them wholesale. Across a restart there is no source of truth at all; the producers are, and they re-emit.
-- **Storage**: none written. No database, no state file, and no log file of its own — logs go to `stderr`. The only on-disk reads are the cluster materials under `--cluster-dir`, which the broker defaults to `cluster/` inside the per-user data directory `<base>/Nvidia Corporation/Personal AI Router`, where `<base>` is `%LocalAppData%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` on Linux, and `~/Library/Application Support` on macOS.
+- **Storage**: none written. No database, no state file, and no log file of its own — logs go to `stderr`. The only on-disk reads are the cluster materials under `--cluster-dir`, which the broker defaults to `cluster/` inside the per-user data directory `<base>/Switchyard/Switchyard`, where `<base>` is `%LocalAppData%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` on Linux, and `~/Library/Application Support` on macOS.
 
 ## 10. Design Constraints
 

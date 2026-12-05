@@ -272,7 +272,7 @@ func (b *Broker) validateSettingsPortsLocked(ctx context.Context, engine string,
 	if alias := b.currentOllamaHostAlias().Port; alias > 0 {
 		reserved[alias] = true
 	}
-	// Include every registered PAIR listener, including services added later.
+	// Include every registered Switchyard listener, including services added later.
 	if b.regCache != nil {
 		for _, service := range b.regCache.Snapshot() {
 			if service.Port > 0 && !isEngineDiscoveryService(service.Service) {
@@ -281,7 +281,7 @@ func (b *Broker) validateSettingsPortsLocked(ctx context.Context, engine string,
 		}
 	}
 	if reserved[config.ServerPort] || reserved[config.ProxyPort] {
-		return fmt.Errorf("a selected port is reserved by a PAIR service or proxy alias")
+		return fmt.Errorf("a selected port is reserved by a Switchyard service or proxy alias")
 	}
 	var installed struct {
 		Engines []struct {

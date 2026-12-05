@@ -15,9 +15,9 @@ runner is engine-agnostic: **adding an engine is a manifest, not code.**
   `nvpair-engine-manager/manifests/*.json` (e.g. `ollama.json`).
 - **User / third-party** manifests are read at runtime from
   the per-user data dir's `engines/*.json`
-  (`%LocalAppData%\Nvidia Corporation\Personal AI Router\engines\` on Windows,
-  `~/.config/Nvidia Corporation/Personal AI Router/engines/` on Linux,
-  `~/Library/Application Support/Nvidia Corporation/Personal AI Router/engines/` on macOS).
+  (`%LocalAppData%\Switchyard\Switchyard\engines\` on Windows,
+  `~/.config/Switchyard/Switchyard/engines/` on Linux,
+  `~/Library/Application Support/Switchyard/Switchyard/engines/` on macOS).
 
 A user manifest **overrides** a bundled one with the same `engine` name,
 so a vendor or operator can ship or tweak an engine without rebuilding. The
@@ -44,7 +44,7 @@ An invalid existing override is left intact and the save fails.
 
 For editable launch settings, `runtime.editable_launch` declares optional
 `fixed_args`, command-mode `start_index` (default zero), and `controls` that
-bind an engine's syntax to PAIR's policy fields. The bundled manifests reference
+bind an engine's syntax to Switchyard's policy fields. The bundled manifests reference
 [manifest.schema.json](manifest.schema.json) for editor validation. Engine-manager
 also validates bindings at load, including cross-control constraints that JSON
 Schema does not express. Unknown properties inside `editable_launch` are errors.
@@ -67,7 +67,7 @@ Schema does not express. Unknown properties inside `editable_launch` are errors.
 | `value` | Format binding policy fields, with literal text between them. For example, `{server.host}:{server.port}` or `tcp://{server.host}:{server.port}`. |
 | `implicit` | Value supplied by flag presence, such as `true` for `--cors` or `false` for `--no-cors`. Omit for flags that consume a value. Environment sources always consume an explicit value. |
 
-PAIR has a small, fixed policy surface:
+Switchyard has a small, fixed policy surface:
 
 | Field | Policy |
 | --- | --- |
@@ -171,13 +171,13 @@ already worked. A symlinked target is unlinked, never descended into.
 ### Model stores
 
 Model weights are the most expensive thing on a user's disk and the only thing
-PAIR cannot replace for them. Two separate removals have to leave them alone:
+Switchyard cannot replace for them. Two separate removals have to leave them alone:
 
 1. **`engine:uninstall`**, which removes the engine. The runner skips
    `models_dir` in every `uninstall.remove` target, so this is handled as long
    as file deletion goes through `remove` rather than a command. The same
    applies to the app uninstaller's `--uninstall-managed` pass, which removes
-   the engines PAIR installed and preserves every store.
+   the engines Switchyard installed and preserves every store.
 2. **The app-level "remove all data" uninstall**, which deletes the entire app
    data directory. Nothing can exempt a subdirectory of it, so the only defense
    is for `models_dir` to resolve somewhere else entirely.
@@ -185,17 +185,17 @@ PAIR cannot replace for them. Two separate removals have to leave them alone:
 That second one is why `models_dir` must be a literal path. By default,
 `{install_dir}` is inside the app data root, so any store derived from it is
 destroyed when a user uninstalls the app. A platform may declare an external
-`install_dir`, but that PAIR-owned path must also be in the app wipe inventory,
+`install_dir`, but that Switchyard-owned path must also be in the app wipe inventory,
 so it is no safer for models. Keep the store separate from both locations.
 An explicit `install_dir` must also stay outside `models_dir`: uninstall refuses
 to remove anything inside the protected store, including an engine payload.
 For the host platform, relative paths are resolved against the service's working
 directory before checking this separation.
 
-Declare the engine's own default where it has one, so PAIR and a user's own copy
+Declare the engine's own default where it has one, so Switchyard and a user's own copy
 of that engine share a library rather than downloading the same weights twice.
 Ollama (`~/.ollama`) and LM Studio (`~/.lmstudio/models`) both work that way:
-PAIR leaves their location alone and simply names it. `~/.llamacpp` is **PAIR's
+Switchyard leaves their location alone and simply names it. `~/.llamacpp` is **Switchyard's
 own choice** — llama.cpp defaults to a platform cache directory instead — which
 is why the manifest has to set `LLAMA_CACHE` explicitly. What matters for either
 kind is a stable path in the user's home, outside the app data root.
@@ -232,7 +232,7 @@ applies to the host the test runs on.
 | `start` | string[][] | command mode | Ordered bring-up commands (each an argv) for `command` mode, e.g. `[["{cli}","server","start","--port","{port}"]]`. |
 | `cli` | string | no | The engine's control-CLI path for this platform, referenced as `{cli}` by start/stop/actions so the manifest's **global** actions resolve to the correct per-OS binary. |
 | `ready` | probe | no | Readiness probe; `start` waits for it before reporting Running. |
-| `stop` | object | no | Process mode: `signal` (`"term"` default, or `"kill"`) + `grace_s` (seconds before force-kill). Command mode: `cmd` (argv) to bring the engine down. `may_leave_running: true` lets a successful `cmd` leave the listener up, for a server the user runs that PAIR only attached to; Stop then releases the engine instead of waiting for the port to close. |
+| `stop` | object | no | Process mode: `signal` (`"term"` default, or `"kill"`) + `grace_s` (seconds before force-kill). Command mode: `cmd` (argv) to bring the engine down. `may_leave_running: true` lets a successful `cmd` leave the listener up, for a server the user runs that Switchyard only attached to; Stop then releases the engine instead of waiting for the port to close. |
 | `health` | probe | no | Periodic liveness probe while Running; `interval_s` between checks. |
 
 A **probe** is `{ "http": "<url>", "status": <int>, "timeout_s": <int>, "interval_s": <int> }`
@@ -667,7 +667,7 @@ GPU selection, and auth.
 | **GPT4All** | weak (GUI app) | none (Local API Server toggled in the GUI, `:4891`) | desktop settings / Python SDK — not env | OpenAI `/v1` once enabled in-app |
 
 Caveats worth encoding when authoring these:
-- **Model store location**: leave each engine's model cache at the engine's own default — `~/.ollama`, `~/.llamacpp`, `~/.lmstudio/models` — and declare that path as `models_dir`. Never point one inside `{install_dir}` or anywhere else under the app data root: `uninstall` skips `models_dir`, but app reset removes both the data root and PAIR-owned external payload directories. See Model stores.
+- **Model store location**: leave each engine's model cache at the engine's own default — `~/.ollama`, `~/.llamacpp`, `~/.lmstudio/models` — and declare that path as `models_dir`. Never point one inside `{install_dir}` or anywhere else under the app data root: `uninstall` skips `models_dir`, but app reset removes both the data root and Switchyard-owned external payload directories. See Model stores.
 - **llama.cpp** ships prebuilt archives with **published SHA-256s**, so it's an ideal checksum-pinned `fetch`+`run` target (no placeholder SHA needed).
 - **LM Studio** model dir is settings-controlled (no documented relocation env); surface its config as flags/API, not env.
 - **vLLM**: native Windows is unsupported (WSL only), and macOS is Apple Silicon only through the vLLM-Metal plugin (`darwin/arm64`); the bind is a flag, not env. The bundled `vllm.json` is the reference: it passes the model as `--model`, since manifest `runtime.args` have no `{model}` token, and installs through a sha256-pinned `uv` bootstrap with a detect-first path.

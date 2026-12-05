@@ -50,7 +50,7 @@ archive pairs (CUDA 12.x for x64 and CUDA 13.4 for arm64). Apple silicon Macs us
 the standard Metal-enabled archive; Intel Macs use the upstream x64 archive,
 which is built without Metal and runs on the CPU. These on-demand downloads are
 roughly 0.3–0.7 GiB for the CUDA archive pairs and about 11 MiB on macOS, and do
-not enlarge the PAIR installer. llama.cpp keeps its `auto` GPU-layer policy:
+not enlarge the Switchyard installer. llama.cpp keeps its `auto` GPU-layer policy:
 supported NVIDIA/Metal devices can accelerate, while the dynamic CPU backend
 remains the fallback. Hardware acceptance, not `/health` alone, is required to
 claim GPU activation.
@@ -60,7 +60,7 @@ claim GPU activation.
 The `vllm` manifest covers Linux (`linux/amd64` and `linux/arm64`, NVIDIA GPU
 with a CUDA 13 driver) and Apple Silicon macOS (`darwin/arm64`, macOS 15 or newer,
 through the vLLM-Metal plugin). There is no native Windows path, so on Windows
-`engine:get-installed` leaves vLLM out and PAIR does not offer it. The
+`engine:get-installed` leaves vLLM out and Switchyard does not offer it. The
 macOS install builds a managed Python 3.12 venv with a sha256-pinned `uv` and
 installs the pinned vLLM core and vLLM-Metal wheels, each checked against a
 digest, so no compiler is needed. The macOS install also pins `mistral_common==1.12.0`:
@@ -73,7 +73,7 @@ requires 1.13 and so cannot take the pin; the resolver chooses `mistral_common`.
 the proxy facade owns `8000`. vLLM serves **one model per process** and has no
 load, unload, pull or delete API of its own, so the manifest provides them as
 manager actions: `load_model`, `unload_model`, `pull_model` and `delete_model`,
-described below. Through the PAIR endpoint, an enabled vLLM loads a requested
+described below. Through the Switchyard endpoint, an enabled vLLM loads a requested
 cached model before inference. If another model is loaded, active responses finish
 before the switch. Explicit Load remains available; Eject releases model memory
 and keeps vLLM enabled. An explicitly disabled engine is never started by a request,
@@ -104,7 +104,7 @@ vLLM loads (`--revision`, or `main` through `refs/main`, the way
 place), and the free GPU
 memory (`nvidia-smi`, or the installed runtime when native telemetry is missing;
 system RAM is used only after confirming that the selected device shares it),
-then adds: `--max-model-len` of 64K (PAIR's agent-ready default; a
+then adds: `--max-model-len` of 64K (Switchyard's agent-ready default; a
 model with a larger window is capped there, and a smaller one is shrunk to what
 fits), a YaRN `--hf-overrides` when the model's own window is below 64K (for
 example Qwen3-8B, which stops at 40,960), and a `--gpu-memory-utilization` just
@@ -120,7 +120,7 @@ template; everything but the weights) fetched into the cache with the `hf` tool
 beside `vllm`, at the revision vLLM loads, and its weight sizes read from
 Hugging Face. It is then sized, and its tool-call parser chosen, exactly as a
 cached model is, and vLLM finds those files already there. The fetch and every
-other Hugging Face request PAIR makes for vLLM (pull, delete, size lookup) run
+other Hugging Face request Switchyard makes for vLLM (pull, delete, size lookup) run
 with the engine's own environment, read as `huggingface_hub` reads it, so its
 launch settings apply to them too: `HF_HUB_OFFLINE`, else `TRANSFORMERS_OFFLINE`;
 the token (`HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN`, or the one `hf auth login`
@@ -159,8 +159,8 @@ When no parser reads the model's format (Nemotron Nano v2's `<TOOLCALL>`, or a
 template with no tool support), nothing is added, and a request that asks for
 tool calls gets vLLM's own error (HTTP 400). A parser named in the launch
 arguments is always used as given.
-PAIR installs its managed vLLM payload under `~/.nvpair/engine-bin/vllm`, rather
-than under the app-data folder whose `Nvidia Corporation/Personal AI Router`
+Switchyard installs its managed vLLM payload under `~/.nvpair/engine-bin/vllm`, rather
+than under the app-data folder whose `Switchyard/Switchyard`
 segments contain spaces. FlashInfer and DeepGEMM write unescaped source and
 include paths into load-time GPU builds, so the space-free physical location lets
 their attention and FP8/FP4 kernels compile normally. The engine's virtualenv is
@@ -173,7 +173,7 @@ does not need a CUDA toolkit solely for the optional FlashInfer sampler. Other
 FlashInfer and DeepGEMM kernels are not disabled, and vLLM chooses their attention
 backend normally.
 
-Before choosing a context window and `--gpu-memory-utilization`, PAIR reads
+Before choosing a context window and `--gpu-memory-utilization`, Switchyard reads
 device memory from `nvidia-smi` when available and otherwise asks the installed
 vLLM platform. This covers CUDA/ROCm, Intel XPU, Apple Metal, CPU, and
 out-of-tree backends that expose vLLM's memory API.
@@ -183,7 +183,7 @@ to vLLM when more than one memory node is visible.
 For vLLM-Metal's default MLX worker, the utilization fraction applies to MLX's
 recommended working-set limit. Its MPS worker uses physical RAM instead.
 MLX expands supported FP8 checkpoints (Qwen3.5 and Qwen3.6) to BF16, so their
-files understate the resident weight size. For these checkpoints, PAIR caps the
+files understate the resident weight size. For these checkpoints, Switchyard caps the
 memory share at measured free memory after the reserves below, keeps the context
 target subject to the model's native limit and rope rules, and lets the worker
 profile resident weights and determine whether the context fits. It does not
@@ -193,7 +193,7 @@ Explicit `--worker-cls` selections leave memory and context sizing to the engine
 The runtime probe requires a Python interpreter beside the resolved vLLM
 executable, with `torch` (PyTorch), `vllm`, and `psutil` importable in that
 interpreter's environment. The Metal MLX path also requires `mlx`, supplied by
-vLLM-Metal. PAIR's managed vLLM installation provides these in its
+vLLM-Metal. Switchyard's managed vLLM installation provides these in its
 private environment; an adopted installation must provide them in its own
 environment as well. No separate global Python or package installation is needed.
 The probe uses the engine's launch environment so device and platform selection
@@ -203,7 +203,7 @@ by Stop, Eject, or service shutdown.
 
 Shared-memory platforms keep 3 GiB for runtime startup in addition to the normal
 1 GiB free margin. If neither provider can measure free memory, including when
-the probe's interpreter or packages are missing, PAIR logs a warning and leaves
+the probe's interpreter or packages are missing, Switchyard logs a warning and leaves
 memory sizing to vLLM.
 
 Readiness polls `/health` for up to thirty minutes while weights load. Linux launches add `--safetensors-load-strategy eager` at start (the manifest's `auto_launch.eager_safetensors`, skipped when you set a strategy yourself), which reads each weight file into host memory before copying it to the GPU: on integrated-GPU machines such as DGX Spark the default memory-mapped load was slow enough to miss the old eight-minute limit.
@@ -326,7 +326,7 @@ Requests (caller → service):
 | `engine:status` | `{ engine, port? }` | `EngineStatus`; an error for an engine this host cannot run |
 | `engine:install` | `{ engine, start?, port?, bind? }` | `EngineStatus` (after install; also starts it if `start:true`) |
 | `engine:check-updates` | `{ engine }` | `{ updateAvailable: null }` or `{ updateAvailable: { currentVersion, latestVersion, releaseUrl, installType, downloadUrl? } }` for the local engine. `releaseUrl` links to release information. `installType` is `managed` or `external`. External offers include the vendor's `downloadUrl`. Failed lookups return an RPC error. |
-| `engine:update` | `{ engine }` | `EngineStatus` after updating the PAIR-managed installation. Preserves the prior running or stopped state. |
+| `engine:update` | `{ engine }` | `EngineStatus` after updating the Switchyard-managed installation. Preserves the prior running or stopped state. |
 | `engine:uninstall` | `{ engine }` | `EngineStatus` (after removal) |
 | `engine:uninstall-managed` | — | `{ engines: [{ engine, removed, error? }] }` — removes every engine this service installed, selected by its install marker, each through the `engine:uninstall` path. Backs "reset all data" in both clients; downloaded models are kept. Neither `removed` nor `error` means the engine was left alone as not ours |
 | `engine:start` | `{ engine, port?, bind? }` | `EngineStatus` (after readiness) |
@@ -529,10 +529,10 @@ spawn cannot receive a graceful (non-`/F`) close, so stopping uses immediate
 
 The bundled LM Studio stop command first identifies the running host using
 `lms daemon status --json`. For a headless host, `lms daemon down` terminates
-`llmster` and releases its loaded models, whether PAIR or the user installed it.
+`llmster` and releases its loaded models, whether Switchyard or the user installed it.
 For a GUI host, `lms server stop` closes the HTTP server while leaving the GUI
 and its loaded models alone. If host detection fails or returns unrecognized
-output, PAIR uses `lms server stop` too; the host and loaded models may remain
+output, Switchyard uses `lms server stop` too; the host and loaded models may remain
 in memory. An explicit `not-running` status requires no stop command.
 Host detection and shutdown share the
 ten-second command timeout, followed by up to ten seconds to verify that the
@@ -650,7 +650,7 @@ in the home folder the same environment names (`HOME`, or `USERPROFILE` on
 Windows). For a daemon engine-manager launched, that environment is read back
 from the process, so a launch override of either setting moves where cleanup
 looks, and a launch environment that names no home folder leaves nothing to
-look in. A daemon that was already running when PAIR adopted it
+look in. A daemon that was already running when Switchyard adopted it
 was started in an environment engine-manager cannot see, so engine-manager's
 own stands in for it. A wrong guess usually finds nothing, which leaves the
 download's partials for Ollama to resume or remove. A guess that lands on
@@ -662,7 +662,7 @@ cleanup removes nothing.
 
 LM Studio's cleanup runs only when the CLI downloaded from the repository's
 Hugging Face URL, the one run that writes into `models/<owner>/<repo>`. For a
-bare `owner/name` PAIR tries the LM Studio Hub first and falls back to that URL
+bare `owner/name` Switchyard tries the LM Studio Hub first and falls back to that URL
 when the Hub does not have the model. A model the Hub resolves, such as
 `qwen/qwen3-8b`, is stored under the owner and repository of the source its
 definition names (`lmstudio-community/Qwen3-8B-GGUF`), which `lms get` never
@@ -807,7 +807,7 @@ its own.
 | `--cluster-dir <dir>` | _(none)_ | Cluster identity/pin directory; gates the `ec` surface on and supplies the leaf/pins used to serve it and to dial peers |
 | `--loaded-poll-interval <sec>` | `5` | Seconds between loaded-model polls that drive `engine:models-changed`; `0` disables the watcher |
 | `--log-level <level>` | _(env `NVPAIR_LOG_LEVEL` or `info`)_ | `debug` \| `info` \| `warn` \| `error` |
-| `--uninstall-managed` | | Remove every engine PAIR installed, then exit; for the platform uninstallers, which have no broker to call `engine:uninstall-managed` through. Same selection and safety path as that method, loading only the manifests compiled into this binary. Always exits 0 so an uninstaller cannot stall |
+| `--uninstall-managed` | | Remove every engine Switchyard installed, then exit; for the platform uninstallers, which have no broker to call `engine:uninstall-managed` through. Same selection and safety path as that method, loading only the manifests compiled into this binary. Always exits 0 so an uninstaller cannot stall |
 | `--version` | | Print version and exit |
 
 Logs go to **stderr** via the shared `nvpair-shared/applog` format; stdout is

@@ -34,7 +34,7 @@ type activePull struct {
 	result json.RawMessage
 	err    error
 	// requested records that someone asked for this download to stop. A
-	// context dies for three other reasons — PAIR quitting, a remote
+	// context dies for three other reasons — Switchyard quitting, a remote
 	// initiator's connection dropping, the action timeout elapsing — and none
 	// of them mean the user gave up on the bytes already on disk. Only a
 	// requested cancellation may delete partial files.
@@ -469,7 +469,7 @@ func (e *Executor) trackedPull(ctx context.Context, engine, model string, run fu
 		e.pullMu.Lock()
 	}
 	// The vendor caches can share partial files across models. Keep pulls for
-	// an engine serialized so cleanup cannot remove another PAIR pull's data.
+	// an engine serialized so cleanup cannot remove another Switchyard pull's data.
 	var predecessors []<-chan struct{}
 	for activeKey, active := range e.pulls {
 		if activeKey.engine == engine && !active.placeholder {

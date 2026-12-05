@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Dead-code analyzer for PAIR. Runs knip (cross-file unused exports/files/deps)
+ * Dead-code analyzer for Switchyard. Runs knip (cross-file unused exports/files/deps)
  * plus a stricter tsc --noEmit pass (in-file unused locals/params/unreachable).
  *
  * Knip config: knip.json (entry points for electron main, preload, and UI).

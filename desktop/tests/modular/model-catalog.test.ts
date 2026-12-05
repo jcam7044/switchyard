@@ -294,7 +294,7 @@ describe('model catalog relay', () => {
             answer(undefined)
 
             await expect(getEngineHubModels('llama-cpp', 'mac')).rejects.toThrow(
-                'That device does not report its model download source. Update PAIR on that device.'
+                'That device does not report its model download source. Update Switchyard on that device.'
             )
             expect(mocks.supervisor.callProcess).not.toHaveBeenCalledWith(
                 'broker',

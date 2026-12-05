@@ -495,7 +495,7 @@ Ollama streaming does not help, because its headers are withheld as well.
 ### 5.7 Accepted behavior
 
 **An abandoned attempt may still run inside the engine.** None of the engines
-PAIR supports today exposes a way to withdraw a request it has accepted, and all
+Switchyard supports today exposes a way to withdraw a request it has accepted, and all
 of them queue internally, so a retried job can have more than one copy generating while
 the abandoned copy keeps its node busy.
 
@@ -689,7 +689,7 @@ untouched, the primary listener stays up, and a warning is reported.
 | | Ollama | LM Studio | llama.cpp | vLLM |
 | --- | --- | --- | --- | --- |
 | Engine's own client-facing port | 11434 | 1234 | 8080 | 8000 |
-| Where PAIR relocates the engine | 11435 | 1235 | 8081 | 8001 |
+| Where Switchyard relocates the engine | 11435 | 1235 | 8081 | 8001 |
 | Standalone port, when `port` is omitted | 11435 | 1234 | 8080 | 8000 |
 | Persisted-port file | `proxy-port.json` | `lmstudio-proxy-port.json` | `llamacpp-proxy-port.json` | `vllm-proxy-port.json` |
 
@@ -783,7 +783,7 @@ UI. The proxy projects this authoritative inventory onto this node's stable ID,
 superseding only its stale self-discovery entry. This makes an immediate request
 after download routable and removes deleted local models immediately. The port
 comes from engine-manager lifecycle state, including custom server ports. Cached
-model listings through PAIR do not load a model. Browser-origin requests retain
+model listings through Switchyard do not load a model. Browser-origin requests retain
 the native engine's CORS decision.
 
 A manager restart settles pending proxy preparations with a retryable failure;

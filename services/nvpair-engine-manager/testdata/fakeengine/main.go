@@ -211,7 +211,7 @@ func main() {
 		}
 	}
 	// FAKE_SERVE_MODEL stands in for a server someone started on another model
-	// than the saved launch arguments name, which PAIR then adopted.
+	// than the saved launch arguments name, which Switchyard then adopted.
 	if served := os.Getenv("FAKE_SERVE_MODEL"); served != "" {
 		models = map[string]bool{served: true}
 		loaded = map[string]bool{served: true}

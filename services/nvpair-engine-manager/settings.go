@@ -287,7 +287,7 @@ func (e *Executor) previewLaunchLocked(st *engineState, request settings.Request
 	vars["bin"] = base.Bin
 	vars["cli"] = resolveCLI(rt.CLI, vars)
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
-		return fail("PAIR-managed launch settings require a loopback bind.")
+		return fail("Switchyard-managed launch settings require a loopback bind.")
 	}
 	tokens, err := parseLaunchText(request.Settings.LaunchText)
 	if err != nil {
@@ -344,7 +344,7 @@ func (e *Executor) previewLaunchLocked(st *engineState, request settings.Request
 		return fail("Unsupported engine argument format.")
 	}
 	// Every remaining token is validated, including anything after a "--"
-	// separator. PAIR appends these after its own managed --port/--bind, so a
+	// separator. Switchyard appends these after its own managed --port/--bind, so a
 	// last-flag-wins engine would honour "-- --bind 0.0.0.0" if the separator
 	// ended validation. "--" itself is passed through as a literal argument.
 	for i := 0; i < len(tokens); i++ {

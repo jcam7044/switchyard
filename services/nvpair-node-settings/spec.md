@@ -164,7 +164,7 @@ The broker re-emits `connection/cluster-identity` and `connection/cluster-auto-s
 
 ### 7.3 Persistence and the durable-before-acknowledged guarantee
 
-The canonical file is `settings.json` in the per-user data directory resolved by `nvpair-shared/appdir` — `<base>/Nvidia Corporation/Personal AI Router/settings.json`, where `<base>` is `%LocalAppData%` on Windows (deliberately non-roaming, because this is machine-specific state), `$XDG_CONFIG_HOME` or `~/.config` on Linux, and `~/Library/Application Support` on macOS. It sits beside `manual-nodes.json` so all per-user configuration is co-located. `--settings <path>` overrides the location.
+The canonical file is `settings.json` in the per-user data directory resolved by `nvpair-shared/appdir` — `<base>/Switchyard/Switchyard/settings.json`, where `<base>` is `%LocalAppData%` on Windows (deliberately non-roaming, because this is machine-specific state), `$XDG_CONFIG_HOME` or `~/.config` on Linux, and `~/Library/Application Support` on macOS. It sits beside `manual-nodes.json` so all per-user configuration is co-located. `--settings <path>` overrides the location.
 
 Every setter follows **copy, save, then commit**:
 
@@ -220,7 +220,7 @@ The `connection/*` names returning `-32601` is a deliberate, tested property: th
 ## 9. Data Ownership
 - **Owned**: the five settings and the `settings.json` file that holds them. This is one of the few workers that owns durable user state.
 - **Source of truth**: yes, for these five values. It is *not* the source of truth for anything derived from them — cluster membership belongs to `nvpair-cluster-manager`, and port ownership decisions belong to the broker and `nvpair-engine-manager`.
-- **Storage**: a single JSON file, `settings.json`, in the per-user data directory — `%LocalAppData%\Nvidia Corporation\Personal AI Router` on Windows, `~/.config/Nvidia Corporation/Personal AI Router` on Linux, `~/Library/Application Support/Nvidia Corporation/Personal AI Router` on macOS. Directory mode `0o700`, file mode `0o600`. No database. In-memory state is a single `Settings` value guarded by a `sync.RWMutex`.
+- **Storage**: a single JSON file, `settings.json`, in the per-user data directory — `%LocalAppData%\Switchyard\Switchyard` on Windows, `~/.config/Switchyard/Switchyard` on Linux, `~/Library/Application Support/Switchyard/Switchyard` on macOS. Directory mode `0o700`, file mode `0o600`. No database. In-memory state is a single `Settings` value guarded by a `sync.RWMutex`.
 
 ## 10. Design Constraints
 - **Performance**: getters are in-memory and effectively free. Setters cost one serialize plus one write and rename, and are on interactive settings paths only — there is no hot path here. The broker's `settings/get-force-ports` reads during facade preparation, and its identity reads when it spawns `nvpair-cluster-manager`, are synchronous. Getters never touch the disk, but the read loop is serial, so a getter queued behind a setter waits for that setter's write.

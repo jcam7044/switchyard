@@ -242,7 +242,7 @@ func (e *Executor) pullLMSModel(ctx context.Context, st *engineState, engine, mo
 	e.emitPullProgress(ProgressEvent{Engine: engine, Model: model, Op: "pull", Stage: "pulling", Message: model})
 	result, err := e.runCmdAction(context.WithValue(ctx, downloadOutputKey{}, output), st, st.manifest.Actions[pullModelAction], port, params)
 	// Only a cancellation someone asked for may delete partial files. The same
-	// context also dies when PAIR quits mid-download, when a remote initiator
+	// context also dies when Switchyard quits mid-download, when a remote initiator
 	// disconnects, and when the action timeout elapses — and `lms get` is built
 	// to resume every one of those on the next attempt.
 	//

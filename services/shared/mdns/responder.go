@@ -77,7 +77,7 @@ type Responder struct {
 	service  string // e.g. "_nvpair-ollama._tcp"
 	domain   string // e.g. "local"
 	port     int
-	hostName string // the host record PAIR owns, e.g. "nvpair-0123456789ab.local."; never derived from the environment
+	hostName string // the host record Switchyard owns, e.g. "nvpair-0123456789ab.local."; never derived from the environment
 
 	serviceName  string // "_nvpair-ollama._tcp.local."
 	instanceName string // "myhost._nvpair-ollama._tcp.local."
@@ -166,7 +166,7 @@ func NewResponder(instance, hostLabel, service, domain string, port int, txt []s
 // label carrying a dot would silently become a two-label host name once the
 // domain is appended, so it is refused here rather than on the wire — macOS
 // does not author or resolve a name like "indigo.lab.local.". shared/mdns
-// assembles DNS names for any PAIR service type, so it validates its inputs
+// assembles DNS names for any Switchyard service type, so it validates its inputs
 // defensively instead of trusting every caller.
 func validateHostLabel(label string) error {
 	if label == "" || len(label) > 63 {

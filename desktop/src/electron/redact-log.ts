@@ -16,7 +16,7 @@
  * survive into any of those.
  *
  * The key names are deliberately specific. A worker-spawn diagnostic logs its
- * own `bin` and `args`, which are PAIR's binaries and flags and are exactly
+ * own `bin` and `args`, which are Switchyard's binaries and flags and are exactly
  * what a support log is for, so this must not match a generic `args` or `env`.
  */
 

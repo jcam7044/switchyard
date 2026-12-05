@@ -187,13 +187,13 @@ var proxyPidRe = regexp.MustCompile(`proxy started.*\bpid=(\d+)`)
 // (ollama-proxy on 11435 and friends) when something else on the host already
 // holds it. The six block-service ports need no such guard: the suite started
 // its brokers on an allocated block (#226), so the canonical ports staying
-// busy with a live PAIR no longer matters.
+// busy with a live Switchyard no longer matters.
 //
 // It must probe the wildcard socket shape (":N") the facade itself binds, not
-// 127.0.0.1 only. A live PAIR's proxy listens on the IPv6 wildcard, which
+// 127.0.0.1 only. A live Switchyard's proxy listens on the IPv6 wildcard, which
 // silently admits a loopback IPv4 bind — a loopback probe reported that port
 // free, the guarded test ran, and its broker landed on the facade's fallback
-// port instead of the 11434 it asserts (found by the #226 live-PAIR
+// port instead of the 11434 it asserts (found by the #226 live-Switchyard
 // acceptance run).
 func portBusy(port int) bool {
 	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
@@ -468,7 +468,7 @@ func proxyStatus(t *testing.T, stdin io.Writer, msgs <-chan jsonrpc.Message, id 
 // bump) — exercising the interception + relay + rebind wiring end to end.
 func TestBrokerProxySetPort_Rebinds(t *testing.T) {
 	// The set-port preview validates the whole ollama plan, including the 11434
-	// backend port, with a wildcard probe. A live PAIR's proxy facade on 11434
+	// backend port, with a wildcard probe. A live Switchyard's proxy facade on 11434
 	// is a real conflict for that check, so this test needs the facade pair
 	// free — same canonical-port caveat as the 11435 guard above.
 	if portBusy(11434) || portBusy(11435) {

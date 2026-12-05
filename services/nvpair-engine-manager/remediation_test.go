@@ -109,7 +109,7 @@ func TestUninstall_RetriesFailedCommandWithinBudget(t *testing.T) {
 
 	ex := newTestExecutor(t, m)
 	// A command-mode engine's files live wherever its vendor script put them, so
-	// uninstall declines one PAIR has no record of installing. Claim it, to reach
+	// uninstall declines one Switchyard has no record of installing. Claim it, to reach
 	// the retry behavior under test.
 	require.NoError(t, writeInstallMarker(filepath.Join(ex.baseDir, "fake"), "fake"))
 	require.ErrorContains(t, ex.Uninstall(context.Background(), "fake"), "after 3 attempts", "expected uninstall failure after 3 attempts")

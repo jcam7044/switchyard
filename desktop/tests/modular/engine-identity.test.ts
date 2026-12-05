@@ -23,7 +23,7 @@ describe('engine identity', () => {
         expect(getWelcomeEngineCandidates('Linux')).toContain('llama-cpp')
     })
 
-    it('preselects every engine PAIR installs, and not an OpenAI-compatible server', () => {
+    it('preselects every engine Switchyard installs, and not an OpenAI-compatible server', () => {
         expect(WELCOME_ENGINE_DEFAULT_SELECTED).toEqual({
             ollama: true,
             'lm-studio': true,

@@ -532,7 +532,7 @@ async function handleEngineCommand(payload?: WsInvokeRequest<'engine:command'>):
 
     // "Load" loads a model into the engine's memory/VRAM — never proxy routing.
     // Proxy node selection is owned by the backend nvpair-job-scheduler (it drives
-    // node/set-priority via the broker); PAIR UI never pins node/select, and a user
+    // node/set-priority via the broker); Switchyard UI never pins node/select, and a user
     // clicking "Load" must not pin a route. Ollama loads via its `run_model` HTTP
     // action; LM Studio and llama.cpp use their manifest `load_model` actions.
 

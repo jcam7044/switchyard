@@ -333,7 +333,7 @@ func armedResetView(t *testing.T, client *rpc.Client) *serviceView {
 // directory. Deleting the directory alone would miss an engine a vendor
 // installer put in the user's home, which is where LM Studio lands.
 //
-// One call, not a loop: engine-manager owns which installs are PAIR's.
+// One call, not a loop: engine-manager owns which installs are Switchyard's.
 func TestReset_RemovesManagedEnginesBeforeWiping(t *testing.T) {
 	client, called := resetBroker(t, `{"engines":[
 		{"engine":"ollama","removed":true},
@@ -343,7 +343,7 @@ func TestReset_RemovesManagedEnginesBeforeWiping(t *testing.T) {
 
 	cmd := v.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")})
 	require.NotNil(t, cmd, "confirmation produced no command")
-	// An engine PAIR did not install is skipped, not failed, so it does not
+	// An engine Switchyard did not install is skipped, not failed, so it does not
 	// stand in the way of the wipe.
 	_, ok := cmd().(wipeDataMsg)
 	require.True(t, ok, "reset did not end in a data wipe request")
@@ -362,7 +362,7 @@ func TestReset_RemovesManagedEnginesBeforeWiping(t *testing.T) {
 }
 
 // TestResetStopsWhenAnEngineCannotBeRemoved is the guard for orphaning an
-// engine. The wipe deletes the record that an engine is PAIR's, so wiping after
+// engine. The wipe deletes the record that an engine is Switchyard's, so wiping after
 // a failed removal left its files on disk with nothing allowed to remove them.
 func TestReset_StopsWhenAnEngineCannotBeRemoved(t *testing.T) {
 	client, _ := resetBroker(t, `{"engines":[

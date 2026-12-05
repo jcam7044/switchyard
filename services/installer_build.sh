@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# installer_build.sh — NVIDIA Personal AI Router packaging script for Linux and macOS.
+# installer_build.sh — Switchyard packaging script for Linux and macOS.
 #
 # REFERENCE SCRIPT. This shows how NVIDIA assembles the services bundle; it is not
 # a supported way to produce a distributable build. Anything it emits is unsigned,
@@ -13,8 +13,8 @@
 # any required tool is missing), then stages the build output into a versioned
 # directory and produces a distributable archive:
 #
-#   Linux:  dist/NVIDIA-Personal-AI-Router-<version>-linux-<arch>.tar.gz
-#   macOS:  dist/NVIDIA-Personal-AI-Router-<version>-darwin-<arch>.tar.gz
+#   Linux:  dist/Switchyard-<version>-linux-<arch>.tar.gz
+#   macOS:  dist/Switchyard-<version>-darwin-<arch>.tar.gz
 #
 # This script produces the backend bundle (the worker binaries staged under
 # bin/). Product packaging places the graphical UI alongside this bundle in the
@@ -26,7 +26,7 @@
 #   2. versions.json "services" field
 #
 # The tarball uses a nested layout — every entry lives under
-# NVIDIA-Personal-AI-Router-<version>/ — so `tar xf` produces a single clean
+# Switchyard-<version>/ — so `tar xf` produces a single clean
 # directory the user can move, rename, or delete as a unit.
 
 set -euo pipefail
@@ -125,7 +125,7 @@ trap 'rm -rf "$STAGE_PARENT"' EXIT
 # The nested layout: everything goes inside a single top-level directory
 # named with the version. `tar xf` produces a clean dir the user can
 # move/delete as a unit — no tarbomb risk, two versions can coexist.
-STAGE_NAME="NVIDIA-Personal-AI-Router-$VERSION"
+STAGE_NAME="Switchyard-$VERSION"
 STAGE="$STAGE_PARENT/$STAGE_NAME"
 mkdir -p "$STAGE/bin"
 
@@ -171,7 +171,7 @@ echo " Step 4: Creating tarball"
 echo "========================================"
 echo
 
-ARCHIVE_NAME="NVIDIA-Personal-AI-Router-$VERSION-$PLATFORM-$ARCH.tar.gz"
+ARCHIVE_NAME="Switchyard-$VERSION-$PLATFORM-$ARCH.tar.gz"
 ARCHIVE_PATH="$DIST_DIR/$ARCHIVE_NAME"
 
 # GNU tar (Linux) supports reproducibility flags: sort entries, zero out

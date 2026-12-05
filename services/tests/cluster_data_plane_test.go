@@ -41,7 +41,7 @@ import (
 // The block's wl and er endpoints for this run, set by TestMain from the
 // allocated port block (#226) — never the canonical ports. They start empty so
 // any use before TestMain's assignment fails as an invalid address instead of
-// silently dialing the live PAIR's block.
+// silently dialing the live Switchyard's block.
 var (
 	workloadEventsURL = ""
 	errorsSyncURL     = ""

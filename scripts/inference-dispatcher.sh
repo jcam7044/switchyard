@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Send synthetic inference traffic at an Ollama- or LM Studio-compatible
-# endpoint. Pointed at a Personal AI Router proxy it behaves exactly like any
+# endpoint. Pointed at a Switchyard proxy it behaves exactly like any
 # other third-party client, so the request enters the cluster router.
 #
 # Runnable from anywhere (absolute or relative path):

@@ -1,6 +1,6 @@
 ---
-title: Troubleshooting NVIDIA PAIR
-description: Diagnose NVIDIA PAIR when it does not discover peers, pair, start engines, show endpoints, or complete an inference request.
+title: Troubleshooting Switchyard
+description: Diagnose Switchyard when it does not discover peers, pair, start engines, show endpoints, or complete an inference request.
 ---
 
 {/*
@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 */}
 
-Use this guide when PAIR does not discover peers, pair successfully, start
+Use this guide when Switchyard does not discover peers, pair successfully, start
 engines, show endpoints, or complete an inference request. For security
 concerns, read the [security policy](../SECURITY.md) instead of opening a
 public issue.
@@ -17,14 +17,14 @@ public issue.
 windows, tabs, and buttons in that interface. If you are on a headless system
 using the terminal interface, the underlying causes are the same but the screens
 are not. Refer to
-[Using the PAIR Terminal Interface](terminal-interface.mdx) for where the
+[Using the Switchyard Terminal Interface](terminal-interface.mdx) for where the
 equivalent information lives.
 
 If what you are seeing is not a misconfiguration, check
 [Known Issues](known-issues.mdx). That page lists significant limitations, so you
 can tell "working as built" from "broken."
 
-## PAIR Does Not Become Ready
+## Switchyard Does Not Become Ready
 
 If **Overview** stays on **Starting service...** or **Fetching nodes**, or reports
 a service error, everything you need is in one place. Open **Settings > Service**,
@@ -38,16 +38,16 @@ where you can:
 4. Confirm you accepted any firewall prompt shown on first run, then retry.
 
 If you file a support request, use **Save logs** on the same screen to write the
-logs somewhere you can attach them, and include the PAIR version shown there.
+logs somewhere you can attach them, and include the Switchyard version shown there.
 
 ## Discovery Is Empty
 
-PAIR discovers peers on the local network. If **Add node** or
+Switchyard discovers peers on the local network. If **Add node** or
 **Settings > Cluster > Available nodes to add** shows no systems:
 
-- Confirm PAIR is running on each intended peer.
+- Confirm Switchyard is running on each intended peer.
 - Confirm the systems are on the same local network.
-- Allow PAIR through host firewalls on each system.
+- Allow Switchyard through host firewalls on each system.
 - Retry with the peer's IP address in **Add node**.
 
 ## Pairing Fails or Stalls
@@ -69,7 +69,7 @@ If a fresh invitation also fails:
   again.
 - Confirm both systems appear to each other. If they do not, treat it as a
   discovery problem first and work through the section above.
-- Allow PAIR through the firewall on both systems. Pairing uses TCP `14321`.
+- Allow Switchyard through the firewall on both systems. Pairing uses TCP `14321`.
   Refer to [Ports](getting-started.mdx#7-connecting-your-agents-and-port-information).
 
 ## No Engine or Model Is Available
@@ -82,28 +82,28 @@ If **Endpoints** cannot find a usable engine or model:
 4. Select **Add model**, download a model, and load it if the engine requires
    an explicit load step.
 
-PAIR can adopt an existing local Ollama or LM Studio installation instead of
+Switchyard can adopt an existing local Ollama or LM Studio installation instead of
 installing a new copy. An engine must be running before you can use models.
 
 To test routing across multiple nodes, prepare the same model on each node that
 should serve requests.
 
 For a fuller walkthrough of install, start, stop, uninstall, and what
-PAIR restores after relaunch, refer to [Managing Engines](engine-lifecycle.mdx).
+Switchyard restores after relaunch, refer to [Managing Engines](engine-lifecycle.mdx).
 
-## An Application Cannot Reach PAIR
+## An Application Cannot Reach Switchyard
 
-**First, check that the application is on the same machine as PAIR.** If it is somewhere else
+**First, check that the application is on the same machine as Switchyard.** If it is somewhere else
 on the network, that is the problem, and it is deliberate. An endpoint accepts
-plaintext requests from loopback only. PAIR refuses a request from another
+plaintext requests from loopback only. Switchyard refuses a request from another
 machine with `403` and a message saying the endpoint is loopback-only. Install
-PAIR on the machine running the application and pair it into the cluster. It
+Switchyard on the machine running the application and pair it into the cluster. It
 needs no GPU or engine of its own, and its local endpoint routes to nodes that
 have them. Refer to
-[The Endpoint Is Local to the Machine Running PAIR](getting-started.mdx#the-endpoint-is-local-to-the-machine-running-pair).
+[The Endpoint Is Local to the Machine Running Switchyard](getting-started.mdx#the-endpoint-is-local-to-the-machine-running-pair).
 
 For an application on the same machine, copy the URL from
-**Endpoints > API endpoints** rather than assuming a port. PAIR takes the
+**Endpoints > API endpoints** rather than assuming a port. Switchyard takes the
 engine's usual port for its compatible proxy and moves the engine itself to the
 next free one, so the port an application needs is not always the engine's own.
 Refer to
@@ -112,42 +112,42 @@ Refer to
 If **Endpoints** shows **No engines are running**, start at least one compatible
 engine in the cluster first.
 
-If something PAIR does not manage already holds a port PAIR needs, PAIR shows a
-**Warning** dialog describing the conflict. You can either move PAIR to a
+If something Switchyard does not manage already holds a port Switchyard needs, Switchyard shows a
+**Warning** dialog describing the conflict. You can either move Switchyard to a
 different port or stop whatever holds the port and restart the service. To move
-PAIR's port, expand **Engine settings** on the node's card in **Overview**, expand
+Switchyard's port, expand **Engine settings** on the node's card in **Overview**, expand
 the engine's **Settings** section, edit **Server port** or **Proxy port**, and
-select **Apply**. Changing PAIR's port is usually easier and leaves the other
+select **Apply**. Changing Switchyard's port is usually easier and leaves the other
 application alone. Refer to [Changing a Port](getting-started.mdx#changing-a-port).
 
-## Requests Work but PAIR Shows No Jobs
+## Requests Work but Switchyard Shows No Jobs
 
 If inference succeeds and yet **Jobs** stays empty, and the machine you sent the
-request from appears to serve everything, something other than PAIR is holding
+request from appears to serve everything, something other than Switchyard is holding
 the proxy's port.
 
 The usual cause is the **Ollama desktop application**. When it starts, it binds
-`11434` itself, the port PAIR's Ollama-compatible proxy uses. Requests then go
-straight to that local Ollama, so PAIR never sees them and cannot route them to
+`11434` itself, the port Switchyard's Ollama-compatible proxy uses. Requests then go
+straight to that local Ollama, so Switchyard never sees them and cannot route them to
 another node.
 
 To fix it:
 
 1. Quit the Ollama desktop application completely, including any tray or
    menu-bar icon.
-2. In PAIR, open **Settings > Service** and select **Restart**, or quit and
-   reopen PAIR.
+2. In Switchyard, open **Settings > Service** and select **Restart**, or quit and
+   reopen Switchyard.
 
-PAIR's proxy takes `11434` back when its background services start. Toggling the
+Switchyard's proxy takes `11434` back when its background services start. Toggling the
 Ollama engine off and on is not enough, because that restarts only the engine.
 Send another request and the job should appear. This is about the Ollama
-*desktop application* specifically. PAIR can manage or adopt an Ollama it starts
+*desktop application* specifically. Switchyard can manage or adopt an Ollama it starts
 itself.
 
 The same thing happens with llama.cpp when a `llama-server` you started yourself
-is on `8080`, which is both its default and the port PAIR's llama.cpp proxy
-uses. PAIR does not adopt an existing llama.cpp, so stop that server, or start
-it on another port, and then quit and reopen PAIR so its proxy takes `8080`
+is on `8080`, which is both its default and the port Switchyard's llama.cpp proxy
+uses. Switchyard does not adopt an existing llama.cpp, so stop that server, or start
+it on another port, and then quit and reopen Switchyard so its proxy takes `8080`
 again.
 
 ## Jobs Do Not Show Expected Routing
@@ -179,12 +179,12 @@ To find them yourself:
 
 | Platform | Location |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\Nvidia Corporation\Personal AI Router\logs\` |
-| Linux | `~/.config/Nvidia Corporation/Personal AI Router/logs/` |
-| macOS | `~/Library/Application Support/Nvidia Corporation/Personal AI Router/logs/` |
+| Windows | `%LOCALAPPDATA%\Switchyard\Switchyard\logs\` |
+| Linux | `~/.config/Switchyard/Switchyard/logs/` |
+| macOS | `~/Library/Application Support/Switchyard/Switchyard/logs/` |
 
 The current log is `nvpair.jsonl` and the previous one is `nvpair.1.jsonl`. Each
-line is a JSON object, so `grep` and `jq` work well on them. PAIR never writes
+line is a JSON object, so `grep` and `jq` work well on them. Switchyard never writes
 inference prompts or responses to the logs.
 
 On a headless system, the terminal interface shows the same output on its
@@ -218,5 +218,5 @@ These documents cover related topics:
 - [Build and Run from Source](building.mdx)
 - [Support Policy](../SUPPORT.md)
 
-When opening an issue, include the PAIR version, operating system, hardware,
+When opening an issue, include the Switchyard version, operating system, hardware,
 inference engine, model, reproduction steps, and a sanitized log.

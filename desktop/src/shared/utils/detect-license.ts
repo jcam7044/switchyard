@@ -6,7 +6,7 @@
  * LICENSE file. Used to surface the application's own license type in the UI
  * and to label the third-party Go modules in the generated notice file.
  *
- * This is intentionally a small set of the licenses PAIR is likely to ship
+ * This is intentionally a small set of the licenses Switchyard is likely to ship
  * under; anything unrecognized returns `'Unknown'`.
  *
  * A single LICENSE file can carry more than one grant. `howett.net/plist`, for

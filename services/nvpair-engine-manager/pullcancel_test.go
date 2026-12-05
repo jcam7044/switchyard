@@ -499,7 +499,7 @@ func TestCancelModelPull_DoesNotCarryOverToALaterRequest(t *testing.T) {
 // A predecessor here is another of this engine's downloads that registered
 // first. trackedPull serializes pulls per engine — the vendor caches share
 // partial files across models, so one pull's cleanup must not run while another
-// PAIR pull is writing — which leaves a later request queued behind the ones
+// Switchyard pull is writing — which leaves a later request queued behind the ones
 // already in flight.
 //
 // Cancelling a queued download has to settle on its own, without waiting for a
@@ -1161,7 +1161,7 @@ func TestCancelModelPull_ReportsAnUnconfirmedStopWhileACancelledRequestReports(t
 	assertPullStatus(t, got.result, "cancelled")
 }
 
-// A request whose context has already ended — its caller gave up, or PAIR is
+// A request whose context has already ended — its caller gave up, or Switchyard is
 // shutting down — must not start its download, and must leave nothing behind
 // that stops the next request for the same model.
 func TestTrackedPull_RunsARetryAfterARequestWhoseContextEnded(t *testing.T) {

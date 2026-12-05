@@ -46,7 +46,7 @@ describe('resetting app data', () => {
         mocks.supervisor.hasProcess.mockReturnValue(true)
     })
 
-    it('wipes once every engine PAIR installed is gone', async () => {
+    it('wipes once every engine Switchyard installed is gone', async () => {
         mocks.supervisor.uninstallManagedEngines.mockResolvedValue([
             { engine: 'ollama', removed: true, error: '' },
             { engine: 'lmstudio', removed: false, error: '' }
@@ -59,16 +59,16 @@ describe('resetting app data', () => {
         expect(mocks.exit).toHaveBeenCalledWith(0)
     })
 
-    // The wipe deletes the record that an engine is PAIR's. Wiping after a failed
+    // The wipe deletes the record that an engine is Switchyard's. Wiping after a failed
     // removal left the engine's files on disk with nothing allowed to remove them.
-    it('stops before deleting anything when an engine PAIR installed is not removed', async () => {
+    it('stops before deleting anything when an engine Switchyard installed is not removed', async () => {
         mocks.supervisor.uninstallManagedEngines.mockResolvedValue([
             { engine: 'ollama', removed: true, error: '' },
             { engine: 'lmstudio', removed: false, error: 'locked' }
         ])
 
         await expect(wipeAppDataAndRelaunch()).rejects.toThrow(
-            'Could not remove LM Studio, which NVIDIA PAIR installed. Your data was not deleted. ' +
+            'Could not remove LM Studio, which Switchyard installed. Your data was not deleted. ' +
                 'Try again, or uninstall it yourself first.'
         )
         expectNothingDeleted()
@@ -78,7 +78,7 @@ describe('resetting app data', () => {
         mocks.supervisor.uninstallManagedEngines.mockRejectedValue(new Error('broker closed'))
 
         await expect(wipeAppDataAndRelaunch()).rejects.toThrow(
-            'Could not remove the engines NVIDIA PAIR installed: broker closed. Your data was not deleted.'
+            'Could not remove the engines Switchyard installed: broker closed. Your data was not deleted.'
         )
         expectNothingDeleted()
     })
@@ -87,7 +87,7 @@ describe('resetting app data', () => {
         mocks.supervisor.hasProcess.mockReturnValue(false)
 
         await expect(wipeAppDataAndRelaunch()).rejects.toThrow(
-            'The NVIDIA PAIR service is not running, so the engines it installed cannot be removed. ' +
+            'The Switchyard service is not running, so the engines it installed cannot be removed. ' +
                 'Your data was not deleted. Restart the service and try again.'
         )
         expect(mocks.supervisor.uninstallManagedEngines).not.toHaveBeenCalled()

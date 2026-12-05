@@ -52,7 +52,7 @@ afterEach(() => {
 })
 
 describe.each(EngineTypes)('%s model visibility', engineType => {
-    // An OpenAI-compatible server decides its own models: PAIR lists them but
+    // An OpenAI-compatible server decides its own models: Switchyard lists them but
     // offers no Add model or per-model actions.
     const managesModels = !EngineCapabilities[engineType].externallyManagedModels
 

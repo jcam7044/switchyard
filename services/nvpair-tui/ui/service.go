@@ -242,22 +242,22 @@ type managedUninstall struct {
 	Error   string `json:"error,omitempty"`
 }
 
-// resetEngines removes the engines PAIR installed, before the reset quits and
+// resetEngines removes the engines Switchyard installed, before the reset quits and
 // the data directory goes.
 //
 // One backend call, not a loop over engines: engine-manager owns which installs
-// are PAIR's and what removing one safely involves. Selecting them here instead
+// are Switchyard's and what removing one safely involves. Selecting them here instead
 // would mean this client deciding ownership, and offering every detected engine
 // so the backend could decline the rest would raise a service error per decline
 // — and those sync to cluster peers, so resetting a machine with the operator's
 // own LM Studio would plant an error on its neighbours.
 //
-// Downloaded models survive, and an engine PAIR did not install is skipped
+// Downloaded models survive, and an engine Switchyard did not install is skipped
 // rather than failed.
 //
-// Ends in wipeDataMsg only once every engine PAIR installed is gone. If one
+// Ends in wipeDataMsg only once every engine Switchyard installed is gone. If one
 // could not be removed, or the backend could not be asked, the reset stops
-// instead: the wipe deletes the only record that the engine is PAIR's, which
+// instead: the wipe deletes the only record that the engine is Switchyard's, which
 // would leave its files on disk with nothing left that may remove them.
 func resetEngines(client *rpc.Client) tea.Cmd {
 	return func() tea.Msg {
@@ -265,7 +265,7 @@ func resetEngines(client *rpc.Client) tea.Cmd {
 		defer cancel()
 		msg, err := client.Call(ctx, "engine:uninstall-managed", map[string]any{})
 		if err != nil {
-			slog.Error("could not remove PAIR-installed engines; the data reset stops", "err", err)
+			slog.Error("could not remove Switchyard-installed engines; the data reset stops", "err", err)
 			return resetHaltedMsg{reason: fmt.Sprintf("could not ask the engine manager to remove engines: %s", err)}
 		}
 		var reply struct {
@@ -279,12 +279,12 @@ func resetEngines(client *rpc.Client) tea.Cmd {
 		for _, result := range reply.Engines {
 			switch {
 			case result.Removed:
-				slog.Info("reset removed PAIR-installed engine", "engine", result.Engine)
+				slog.Info("reset removed Switchyard-installed engine", "engine", result.Engine)
 			case result.Error != "":
 				slog.Error("engine not removed; its files are still on disk", "engine", result.Engine, "err", result.Error)
 				stuck = append(stuck, result.Engine)
 			default:
-				slog.Info("engine left in place; PAIR did not install it", "engine", result.Engine)
+				slog.Info("engine left in place; Switchyard did not install it", "engine", result.Engine)
 			}
 		}
 		if len(stuck) > 0 {
@@ -332,7 +332,7 @@ func newServiceView(client *rpc.Client) *serviceView {
 				getMethod: getClusterNameMethod, setMethod: setClusterNameMethod,
 				help: "this machine's own label for the cluster - not shared with peers"},
 			{kind: itemAction, label: "Reset all data and quit", destructive: true,
-				help: "deletes settings, cluster identity, pairing, and engines PAIR installed - downloaded models are kept"},
+				help: "deletes settings, cluster identity, pairing, and engines Switchyard installed - downloaded models are kept"},
 		},
 	}
 	// Static: there is no per-worker operation, so a movable highlight would
@@ -656,7 +656,7 @@ func (v *serviceView) runAction(idx int) tea.Cmd {
 		// Engines go first, while the broker is still up to remove them; a
 		// resulting wipeDataMsg quits and deletes the data directory.
 		v.resetting = true
-		v.status.busy("removing engines PAIR installed...")
+		v.status.busy("removing engines Switchyard installed...")
 		return resetEngines(v.client)
 	}
 	return nil

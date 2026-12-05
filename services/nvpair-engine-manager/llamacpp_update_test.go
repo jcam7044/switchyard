@@ -233,7 +233,7 @@ func TestUpdateLlamaCpp_RestartsARunningEngineAtItsPreviousPort(t *testing.T) {
 func TestUpdateLlamaCpp_RefusesACacheInsideTheEngineDirectory(t *testing.T) {
 	e, binary := llamaManagedFixture(t, "100")
 	t.Setenv("LLAMA_CACHE", filepath.Join(filepath.Dir(binary), "cached-models"))
-	require.ErrorContains(t, e.UpdateEngine(t.Context(), "llamacpp"), "PAIR-managed")
+	require.ErrorContains(t, e.UpdateEngine(t.Context(), "llamacpp"), "Switchyard-managed")
 }
 
 func TestUpdateLlamaCpp_PreservesProjectorsInsideTheInstallation(t *testing.T) {
@@ -248,7 +248,7 @@ func TestUpdateLlamaCpp_PreservesProjectorsInsideTheInstallation(t *testing.T) {
 			require.NoError(t, os.WriteFile(projector, []byte("projector weights"), 0600))
 			configure(t, e, &st.plat.Runtime, projector)
 
-			require.ErrorContains(t, e.UpdateEngine(t.Context(), "llamacpp"), "PAIR-managed")
+			require.ErrorContains(t, e.UpdateEngine(t.Context(), "llamacpp"), "Switchyard-managed")
 
 			build, err := llamaBinaryBuild(t.Context(), binary)
 			require.NoError(t, err)

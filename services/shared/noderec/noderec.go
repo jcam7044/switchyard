@@ -97,7 +97,7 @@ const (
 	ServiceLMStudio ServiceKey = "lm"
 	ServiceLlamaCPP ServiceKey = "lc"
 	ServiceVLLM     ServiceKey = "vl"
-	// ServiceOpenAI is an external OpenAI-compatible server PAIR attaches to
+	// ServiceOpenAI is an external OpenAI-compatible server Switchyard attaches to
 	// rather than installs.
 	ServiceOpenAI   ServiceKey = "oa"
 	ServiceErrors   ServiceKey = "er"
@@ -613,7 +613,7 @@ const (
 // for local or pinned records. Verified inventory comes from the owned local
 // registry or a peer's authenticated node-info response.
 type DirectoryNode struct {
-	// DiscoveryRecordID is PAIR's tracking key for one mDNS discovery, local
+	// DiscoveryRecordID is Switchyard's tracking key for one mDNS discovery, local
 	// registry record, or manual configuration. HostUUID is the machine UUID
 	// that discovery or configuration *claims* to represent.
 	//

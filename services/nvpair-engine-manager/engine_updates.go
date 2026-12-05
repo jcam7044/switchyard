@@ -77,7 +77,7 @@ func githubReleaseAssetFetch(assets []githubReleaseAsset, name, url string) (*Fe
 	return nil, fmt.Errorf("no checksum-verified release asset for %s", name)
 }
 
-// An update may replace only a PAIR-owned binary installed using the bundled
+// An update may replace only a Switchyard-owned binary installed using the bundled
 // recipe. A custom installer or install directory may contain unrelated files.
 func managedUpdateBinary(st *engineState, binPath string) bool {
 	if !filepath.IsAbs(st.installDir) || st.bundledInstall == nil || !reflect.DeepEqual(st.plat.Install, st.bundledInstall) ||
@@ -239,12 +239,12 @@ func readEngineInstallMarker(dir, engine string) ([]byte, error) {
 	p := installMarkerPath(dir)
 	info, err := os.Lstat(p)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 4096 {
-		return nil, fmt.Errorf("no valid PAIR install marker for %s", engine)
+		return nil, fmt.Errorf("no valid Switchyard install marker for %s", engine)
 	}
 	data, err := os.ReadFile(p)
 	var marker installMarker
 	if err != nil || json.Unmarshal(data, &marker) != nil || marker.Engine != engine {
-		return nil, fmt.Errorf("no valid PAIR install marker for %s", engine)
+		return nil, fmt.Errorf("no valid Switchyard install marker for %s", engine)
 	}
 	return data, nil
 }
@@ -304,7 +304,7 @@ func (e *Executor) withEngineUpdate(ctx context.Context, engine string, op func(
 func (e *Executor) updateStagedEngine(ctx context.Context, engine string, eligible func(*engineState, string) bool, stage func(context.Context, *engineState, string, string) (bool, error)) error {
 	return e.withEngineUpdate(ctx, engine, func(ctx context.Context, st *engineState) error {
 		if st.bundledInstall == nil || !installedByPAIR(st.installDir) {
-			return fmt.Errorf("updates require a PAIR-managed %s installation", st.manifest.DisplayName)
+			return fmt.Errorf("updates require a Switchyard-managed %s installation", st.manifest.DisplayName)
 		}
 		guard, err := lockEngineInstall(st.installDir)
 		if err != nil {
@@ -357,7 +357,7 @@ func (e *Executor) updateStagedEngine(ctx context.Context, engine string, eligib
 func (e *Executor) managedUpdateTarget(ctx context.Context, st *engineState, eligible func(*engineState, string) bool) (string, bool, error) {
 	found, binary := detectPath(st)
 	if !found || !eligible(st, binary) {
-		return "", false, fmt.Errorf("updates require a PAIR-managed %s installation", st.manifest.DisplayName)
+		return "", false, fmt.Errorf("updates require a Switchyard-managed %s installation", st.manifest.DisplayName)
 	}
 	st.mu.Lock()
 	port := st.port
@@ -389,7 +389,7 @@ func (e *Executor) replaceEngineInstall(ctx context.Context, st *engineState, st
 	engine, name := st.manifest.Engine, st.manifest.DisplayName
 	dir := st.installDir
 	backup := dir + ".update-backup"
-	// A completed swap can leave a verified previous copy if PAIR exits
+	// A completed swap can leave a verified previous copy if Switchyard exits
 	// before cleanup. Never remove an unrelated directory at this path.
 	if _, err := os.Lstat(backup); err == nil {
 		if !isEngineUpdateBackup(backup, engine) {

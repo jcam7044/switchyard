@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Wipe all PAIR-owned application data (clean-only; does not relaunch the app).
+# Wipe all Switchyard-owned application data (clean-only; does not relaunch the app).
 #
 # Runnable from anywhere (absolute or relative path):
 #   ./scripts/wipe-app-data.sh --dry-run
@@ -25,10 +25,10 @@
 #   - scripts/wipe-app-data.ps1 (Windows twin — update both in the same change)
 #
 # Explicit exclusions (never add): ~/.ollama, ~/.llamacpp, ~/.lmstudio,
-# ~/.cache/huggingface, engine installs PAIR did not create, and the application
-# install tree (Program Files / /opt/PAIR / the macOS app bundle). Those home
+# ~/.cache/huggingface, engine installs Switchyard did not create, and the application
+# install tree (Program Files / /opt/Switchyard / the macOS app bundle). Those home
 # directories are model stores; each engine declares its own as models_dir, and
-# nothing PAIR removes may delete one. PAIR's managed vLLM payload is included.
+# nothing Switchyard removes may delete one. Switchyard's managed vLLM payload is included.
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
@@ -44,8 +44,8 @@ usage() {
   cat <<EOF
 Usage: scripts/wipe-app-data.sh [options]
 
-Delete all NVIDIA PAIR-owned application data (settings, logs, cluster
-identity, chat history, and PAIR-managed engines).
+Delete all Switchyard-owned application data (settings, logs, cluster
+identity, chat history, and Switchyard-managed engines).
 
 Does NOT delete model libraries (~/.ollama, ~/.llamacpp, ~/.lmstudio/models,
 ~/.cache/huggingface).
@@ -54,14 +54,14 @@ Does NOT uninstall the application binary.
 Options:
   --dry-run          List paths that would be deleted; no confirmation required
   --confirm          Skip interactive prompt (required for non-TTY / app-invoked use)
-  --force-kill       Stop PAIR processes before wiping
+  --force-kill       Stop Switchyard processes before wiping
   --wait-pid=<pid>   Wait for that process to exit before wiping (app-invoked)
   --wait-timeout=<s> Give up waiting after this many seconds (default ${WAIT_TIMEOUT_SECONDS})
   --relaunch=<path>  Start this executable after a successful wipe (app-invoked)
   --help             Show this help
 
 Interactive mode requires typing "${CONFIRM_PHRASE}" to proceed.
-Quit NVIDIA PAIR before running unless --force-kill is set.
+Quit Switchyard before running unless --force-kill is set.
 EOF
 }
 
@@ -82,11 +82,11 @@ for arg in "$@"; do
   esac
 done
 
-APP_ID=com.nvidia.nvpair
-APP_ORG="Nvidia Corporation"
-APP_DATA_DIR_NAME="Personal AI Router"
-APP_PREVIOUS_ORG="NVIDIA Corporation"
-APP_PREVIOUS_DATA_DIR_NAME=PAIR
+APP_ID=io.github.jcam7044.switchyard
+APP_ORG="Switchyard"
+APP_DATA_DIR_NAME="Switchyard"
+APP_PREVIOUS_ORG="Nvidia Corporation"
+APP_PREVIOUS_DATA_DIR_NAME="Personal AI Router"
 
 uname_s="$(uname -s 2>/dev/null || echo unknown)"
 case "$uname_s" in
@@ -132,8 +132,8 @@ CONTROL_DIR="$RUNTIME_BASE/nvpair-$SCOPE"
 # Append-only target list (path|reason). Never remove entries — only append.
 TARGETS=()
 TARGETS+=("$CURRENT_ROOT|Current shared Electron + backend app data root")
-TARGETS+=("$LEGACY_ROOT|Legacy pre-rename app data root (NVIDIA Corporation/PAIR)")
-TARGETS+=("$VLLM_INSTALL_ROOT|PAIR-managed vLLM payload")
+TARGETS+=("$LEGACY_ROOT|Legacy pre-rename app data root (Nvidia Corporation/Personal AI Router)")
+TARGETS+=("$VLLM_INSTALL_ROOT|Switchyard-managed vLLM payload")
 TARGETS+=("$CACHE_HOME/nvpair-updater|electron-updater download cache")
 TARGETS+=("$CONTROL_DIR|Removed CLI control socket directory and auth token")
 TARGETS+=("$HOME_DIR/.local/bin/nvpair|Generated Linux nvpair launcher")
@@ -149,7 +149,7 @@ if [[ "$PLATFORM" == "darwin" ]]; then
 fi
 
 PAIR_PROCS=(
-  PAIR
+  Switchyard
   nvpair-ui-broker
   nvpair-proxy
   # Pre-unification names, so this still cleans up after an older install.
@@ -200,13 +200,13 @@ for proc in "${PAIR_PROCS[@]}"; do
 done
 
 if [[ ${#running_procs[@]} -gt 0 && "$FORCE_KILL" -eq 0 ]]; then
-  echo "NVIDIA PAIR appears to be running (${running_procs[*]})." >&2
+  echo "Switchyard appears to be running (${running_procs[*]})." >&2
   echo "Quit the app first, or pass --force-kill to stop processes before wiping." >&2
   exit 1
 fi
 
 if [[ ${#running_procs[@]} -gt 0 && "$FORCE_KILL" -eq 1 ]]; then
-  echo "Stopping PAIR processes (--force-kill)..."
+  echo "Stopping Switchyard processes (--force-kill)..."
   for proc in "${PAIR_PROCS[@]}"; do
     pkill -TERM -x "$proc" 2>/dev/null || true
   done
@@ -219,7 +219,7 @@ if [[ "$CONFIRM" -eq 0 ]]; then
     exit 2
   fi
   echo ""
-  echo "WARNING: This permanently deletes all NVIDIA PAIR app data."
+  echo "WARNING: This permanently deletes all Switchyard app data."
   echo "Model libraries (~/.ollama, ~/.llamacpp, ~/.lmstudio/models, ~/.cache/huggingface) are NOT removed."
   echo ""
   echo "Paths to remove:"
@@ -277,5 +277,5 @@ if [[ -n "$RELAUNCH_EXEC" ]]; then
   exit 1
 fi
 
-echo "Done. Restart NVIDIA PAIR to begin with a clean state."
+echo "Done. Restart Switchyard to begin with a clean state."
 exit 0

@@ -124,8 +124,8 @@ func TestE2ELlamaCPPPullRemoteDisconnect_StopsDownload(t *testing.T) {
 	}
 	cfg, home := t.TempDir(), t.TempDir()
 	for _, dir := range []string{
-		filepath.Join(cfg, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(home, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(cfg, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(home, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		writeE2EManifest(t, dir, manifest)
 	}

@@ -10,7 +10,7 @@ for EAP"), exposed as a transport-agnostic library. Two consumers, a `Server` an
 a `Peer`, perform an authenticated key exchange bootstrapped by a single
 user-assisted out-of-band (OOB) message, and afterwards derive a **shared secret**.
 
-In PAIR, the inviter is the Server and the joiner is the Peer. The user carries
+In Switchyard, the inviter is the Server and the joiner is the Peer. The user carries
 a PIN from the inviter to the joiner; the cluster manager encodes it as the
 16-byte secret `Noob` used by this library.
 
@@ -83,7 +83,7 @@ _ = secret
 ```
 
 See [`example_test.go`](example_test.go) for a complete, runnable driver loop
-using PAIR's caller-supplied PIN-derived `Noob`. The shortened identities above
+using Switchyard's caller-supplied PIN-derived `Noob`. The shortened identities above
 omit fields; the cluster manager supplies the full `PairingInfo`, including each
 node's public certificate.
 
@@ -121,7 +121,7 @@ The sending side calls `OOBOutput()` and the receiving side calls `OOBInput()`
 to transfer a random `Noob` and verify its `Hoob` fingerprint. Both methods
 require the corresponding direction to have been negotiated.
 
-PAIR's PIN flow instead supplies the same 16-byte `Noob` locally through
+Switchyard's PIN flow instead supplies the same 16-byte `Noob` locally through
 `Server.OOBOutputWith` and `Peer.OOBInputNoob`, without constructing an OOB
 envelope or computing Hoob. The Completion MACs authenticate the secret and
 transcript. See the [cluster-manager specification](../nvpair-cluster-manager/spec.md)

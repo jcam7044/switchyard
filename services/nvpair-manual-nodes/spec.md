@@ -285,7 +285,7 @@ This worker persists nothing. The broker owns a JSON array of `{ id, address, na
 
 ## 8. Dependencies
 
-- **Upstream**: `nvpair-ui-broker` — the parent that spawns this worker (`--manual-nodes-path`), feeds it `node/add` / `node/remove` / `nodes/list` relayed from clients, and closes its `stdin` to stop it. The PAIR desktop app and `nvpair-tui` reach it only through that relay.
+- **Upstream**: `nvpair-ui-broker` — the parent that spawns this worker (`--manual-nodes-path`), feeds it `node/add` / `node/remove` / `nodes/list` relayed from clients, and closes its `stdin` to stop it. The Switchyard desktop app and `nvpair-tui` reach it only through that relay.
 - **Downstream**: `nvpair-ui-broker`'s discovery store, per-engine proxy bridge, and telemetry cache; `nvpair-errors` (via the broker) for probe-failed reports; `nvpair-proxy`, whose Ollama and LM Studio facades receive bridged manual nodes; `nvpair-job-scheduler`, which ranks them alongside discovered nodes using the GPU telemetry the broker relays.
 - **External**: each probed host's Ollama server (`:11434`), LM Studio OpenAI-compatible server (`:1234`), and `nvpair-node-info` endpoint (`:14318` or the entry's `tls_port`, pinned mTLS for service measurements and separate public HTTP previews only for eligible unverified entries); the cluster directory minted by `nvpair-cluster-manager` when `--cluster-dir` is passed; `github.com/Microsoft/go-winio` for the Windows named-pipe transport.
 
@@ -293,7 +293,7 @@ This worker persists nothing. The broker owns a JSON array of `{ id, address, na
 
 - **Owned**: the in-memory `map[string]*trackedNode` — each entry's `ManualEntry`, its latest `ManualNodeStatus`, separate service/preview receipt times, its authenticated-identity history, and its `consecutiveFails` counter. Nothing durable.
 - **Source of truth**: authoritative for *current* manual-node reachability, per-engine model lists, and authenticated node-info telemetry while the process lives. The broker owns the durable entry list and the user chooses its contents. Remote `hostUuid` is accepted only when it matches the certificate and current pin.
-- **Storage**: none written by this binary. Broker owns `configs/manual-nodes.json` under the shared per-user PAIR data root, or its configured manual-node file. `services/shared/appdir` resolves the default application-data directory; this worker reads only the supplied cluster directory and keeps configurations and probe results in memory.
+- **Storage**: none written by this binary. Broker owns `configs/manual-nodes.json` under the shared per-user Switchyard data root, or its configured manual-node file. `services/shared/appdir` resolves the default application-data directory; this worker reads only the supplied cluster directory and keeps configurations and probe results in memory.
 
 ## 10. Design Constraints
 

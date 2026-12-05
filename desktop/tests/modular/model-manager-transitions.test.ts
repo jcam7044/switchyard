@@ -327,7 +327,7 @@ describe('vLLM model controls', () => {
             'Load a downloaded model from the list below, or add one.'
         )
         expect(banner?.textContent).toContain(
-            'Requests to the PAIR vLLM endpoint can also load downloaded models.'
+            'Requests to the Switchyard vLLM endpoint can also load downloaded models.'
         )
         expect(banner?.querySelector('button')).toBeNull()
         expect(banner?.compareDocumentPosition(button('Load'))).toBe(

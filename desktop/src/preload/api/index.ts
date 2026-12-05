@@ -30,7 +30,7 @@ export interface IWindowApi {
     service: IServiceApi
     /** Packaged-app auto-update (electron-updater). */
     update: IUpdateApi
-    /** Node-local Inference Demo: synthetic load sent through PAIR's proxies. */
+    /** Node-local Inference Demo: synthetic load sent through Switchyard's proxies. */
     inferenceDemo: IInferenceDemoApi
     /** Whether first-run onboarding still needs to be completed or explicitly dismissed. */
     isFirstRun(): Promise<boolean>
@@ -44,7 +44,7 @@ export interface IWindowApi {
      */
     getWipePlan(): Promise<{ willRelaunch: boolean }>
     /**
-     * Stop the app and delete all PAIR-owned data. Packaged builds relaunch into
+     * Stop the app and delete all Switchyard-owned data. Packaged builds relaunch into
      * first-run; unpackaged builds quit only. Requires UI confirmation first.
      */
     wipeAppData(): Promise<void>

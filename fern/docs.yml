@@ -7,7 +7,7 @@ instances:
   - url: nvidia-personal-ai-router.docs.buildwithfern.com
     custom-domain: docs.nvidia.com/personal-ai-router
 
-title: NVIDIA PAIR
+title: Switchyard
 
 global-theme: nvidia
 
@@ -16,7 +16,7 @@ navbar-links:
     value: https://github.com/NVIDIA/Personal-AI-Router
 
 logo:
-  right-text: PAIR
+  right-text: Switchyard
 
 navigation:
   - page: Overview
@@ -73,4 +73,4 @@ navigation:
   - section: API Reference
     skip-slug: true
     contents:
-      - api: PAIR API
+      - api: Switchyard API

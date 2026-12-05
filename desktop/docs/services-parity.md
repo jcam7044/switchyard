@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Services Capability Status
 
-This document records the current integration status between Personal AI Router
+This document records the current integration status between Switchyard
 and the `services/` backend. It is a present-state reference, not a release
 history.
 
@@ -33,7 +33,7 @@ history.
 | Errors                     | Complete                        | Broker-relayed registry with peer synchronization                                                                                                                                                                                        |
 | Workloads                  | Complete after subscription     | Local and peer workload events feed one Electron catalog                                                                                                                                                                                 |
 | Cluster pairing            | Complete                        | PIN pairing, identity, membership, leave, and removal                                                                                                                                                                                    |
-| Cluster transport security | Backend-owned                   | Node-to-node transport security, including the proxies' cluster-mTLS inference ingress, is entirely backend; Personal AI Router implements none                                                                                          |
+| Cluster transport security | Backend-owned                   | Node-to-node transport security, including the proxies' cluster-mTLS inference ingress, is entirely backend; Switchyard implements none                                                                                          |
 | Settings                   | Partial                         | Cluster identity plus per-engine ports and engine arguments, local and remote; inert backend settings are not surfaced                                                                                                                   |
 | Model catalog search       | Backend-owned                   | `engine:catalog` serves the locked Ollama list and the cached LM Studio and llama.cpp catalogs, and searches Hugging Face for llama.cpp                                                                                                  |
 
@@ -58,7 +58,7 @@ allows the user to restart the service.
 
 ## Discovery and nodes
 
-Personal AI Router consumes `discovery:get-nodes` and `discovery:nodes-changed` from the
+Switchyard consumes `discovery:get-nodes` and `discovery:nodes-changed` from the
 broker. The bridge:
 
 - keys local and verified rows by the backend's stable host UUID (`hostUuid`
@@ -127,7 +127,7 @@ depends on: facades bursting at once compete for the same node's GPU, so a
 dispatch through any one has to be visible to the others.
 
 Routing precedence is manual selection, scheduler priority, then deterministic
-proxy ordering. Personal AI Router leaves proxies in automatic mode.
+proxy ordering. Switchyard leaves proxies in automatic mode.
 
 `nvpair-job-scheduler` combines total queued and running workload across all
 enabled engines with a smoothed 0–3 GPU-pressure signal. The backend scanner and
@@ -152,9 +152,9 @@ the engine port is private, discovery advertises the **promoted proxy port** for
 `ol`/`lm`/`lc`/`vl`, and the peer's real engine port is knowable only from
 authoritative `engine:remote-get-installed` facts.
 
-Personal AI Router consequences (all reflection, no security implementation):
+Switchyard consequences (all reflection, no security implementation):
 
-- The proxy `node/*` presence port is the peer's promoted proxy port. Personal AI Router
+- The proxy `node/*` presence port is the peer's promoted proxy port. Switchyard
   surfaces it as `EngineStatusData.proxyPort` and never labels it as the engine
   port; a remote engine's port comes only from `ec` facts.
 - Because both peers must speak the mTLS channel, mixed-version clusters cannot
@@ -216,7 +216,7 @@ and has a Hugging Face catalog. Load switches the served model through `load_mod
 `launch_model` action): it saves `--model <id>` into the launch arguments and
 restarts the engine, restoring the previous model if the new one does not start.
 Enabled vLLM advertises its complete downloaded models to peers and the proxy.
-A request through PAIR loads the requested cached model, or waits for active
+A request through Switchyard loads the requested cached model, or waits for active
 responses before switching to it. Explicit OFF prevents loading; requests do not
 download missing models. A Load switch passes through a stopped engine for the length of the
 restart. The pending Load in the renderer's pending-actions store (the one owner
@@ -248,7 +248,7 @@ than the vLLM project logo.
 `nvpair-engine-manager` is authoritative for installed, running, healthy, and
 port state.
 
-Personal AI Router supports local:
+Switchyard supports local:
 
 - install and uninstall;
 - start and stop;
@@ -261,7 +261,7 @@ On shutdown the broker stops the proxy, then calls `engine:prepare-shutdown`
 before tearing down its workers, so engines are not orphaned during teardown.
 `engine:prepare-shutdown` stops managed engine
 processes without changing the persisted desired state; the broker restores
-enabled engines on the next launch. Personal AI Router leaves that ordering to the broker
+enabled engines on the next launch. Switchyard leaves that ordering to the broker
 rather than stopping the engines itself first. `engine:prepare-shutdown` also
 stops every model download, waiting up to 4 seconds for them to stop; that stop
 is not a user's cancel, so it leaves their partial files for the next download
@@ -275,19 +275,19 @@ graceful close), where the force-kill is only a backstop for a failed taskkill.
 
 `engine:stop` records the OFF intent even when it returns an error. The backend
 reclaims an orphaned managed engine left on its own port, and declines only a
-genuinely foreign listener (with an actionable error). Personal AI Router treats the saved
+genuinely foreign listener (with an actionable error). Switchyard treats the saved
 desired state as authoritative and surfaces a stop error as guidance, not as a
 sign the OFF choice was discarded.
 
 Every local install sends `engine:install` with `start: true`, so a successful install
 starts the engine. A local managed engine update uses `engine:update` and preserves
-the engine's running or stopped state. On the first app open Personal AI Router
+the engine's running or stopped state. On the first app open Switchyard
 starts every already-installed local engine once. Install and first-open starts
 rely on the engine manager recording desired-enabled as a side
 effect of start, so `nvpair-engine-manager` remains the single owner of
 desired-state persistence and restoration.
 
-Personal AI Router synthesizes one centralized pending-action state while waiting for
+Switchyard synthesizes one centralized pending-action state while waiting for
 terminal backend notifications. It never treats optimistic state as
 authoritative.
 
@@ -308,7 +308,7 @@ through literally, with no maintained catalog of engine options or variables.
 Local model state comes from engine-manager actions. Remote model state comes
 from node-scanner enrichment and is attributed per engine.
 
-Personal AI Router uses:
+Switchyard uses:
 
 - `list_models`;
 - `pull_model`;
@@ -327,7 +327,7 @@ served from an index built at startup and it exposes no rescan operation, so
 clients would otherwise keep being offered a deleted model. Because that makes
 Delete interrupt inference, `EngineCapabilities['lm-studio'].restartsOnModelDelete`
 tells `ModelManager.tsx` to confirm the deletion first (`ConfirmModal`). The
-restart is entirely backend-owned: PAIR sends the same `deleteModel` command as
+restart is entirely backend-owned: Switchyard sends the same `deleteModel` command as
 for any other engine and never issues `engine:restart` itself, so the bundled
 `nvpair` terminal UI and a remote peer's deletion get the same behavior.
 
@@ -382,7 +382,7 @@ A local `pull_model` streams live download progress: the engine-manager routes
 (`{ engine, model, op, stage, percent?, message, opIds? }`; `percent` is
 omitted when the engine cannot measure progress, and `opIds` names the
 requests a frame speaks for, as described below) — the local counterpart of
-`engine:remote-progress`. Personal AI Router consumes it in
+`engine:remote-progress`. Switchyard consumes it in
 `applyLocalEngineProgress` (`modular-supervisor.ts` → `modular-state.ts`),
 keying the frame to its optimistic pull entry by model and advancing that
 entry's percent in place, so a local pull shows "Pulling · N%"
@@ -391,7 +391,7 @@ completion (clearing the entry and refreshing the model list). LM Studio's CLI
 progress updates the same percentage display. A pull for another model on an
 engine that is already downloading is reported as `stage:"queued"` until its
 turn. A request for the model that is already downloading is not queued and
-fetches nothing: it joins that download and settles with its outcome, so PAIR
+fetches nothing: it joins that download and settles with its outcome, so Switchyard
 never downloads a model twice at once. A request made after that download was
 cancelled is a retry instead: it waits for the cancelled download to stop and
 clean up, then downloads anew. Whichever engine
@@ -534,7 +534,7 @@ quantization and a pin such as `@4bit` is not one. Completed model
 files, other quantizations, and unrelated downloads are retained, and a
 cancellation the CLI never confirmed deletes nothing and fails, since the
 download may still be running. A cancel that finds no CLI running — before the first starts,
-between the sources PAIR tries, or while a timed-out transfer waits to be
+between the sources Switchyard tries, or while a timed-out transfer waits to be
 resumed — has nothing left to stop, so it settles as cancelled and removes the
 same files, which are none until a run from the Hugging Face URL has started.
 llama.cpp's router is asked to stop the download and keeps what it
@@ -594,7 +594,7 @@ flowchart TD
     Stopping -- No --> Join["Join that download and<br/>settle with its outcome"]
     Stopping -- Yes --> AwaitStop["Wait for it to stop<br/>and clean up"]
     AwaitStop --> Same
-    Same -- No --> Busy{"Another PAIR pull active<br/>for this engine?"}
+    Same -- No --> Busy{"Another Switchyard pull active<br/>for this engine?"}
 
     Busy -- No --> Snapshot["Ollama, LM Studio: record the<br/>partial files already on disk"]
     Busy -- Yes --> Queued["Show as queued"]
@@ -647,7 +647,7 @@ LM Studio JIT auto-load, and TTL/idle eviction. Discovery carries
 `loadedByEngine` onto each node's `AvailableNode` so remote cards reflect
 residency too.
 
-Personal AI Router consumes both: `parseBrokerNode` records `loadedByEngine` on every node
+Switchyard consumes both: `parseBrokerNode` records `loadedByEngine` on every node
 (local via loopback self-enrichment, remote via the peer's enrichment), and
 `applyLocalLoadedModels` (`modular-supervisor.ts` → `modular-state.ts`) applies
 the `engine:models-changed` snapshot to the local node immediately. Model rows
@@ -676,7 +676,7 @@ for the renderer.
 
 ## Errors
 
-`nvpair-errors` is broker-owned and is the authoritative error registry. Personal AI Router:
+`nvpair-errors` is broker-owned and is the authoritative error registry. Switchyard:
 
 - fetches `errors:get-initial`;
 - consumes full `errors:update` snapshots;
@@ -688,7 +688,7 @@ Peer error synchronization and authentication are backend-owned.
 
 ## Workloads
 
-Personal AI Router subscribes to the broker workload stream and maintains an Electron-local
+Switchyard subscribes to the broker workload stream and maintains an Electron-local
 catalog keyed by workload origin and ID.
 
 `scheduledOn` identifies the execution node. Workloads that have not yet been
@@ -698,7 +698,7 @@ The broker backs workloads with a durable, order-independent store and answers
 `workloads:get-initial` with an authoritative baseline (current plus
 recently-terminal jobs), and the workload-manager backfills a joining node with
 peers' in-flight work and periodically re-syncs. This makes cluster job counts
-converge across restarts and network hiccups on the backend side. Personal AI Router's
+converge across restarts and network hiccups on the backend side. Switchyard's
 `workloads:get-initial` handler fetches that broker baseline (falling back to its
 own subscription-built catalog if the call fails), and the supervisor seeds the
 catalog from it right after `workloads:subscribe`, so a freshly started or
@@ -718,7 +718,7 @@ dropped.
 - trust endorsements, roster reconciliation, and durable admission-bound
   removal proofs.
 
-Personal AI Router creates a cluster automatically when the first outbound invite requires
+Switchyard creates a cluster automatically when the first outbound invite requires
 one. A failed invite can abandon that unused solo cluster. The UI displays the
 inviter's PIN and requires the invitee to enter it.
 
@@ -737,25 +737,25 @@ terminal or evicted sessions). The authoritative set is served by
 The cluster-manager expires unanswered invites after a TTL (default 5m) on
 **both** sides: it expires its own **outbound** invite and, on the receiver,
 expires the **inbound** invite and signals the inviter for immediate teardown. It
-emits `cluster:invite-expired` on the receiver — which Personal AI Router
+emits `cluster:invite-expired` on the receiver — which Switchyard
 consumes to prune the inbound invite — and on the inviter, alongside
-`cluster:invite-declined`. Personal AI Router reconciles the **outbound** side
+`cluster:invite-declined`. Switchyard reconciles the **outbound** side
 through the `cluster:invite-status` poll in `useInvitePairing` and dissolves any
 solo cluster it auto-created only to back the invite via
 `cluster:abandon-if-solo`, so `cluster:invite-declined` stays an inviter-side
 latency optimization it does not consume (recorded in
 `docs/service-contract-exceptions.json`). Because the backend owns receiver-side
-expiry, Personal AI Router keeps no client-side inbound TTL; the
+expiry, Switchyard keeps no client-side inbound TTL; the
 `cluster:invite-status` sweep is the sole backstop for a missed push.
 
-Personal AI Router treats the `canceled` and `rejected` invite states as terminal non-paired
+Switchyard treats the `canceled` and `rejected` invite states as terminal non-paired
 outcomes (coerced by `parseInvite`, which also carries the backend `reason`). The
 outbound Cancel action calls the `cluster:cancel-invite` RPC, so canceling an
 in-flight invite invalidates the PIN backend-side and best-effort notifies the
 joiner to drop its prompt (the receiver reflects this via the already-consumed
 `cluster:invite-canceled` push). A `rejected` result surfaces its reason
 distinctly — `already-clustered` renders as "That node is already in a cluster" —
-and Personal AI Router pre-empts the invite entirely by disabling an already-`clustered`
+and Switchyard pre-empts the invite entirely by disabling an already-`clustered`
 discovered node.
 
 A wrong PIN is a terminal, non-retryable failure: the invitation ends on both
@@ -764,7 +764,7 @@ failure — the joiner fails the completion with `reason: 'incorrect-pin'`, clea
 its `pending-inbound` member (`nodes:changed`), and best-effort notifies the
 inviter over the pairing channel (`phase: "fail"`), which flips its outbound
 invite to `failed` (same reason), tears down the EAP session (invalidating the
-PIN), and pushes `cluster:invite-failed`. Personal AI Router consumes this end to end: the
+PIN), and pushes `cluster:invite-failed`. Switchyard consumes this end to end: the
 inviter surfaces the "Incorrect PIN" error from the `cluster:invite-status` poll
 returning `failed` with `reason: 'incorrect-pin'` (rendered by
 `InvitePairingPanel`), and `cluster:invite-failed` is consumed
@@ -772,7 +772,7 @@ returning `failed` with `reason: 'incorrect-pin'` (rendered by
 `pending-inbound` row clears via `nodes:changed`, and both surfaces normalize
 `-32001` / "invite session evicted" to friendly copy (`cluster-invite-error.ts`)
 as a backstop. Other `failed` causes (peer unreachable, malformed) carry an empty
-`reason`, so Personal AI Router falls back to generic "Pairing failed" copy.
+`reason`, so Switchyard falls back to generic "Pairing failed" copy.
 
 The PIN is a convenience pairing code and should not be described as a strong
 authenticator.
@@ -780,18 +780,18 @@ authenticator.
 ## Security
 
 Cluster identity, pairing, trust, membership, and all node-to-node transport
-security are owned entirely by the backend. Personal AI Router implements none of it: it does
+security are owned entirely by the backend. Switchyard implements none of it: it does
 not read private keys, build TLS contexts, or authenticate peers. This includes
 cross-node inference: the proxies terminate the cluster-mTLS ingress and gate it
 on cluster pins, and NVPAIR-launched engines bind to loopback so they are
 reachable off-box only through that ingress.
 
-The one Personal AI Router-facing constraint is that trust begins with a low-entropy human
+The one Switchyard-facing constraint is that trust begins with a low-entropy human
 PIN, so UI copy must not present the PIN as a strong authenticator.
 
 ## Settings
 
-Personal AI Router uses node settings for persisted cluster identity and friendly name
+Switchyard uses node settings for persisted cluster identity and friendly name
 synchronization.
 
 Per-engine settings are separate and owned by `nvpair-engine-manager`: the
@@ -807,7 +807,7 @@ its effect is observable.
 
 ## Current client-side responsibilities
 
-The following responsibilities remain in Personal AI Router because the backend does not
+The following responsibilities remain in Switchyard because the backend does not
 provide an equivalent client-facing contract:
 
 | Responsibility                                              | Location                                         |
@@ -824,7 +824,7 @@ duplicate backend services around them.
 ## Unused backend methods
 
 The generated `docs/services-api.md` is authoritative for methods handled by
-the backend but not called by Personal AI Router. Typical optional opportunities include:
+the backend but not called by Switchyard. Typical optional opportunities include:
 
 - engine manifest description;
 - engine log and error-ring views;
@@ -833,7 +833,7 @@ the backend but not called by Personal AI Router. Typical optional opportunities
 - explicit unsubscribe calls for process-lifetime subscriptions.
 
 Unused methods are not automatically product gaps. Adopt them only when they
-serve a current Personal AI Router feature.
+serve a current Switchyard feature.
 
 ## Maintenance
 

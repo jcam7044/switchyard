@@ -3,29 +3,29 @@
 
 openapi: 3.0.3
 info:
-  title: NVIDIA Personal AI Router API
+  title: Switchyard API
   version: 0.1.0
   description: >
-    HTTP interfaces exposed by a local NVIDIA Personal AI Router (PAIR) proxy.
+    HTTP interfaces exposed by a local Switchyard proxy.
     An application sends a normal engine-compatible request to the local proxy;
-    PAIR selects one eligible node and forwards the entire request to that
-    node's engine, then streams or returns the response. PAIR routes each
+    Switchyard selects one eligible node and forwards the entire request to that
+    node's engine, then streams or returns the response. Switchyard routes each
     request to a single node. It does not pool GPU memory, combine GPUs, split a
     model, or migrate an in-flight request.
 
 
-    Use the exact base URL copied from PAIR's **Endpoints** window. Do not assume
+    Use the exact base URL copied from Switchyard's **Endpoints** window. Do not assume
     default engine ports such as `11434` (Ollama) or `1234` (LM Studio).
 servers:
   - url: "{baseUrl}"
     description: >
-      Local PAIR proxy base URL. Copy the exact value from PAIR's Endpoints
+      Local Switchyard proxy base URL. Copy the exact value from Switchyard's Endpoints
       window for the running engine you want to target.
     variables:
       baseUrl:
         default: http://127.0.0.1:11434
         description: >
-          Placeholder only. The real host and port are assigned by PAIR and
+          Placeholder only. The real host and port are assigned by Switchyard and
           shown in the Endpoints window; do not assume default engine ports.
 tags:
   - name: Ollama-compatible
@@ -33,7 +33,7 @@ tags:
   - name: OpenAI-compatible
     description: OpenAI-compatible inference proxied to an eligible node.
   - name: Node info
-    description: Read-only node telemetry polled from discovered PAIR nodes.
+    description: Read-only node telemetry polled from discovered Switchyard nodes.
 paths:
   /api/chat:
     post:
@@ -42,7 +42,7 @@ paths:
       operationId: ollamaChat
       summary: Ollama-compatible chat
       description: >
-        Send an Ollama-compatible chat request to the local PAIR proxy. PAIR
+        Send an Ollama-compatible chat request to the local Switchyard proxy. Switchyard
         forwards the request to one eligible node running a compatible engine
         with the requested model available. With streaming enabled the upstream
         engine returns newline-delimited JSON chunks; the final chunk sets
@@ -60,12 +60,12 @@ paths:
                   stream: false
                   messages:
                     - role: user
-                      content: Explain what NVIDIA Personal AI Router does in one sentence.
+                      content: Explain what Switchyard does in one sentence.
       responses:
         "200":
           description: Chat response from the serving node.
           headers:
-            X-PAIR-Served-By:
+            X-Switchyard-Served-By:
               description: Stable host UUID of the node that served the request.
               schema:
                 type: string
@@ -81,7 +81,7 @@ paths:
                     message:
                       role: assistant
                       content: >-
-                        NVIDIA Personal AI Router routes each AI request to one
+                        Switchyard routes each AI request to one
                         eligible system on your local network to serve
                         inference.
                     done: true
@@ -96,8 +96,8 @@ paths:
       operationId: createChatCompletion
       summary: OpenAI-compatible chat completion
       description: >
-        Send an OpenAI-compatible chat completion request to the local PAIR
-        proxy. PAIR forwards the entire request to a single eligible node and
+        Send an OpenAI-compatible chat completion request to the local Switchyard
+        proxy. Switchyard forwards the entire request to a single eligible node and
         returns the engine's response.
       requestBody:
         required: true
@@ -111,12 +111,12 @@ paths:
                   model: llama3.1
                   messages:
                     - role: user
-                      content: Explain what NVIDIA Personal AI Router does in one sentence.
+                      content: Explain what Switchyard does in one sentence.
       responses:
         "200":
           description: Chat completion from the serving node.
           headers:
-            X-PAIR-Served-By:
+            X-Switchyard-Served-By:
               description: Stable host UUID of the node that served the request.
               schema:
                 type: string
@@ -136,7 +136,7 @@ paths:
                         message:
                           role: assistant
                           content: >-
-                            NVIDIA Personal AI Router routes each AI request to
+                            Switchyard routes each AI request to
                             one eligible system on your local network to serve
                             inference.
                         finish_reason: stop
@@ -153,7 +153,7 @@ paths:
       operationId: getNodeInfo
       summary: Get node info
       description: >
-        Returns hardware inventory and measurements for a PAIR node. Service
+        Returns hardware inventory and measurements for a Switchyard node. Service
         workers read public HTTP for unverified display previews and pinned mTLS
         for authenticated peer inventory. Desktop and TUI receive hardware through
         broker snapshots and updates. Verified host UUIDs correlate discovery,
@@ -215,7 +215,7 @@ components:
           $ref: "#/components/schemas/ChatRole"
         content:
           type: string
-          example: Explain what NVIDIA Personal AI Router does in one sentence.
+          example: Explain what Switchyard does in one sentence.
     OllamaChatRequest:
       type: object
       required:

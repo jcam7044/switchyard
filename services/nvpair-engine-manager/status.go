@@ -484,7 +484,7 @@ func (e *Executor) emitState(engine string) {
 // identified listener alone because the user has not turned the engine on.
 //
 // It applies to a server the user runs (stop.may_leave_running): that server
-// answers whether or not the user wants PAIR to route to it, so finding it
+// answers whether or not the user wants Switchyard to route to it, so finding it
 // listening says nothing about intent. Adopting it anyway would show the engine
 // as running while it is off, which the broker then refuses to route to. Only
 // saved ON intent adopts it passively; an explicit Start adopts it directly.

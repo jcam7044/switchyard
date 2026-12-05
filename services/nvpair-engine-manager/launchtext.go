@@ -16,7 +16,7 @@ const (
 	maxLaunchTokens    = 256
 )
 
-// parseLaunchText tokenizes PAIR's platform-independent launch notation. It
+// parseLaunchText tokenizes Switchyard's platform-independent launch notation. It
 // never expands variables, paths or placeholders and never invokes a shell.
 // Single quotes are literal; within double quotes a backslash only escapes
 // another backslash or a double quote. Other backslashes stay literal.
@@ -92,7 +92,7 @@ func parseLaunchText(text string) ([]string, error) {
 }
 
 // formatLaunchText produces a deterministic representation that parses back
-// into the exact tokens. The result is PAIR syntax, not an OS shell command.
+// into the exact tokens. The result is Switchyard syntax, not an OS shell command.
 func formatLaunchText(tokens []string) (string, error) {
 	quoted := make([]string, len(tokens))
 	for i, token := range tokens {

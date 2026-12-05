@@ -93,7 +93,7 @@ func (c *catalogService) fetchModelScope(ctx context.Context, query string) ([]C
 		return nil, fmt.Errorf("build ModelScope catalog request: %w", withoutURL(err))
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PAIR/1.0")
+	req.Header.Set("User-Agent", "Switchyard/1.0")
 	resp, err := c.client.Do(req)
 	if err != nil {
 		cause := withoutURL(err)

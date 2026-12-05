@@ -110,7 +110,7 @@ type daemon struct {
 	// empty selects nodeid's shared default (production's default layout).
 	baseDir string
 
-	// hostLabel is the single DNS label PAIR claims as its mDNS host record —
+	// hostLabel is the single DNS label Switchyard claims as its mDNS host record —
 	// the SRV target and A owner name the responder advertises — derived from
 	// the node UUID by noderec.HostLabel, never the machine's name. Empty when
 	// HostLabel refused and this node advertises nothing over mDNS.
@@ -369,7 +369,7 @@ func newDaemon(codec *Codec, mesh *clustertrust.Mesh, clusterDir string) *daemon
 	reg := newRegistry(hostUUID, cluUUID, netpick.LocalCandidates(netpick.Evidence{}))
 
 	instance, _ := os.Hostname()
-	// The host record advertised over mDNS is PAIR's own label from the node
+	// The host record advertised over mDNS is Switchyard's own label from the node
 	// UUID, never `instance`: claiming the machine's name is the contention
 	// that makes macOS append a digit to the computer's Local hostname (issue
 	// #229). The instance name stays the hostname — it is a display name and is

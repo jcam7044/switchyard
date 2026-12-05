@@ -20,12 +20,12 @@ var multicastSend struct {
 
 // requireMulticastLoopback skips a test that needs this host to discover its
 // own mDNS advertisements when the operating system will not let an mDNS
-// packet out of any non-loopback interface, which is where PAIR's discovery
+// packet out of any non-loopback interface, which is where Switchyard's discovery
 // sends. Anywhere a packet does leave, the test runs and passes or fails on
 // its own merits.
 //
 // The check is a single query written with a plain UDP socket, without any
-// PAIR code, so a fault in PAIR's discovery can never turn into a skip.
+// Switchyard code, so a fault in Switchyard's discovery can never turn into a skip.
 // Hosted macOS runners are the case in mind: macOS refuses multicast from a
 // binary that has not been granted Local Network access ("sendto: no route to
 // host"), and nothing can grant it to a freshly built test binary.

@@ -1,6 +1,6 @@
 ---
-title: NVIDIA PAIR
-description: Understand the process model, discovery, routing, and trust boundaries behind NVIDIA PAIR and its local Go services.
+title: Switchyard
+description: Understand the process model, discovery, routing, and trust boundaries behind Switchyard and its local Go services.
 ---
 
 {/*
@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 */}
 
-NVIDIA PAIR is a desktop-or-headless control plane around local Go
+Switchyard is a desktop-or-headless control plane around local Go
 services and HTTP inference proxies. Its control traffic and inference traffic
 follow separate paths.
 
@@ -19,7 +19,7 @@ A cluster has four levels and a different component owns each one:
 ```mermaid
 flowchart TB
     Cluster["<b>Cluster</b><br/>a set of paired nodes"]
-    NodeA["<b>Node</b><br/>one machine running PAIR"]
+    NodeA["<b>Node</b><br/>one machine running Switchyard"]
     NodeB["<b>Node</b>"]
     EngineA1["<b>Engine</b><br/>Ollama"]
     EngineA2["<b>Engine</b><br/>LM Studio"]
@@ -53,7 +53,7 @@ flowchart TB
   model on two nodes is two independent copies and that duplication is what makes
   the two nodes interchangeable for a request.
 
-PAIR evaluates eligibility at the bottom of that hierarchy. A request names a
+Switchyard evaluates eligibility at the bottom of that hierarchy. A request names a
 model, so only a node whose running engine holds that model can serve it. Cluster
 membership makes a node reachable. It does not make it capable.
 
@@ -96,7 +96,7 @@ and persisted settings.
 
 ### Health and Failure Detection
 
-There is no `/health` endpoint on any PAIR service, and the broker does not
+There is no `/health` endpoint on any Switchyard service, and the broker does not
 heartbeat its workers. What exists is uneven, so it is worth being precise about
 the layers that are checked:
 
@@ -123,7 +123,7 @@ restart the service from **Settings > Service**.
 
 ## Control Flow
 
-PAIR uses commands down and events up:
+Switchyard uses commands down and events up:
 
 ```mermaid
 sequenceDiagram
@@ -186,7 +186,7 @@ is what authenticates the exchange that establishes the pinned certificates.
 
 Public hardware displays are available over unauthenticated HTTP, including
 while clustered. Any machine that can reach this endpoint can read the node's
-hardware inventory and utilization. Do not run PAIR on a network where that is
+hardware inventory and utilization. Do not run Switchyard on a network where that is
 unacceptable.
 
 Desktop and TUI receive all hardware through their local broker. Public HTTP is
@@ -224,7 +224,7 @@ The cluster manager uses the same protocol split, but its plaintext endpoint
 serves pairing requests from the LAN.
 
 Two consequences follow, and together they define how clients are expected to
-reach PAIR:
+reach Switchyard:
 
 - **A remote machine without current cluster credentials cannot use a node's
   inference proxy.** Plaintext requests from other machines are rejected, and TLS
@@ -301,13 +301,13 @@ flowchart LR
     Client["AI application<br/>or agent"]
 
     subgraph ThisNode["This node"]
-        Proxy["PAIR proxy"]
+        Proxy["Switchyard proxy"]
         LocalEngine["Local engine"]
         Control["Broker and<br/>job scheduler"]
     end
 
     subgraph Peer["Paired node"]
-        RemoteProxy["PAIR proxy"]
+        RemoteProxy["Switchyard proxy"]
         RemoteEngine["Local engine"]
     end
 
@@ -321,7 +321,7 @@ flowchart LR
 Responses stream back along the same path they arrived on. One request goes to one
 node and the proxy never splits it.
 
-Engines started by PAIR bind to loopback, so a peer never reaches another node's
+Engines started by Switchyard bind to loopback, so a peer never reaches another node's
 engine directly. It goes through that node's proxy, which is the only
 cluster-facing entry point.
 
@@ -343,7 +343,7 @@ across all candidates when the request has no parsed model, the order is:
 
 Manual selection is a proxy capability that neither front end uses. The desktop
 application and the terminal interface both render routing state and let the
-scheduler decide, so automatic routing is the only case PAIR produces.
+scheduler decide, so automatic routing is the only case Switchyard produces.
 
 <Note>
 A pin cannot override model eligibility. If the pinned node does not advertise
@@ -469,12 +469,12 @@ are the same unit of pending work, so "fewest jobs" is not "least busy." A node
 running one enormous request looks more idle than a node running two trivial ones.
 
 **Model load state is not considered.** Eligibility asks whether a node *has* the
-model, not whether it is already loaded in memory. PAIR knows which models are
+model, not whether it is already loaded in memory. Switchyard knows which models are
 loaded, and the interface shows it, but routing does not use it. A request can
 therefore go to a node that must cold-load the model while a node holding it warm
 sits one place lower in the order.
 
-**Only work PAIR routed contributes to pending counts.** Inference sent straight
+**Only work Switchyard routed contributes to pending counts.** Inference sent straight
 to an engine's own port is absent from workload events. GPU-heavy external work
 can still raise pressure, but CPU-only work and queued demand remain invisible.
 
@@ -511,39 +511,39 @@ port it listens on.
 
 ### Finding an Engine
 
-PAIR does not assume it installed the engine. Detection checks the manifest's
+Switchyard does not assume it installed the engine. Detection checks the manifest's
 known install locations for each engine, so an Ollama or LM Studio you installed
 yourself is found where it already is. "Installing" an engine that is already
 present downloads nothing and reports it as installed.
 
-llama.cpp uses PAIR's managed router rather than an arbitrary existing server.
+llama.cpp uses Switchyard's managed router rather than an arbitrary existing server.
 Its readiness check requires the listener to identify itself as a router, so a
 single-model `llama-server` on the configured port is rejected instead of
-adopted. Its models live in `~/.llamacpp`, outside PAIR's own data directory, so
-they survive uninstalling the engine, resetting PAIR's data, and removing PAIR.
+adopted. Its models live in `~/.llamacpp`, outside Switchyard's own data directory, so
+they survive uninstalling the engine, resetting Switchyard's data, and removing Switchyard.
 
 Starting is similarly deferential. If something is already serving the engine's
-port, PAIR **adopts** that instance instead of spawning a second copy, and reports
+port, Switchyard **adopts** that instance instead of spawning a second copy, and reports
 it as running even though it did not start it.
 
-Adoption is a real distinction, not a label. PAIR does not kill a process it did
+Adoption is a real distinction, not a label. Switchyard does not kill a process it did
 not start, so it refuses operations that would need to rather than faking them.
-The exception is an engine with an official stop command: PAIR stops an adopted
+The exception is an engine with an official stop command: Switchyard stops an adopted
 LM Studio with `lms server stop` and brings it back on the new port. Changing the
 port of an adopted Ollama returns an error instead of leaving two listeners on
-different ports. To get an instance PAIR can fully manage, stop the engine in its
-own application and let PAIR start it on a port nothing else is serving.
+different ports. To get an instance Switchyard can fully manage, stop the engine in its
+own application and let Switchyard start it on a port nothing else is serving.
 
 ### Port Takeover
 
-An application that already works with Ollama is configured for `11434`. If PAIR
+An application that already works with Ollama is configured for `11434`. If Switchyard
 listened somewhere else, every tool would need reconfiguring to gain anything, so
-PAIR inverts it. The **proxy** takes the port the engine would normally use, and
+Switchyard inverts it. The **proxy** takes the port the engine would normally use, and
 the engine moves behind it. Ollama moves to `11435` and upwards, and LM Studio
 moves to `1235` and upwards. The managed llama.cpp router stays on `8081` while its facade takes
 `8080`. Existing clients keep working untouched and transparently gain the cluster.
 
-This is also what makes the engine unreachable from outside. Engines PAIR starts
+This is also what makes the engine unreachable from outside. Engines Switchyard starts
 bind to loopback, so the only network-facing listener is the proxy, which is where
 cluster authentication lives.
 
@@ -554,21 +554,21 @@ land on it. `localhost` claims IPv4 and IPv6 together, and remote and HTTPS
 targets are never intercepted. Clients already configured through the variable
 therefore enter the same routing path without being reconfigured.
 
-The rearrangement is conditional, and PAIR yields rather than fights:
+The rearrangement is conditional, and Switchyard yields rather than fights:
 
 - An **unknown process** is never moved or killed, whatever is holding the port.
-- A running engine PAIR **adopted** is left alone when the only way to move it
+- A running engine Switchyard **adopted** is left alone when the only way to move it
   would be to kill its process. Ollama works this way. Where the engine publishes
-  an official stop command, as LM Studio does with `lms server stop`, PAIR can use
+  an official stop command, as LM Studio does with `lms server stop`, Switchyard can use
   that command to stop it and bring it back on the configured port.
-- If the engine is already running on the compatibility port, PAIR does not take
+- If the engine is already running on the compatibility port, Switchyard does not take
   that port. The proxy stays where it is and the takeover is reported as blocked.
-- If anything else holds the port, the outcome is the same. PAIR steers the proxy
+- If anything else holds the port, the outcome is the same. Switchyard steers the proxy
   to a free port and raises a warning rather than forcing a conflict.
 
 The practical consequence is the one in
 [Troubleshooting](troubleshooting.mdx#requests-work-but-pair-shows-no-jobs). Start
-the Ollama desktop application and it takes `11434` for itself, so PAIR cannot,
+the Ollama desktop application and it takes `11434` for itself, so Switchyard cannot,
 and requests reach that local Ollama without ever being routed. A `llama-server`
 you start yourself on `8080` does the same to the llama.cpp facade.
 
@@ -627,11 +627,11 @@ of being crammed into TXT.
 
 ### Node Identity
 
-PAIR keys the owned local node and authenticated peers by stable host UUID.
+Switchyard keys the owned local node and authenticated peers by stable host UUID.
 That UUID correlates cluster membership, workload attribution, error reports,
 scheduling telemetry, and verified proxy routes. Hostnames are display names,
 so renaming a host or sharing a hostname does not merge distinct hosts.
-PAIR's own host record follows that line: the scanner advertises it under a
+Switchyard's own host record follows that line: the scanner advertises it under a
 synthetic host label, never a name the operating system owns, with the rule
 that derives it in the `nvpair-node-scanner` spec §7.1. The computer's
 hostname remains only the record's display instance name.
@@ -653,14 +653,14 @@ identity or replaces its saved certificate.
 
 ### Sharing UDP 5353
 
-PAIR runs its own mDNS responder rather than depending on a system one, because
+Switchyard runs its own mDNS responder rather than depending on a system one, because
 Windows ships none. Its receive socket and short-lived per-interface send
 sockets bind UDP 5353, as RFC 6762 requires for mDNS queries and responses.
 Binding each sender to the selected interface address also preserves reliable
 egress on multi-homed Windows hosts.
 
 Those sockets set `SO_REUSEADDR` so they coexist with Bonjour, Avahi, and other
-PAIR processes. A Darwin sender also sets `SO_REUSEPORT`, matching the BSD
+Switchyard processes. A Darwin sender also sets `SO_REUSEPORT`, matching the BSD
 multicast sharing behavior needed to coexist with the system mDNS responder.
 Linux deliberately omits `SO_REUSEPORT`. On Linux it can load-balance incoming
 unicast datagrams into a short-lived send socket and steal replies from the
@@ -742,16 +742,16 @@ explicit manual engine configuration does not authorize their use for scheduling
 
 ```mermaid
 flowchart TB
-    subgraph Host["PAIR runtime and data (per OS account)"]
+    subgraph Host["Switchyard runtime and data (per OS account)"]
         Renderer["renderer"]
         Main["preload and Electron main"]
         Broker["broker and worker processes"]
         Loopback["local HTTP proxies and engine APIs"]
-        Data["PAIR data, certificates, settings, and logs"]
+        Data["Switchyard data, certificates, settings, and logs"]
     end
 
     Lan["local network"]
-    Peer["paired PAIR node"]
+    Peer["paired Switchyard node"]
     Unknown["unpaired or unknown LAN device"]
     External["third-party engines, model sources, and update services"]
 
@@ -775,7 +775,7 @@ The important boundaries are:
    Listener addresses, browser access, cross-origin resource sharing (CORS), and
    host account security matter. The proxies add no permissive CORS default. They
    pass the upstream engine's headers and its refusals through, so a web page
-   reaches a model through PAIR only where the engine would have allowed it
+   reaches a model through Switchyard only where the engine would have allowed it
    directly. A cluster-wide request needs every engine that answered to allow the
    origin. Refer to
    [Engine settings](engine-settings.mdx) for allowing an origin.
@@ -813,8 +813,8 @@ the one thing to avoid. The broker keeps running whatever is in `build/bin/`.
 Both paths produce binaries you run on the machine that built them. This tree
 provides build materials only. There is no packaging, installer, or signing step
 here, and installable builds come from the
-[releases page](https://github.com/NVIDIA/Personal-AI-Router/releases). Refer to
-[Building PAIR](building.mdx).
+[releases page](https://github.com/jcam7044/switchyard/releases). Refer to
+[Building Switchyard](building.mdx).
 
 ## Authoritative Files
 

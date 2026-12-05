@@ -433,12 +433,12 @@ func TestSettingsRefusal_ComesFromTheBackend(t *testing.T) {
 	snap := ollamaSettings()
 	snap.Editable = false
 	snap.Adopted = true
-	snap.Reason = "this engine was started outside PAIR"
+	snap.Reason = "this engine was started outside Switchyard"
 	seedSettings(d, snap)
 
 	d.handleEngineKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
 	assert.Equal(t, detailInputNone, d.mode, "opened an editor for an engine the backend said is not editable")
-	assert.Contains(t, d.status.render(), "started outside PAIR", "status carries the backend's reason")
+	assert.Contains(t, d.status.render(), "started outside Switchyard", "status carries the backend's reason")
 }
 
 // TestSettingsWriteCarriesTheRevisionAndResolution checks the two things a

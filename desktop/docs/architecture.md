@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Personal AI Router Architecture
+# Switchyard Architecture
 
-Personal AI Router is an Electron desktop application backed by the modular Go
+Switchyard is an Electron desktop application backed by the modular Go
 services in the sibling `services/` directory of this repository. The renderer
 never connects directly to backend processes. Electron main owns process
 lifecycle and exposes a typed preload bridge to the UI.
@@ -87,7 +87,7 @@ with `safeHandle()`.
 
 ### Terminal use
 
-Personal AI Router has no Electron-backed console client. The terminal interface
+Switchyard has no Electron-backed console client. The terminal interface
 is the bundled Go `nvpair-tui`, which owns its own broker and worker tree and is
 independent of the desktop app.
 
@@ -140,7 +140,7 @@ changes.
 
 ## State flow
 
-Personal AI Router uses commands down and events up:
+Switchyard uses commands down and events up:
 
 1. A renderer action invokes a typed service command.
 2. Electron dispatches it through the broker.
@@ -172,11 +172,11 @@ Important push domains include:
 
 ## Discovery, pairing, and trust
 
-`nvpair-node-scanner` owns LAN discovery. Personal AI Router consumes the broker's
+`nvpair-node-scanner` owns LAN discovery. Switchyard consumes the broker's
 `AvailableNode` snapshots and does not construct or interpret the backend's
 discovery service names.
 
-Personal AI Router keys local and verified nodes by the backend's stable per-host
+Switchyard keys local and verified nodes by the backend's stable per-host
 UUID (`hostUuid`), and unverified records by their independent `discoveryRecordId`.
 The verified UUID keys workload attribution (`originatedFrom`/`scheduledOn`),
 errors (`nodeId`), proxy routing (`Node.ID`), hardware observations, and cluster
@@ -186,12 +186,12 @@ The hostname is retained only as the display `name`. This lets one
 merge collapse the broker- and proxy-reported views of a node into a single
 entry and makes cross-domain correlation exact. Unverified UUID claims and public
 hardware previews cannot merge into a verified node. `AvailableNode` also carries the
-`trusted` and `clustered` flags; Personal AI Router renders an already-`clustered` node as
+`trusted` and `clustered` flags; Switchyard renders an already-`clustered` node as
 non-invitable.
 
 Cluster admission, identity, trusted certificates, membership, and every
 node-to-node channel are owned by `nvpair-cluster-manager` and the other
-backend workers. Personal AI Router implements no cluster cryptography, no certificate or key
+backend workers. Switchyard implements no cluster cryptography, no certificate or key
 handling, and no transport security. It only relays `cluster:*` / `nodes:*`
 requests to the broker and renders the resulting notifications (invite status,
 membership). An outbound invite can be canceled through `cluster:cancel-invite`,
@@ -358,7 +358,7 @@ node-local.
   install. See [Inference dispatcher](../../docs/inference-dispatcher.mdx).
 - Requests are addressed to a proxy port reported by the broker, never to an
   engine's own port, so the backend places them exactly as it would place any
-  third-party client's traffic. PAIR makes no routing decision.
+  third-party client's traffic. Switchyard makes no routing decision.
 - Progress is broadcast on the `demo:state` Electron push channel
   (`IpcPushChannelMap`), not the service push bus. State is node-local and is
   never synchronized across the cluster.
@@ -381,7 +381,7 @@ cannot yet be reported are centralized in
 
 Browser access is decided by the engines, not by the proxies. A proxy passes
 through the upstream engine's CORS headers and its refusals, and adds no
-permissive default, so a web page reaches a model through PAIR only where the
+permissive default, so a web page reaches a model through Switchyard only where the
 engine would have allowed it directly. A request that fans out across the
 cluster needs every engine that responded to allow the origin; an engine that
 denied it fails the request rather than returning a partial model list, while an
@@ -420,19 +420,19 @@ configure Application Firewall rules. Firewall membership comes from
 
 ## Data locations
 
-Personal AI Router and the Go services share one current per-user root:
+Switchyard and the Go services share one current per-user root:
 
-- `Nvidia Corporation/Personal AI Router`.
+- `Switchyard/Switchyard`.
 
 Managed engine payloads normally live under that root. vLLM is the deliberate
 exception: its load-time GPU build tools cannot parse spaces in source/include
-paths, so PAIR installs its private environment at
+paths, so Switchyard installs its private environment at
 `~/.nvpair/engine-bin/vllm`. The append-only wipe inventory and every platform
-uninstaller include that exact PAIR-owned path; model weights remain in the
+uninstaller include that exact Switchyard-owned path; model weights remain in the
 separate Hugging Face cache.
 
 On first launch after the rename, Electron data under
-`NVIDIA Corporation/PAIR` is merged into the shared directory without
+`Nvidia Corporation/Personal AI Router` (the pre-rename NVIDIA PAIR directory) is merged into the shared directory without
 overwriting backend files already present there.
 
 Uninstalling keeps user data by default or requires an explicit removal action.
@@ -440,16 +440,16 @@ The Electron updater cache is separate from the shared root.
 
 ### Resetting app data without uninstalling
 
-PAIR exposes a canonical, **append-only** wipe inventory in the repo-root scripts
+Switchyard exposes a canonical, **append-only** wipe inventory in the repo-root scripts
 `scripts/wipe-app-data.sh` (Linux and macOS) and `scripts/wipe-app-data.ps1`
 (Windows).
-They list every PAIR-owned path (current and historical layouts) and are never
+They list every Switchyard-owned path (current and historical layouts) and are never
 shrunk — when storage moves, both old and new locations stay listed so upgrades
 from any prior version remain recoverable. No Node runtime is required.
 
 | Path                                                     | Behavior                                                                                               |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Settings → Service → **Reset app data**                  | Confirms → removes PAIR-installed engines → stop → wipe; stops before the wipe if an engine cannot be removed or the service is down; packaged also relaunches into first-run; unpackaged quits and prompts to restart |
+| Settings → Service → **Reset app data**                  | Confirms → removes Switchyard-installed engines → stop → wipe; stops before the wipe if an engine cannot be removed or the service is down; packaged also relaunches into first-run; unpackaged quits and prompts to restart |
 | `scripts/wipe-app-data.sh` / `scripts/wipe-app-data.cmd` | Clean-only manual entrypoints; require confirmation; do not relaunch                                   |
 
 Packaged builds ship the same scripts under `resources/scripts/` so the app invokes
@@ -468,7 +468,7 @@ renderer server, so auto-relaunch would come up with nothing to load.
 
 The engines' model stores (`~/.ollama`, `~/.llamacpp`, `~/.lmstudio/models`, `~/.cache/huggingface`) and
 the application install tree are never removed. The reset does uninstall the
-engines PAIR installed, through `engine:uninstall-managed` while the broker is
+engines Switchyard installed, through `engine:uninstall-managed` while the broker is
 still running, so an engine a vendor installer placed in the user's home is
 removed too rather than only those inside the app data folder.
 

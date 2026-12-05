@@ -131,7 +131,7 @@ export const MODULAR_RUNTIME_BINARIES: ModularRuntimeBinary[] = [
         optional: true
     },
     {
-        // The broker spawns nvpair-errors with `--peer-sync` itself, so PAIR UI
+        // The broker spawns nvpair-errors with `--peer-sync` itself, so Switchyard UI
         // passes only the path (`--errors-path`).
         processName: 'errors',
         baseName: 'nvpair-errors',
@@ -144,7 +144,7 @@ export const MODULAR_RUNTIME_BINARIES: ModularRuntimeBinary[] = [
         // Read-only routing policy: the broker fans it the discovery + workload
         // streams, and it emits `schedule:priority` which the broker fans out to
         // the proxies via `node/set-priority` (broker-internal — never surfaces
-        // to the PAIR UI bridge). No network listener; stdio only.
+        // to the Switchyard UI bridge). No network listener; stdio only.
         processName: 'job-scheduler',
         baseName: 'nvpair-job-scheduler',
         args: [],

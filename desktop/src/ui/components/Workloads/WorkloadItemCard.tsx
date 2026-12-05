@@ -73,9 +73,9 @@ function WorkloadItemCard({ workload }: { workload: Workload }) {
         switch (state) {
             case 'queued':
                 value = workload.createdAt
-                // "In flight", not "Queued": PAIR runs no queue of its own, and
+                // "In flight", not "Queued": Switchyard runs no queue of its own, and
                 // a job that has not started may be waiting for a node, waiting
-                // in an engine's queue, or already being processed where PAIR
+                // in an engine's queue, or already being processed where Switchyard
                 // cannot see it.
                 label = 'In flight since'
                 break

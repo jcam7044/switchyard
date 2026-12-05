@@ -213,5 +213,5 @@ func TestUpdateRecovery_PreservesBothInstallationsWhenRecoveryCannotVerifyThem(t
 	}, "invalid pending ollama update port")
 	test("canonical installation is unowned", func(t *testing.T, dir string) {
 		require.NoError(t, os.Remove(installMarkerPath(dir)))
-	}, "no valid PAIR install marker for ollama")
+	}, "no valid Switchyard install marker for ollama")
 }

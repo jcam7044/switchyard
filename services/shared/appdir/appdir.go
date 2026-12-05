@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package appdir resolves the single per-user data directory for NVIDIA
-// Personal AI Router, so every component agrees on one location.
+// Package appdir resolves the single per-user data directory for Switchyard,
+// so every component agrees on one location.
 //
-// Layout: <base>/Nvidia Corporation/Personal AI Router, where <base> is:
+// Layout: <base>/Switchyard/Switchyard, where <base> is:
 //   - Windows: %LocalAppData% (deliberately non-roaming — this is
 //     machine-specific state that must not sync across machines).
 //   - Linux:   $XDG_CONFIG_HOME or ~/.config.
@@ -19,8 +19,8 @@ import (
 
 const (
 	// orgDir / appDir are the two-level vendor/product path segments.
-	orgDir = "Nvidia Corporation"
-	appDir = "Personal AI Router"
+	orgDir = "Switchyard"
+	appDir = "Switchyard"
 )
 
 // Dir returns the per-user data directory, creating no files. It errors only

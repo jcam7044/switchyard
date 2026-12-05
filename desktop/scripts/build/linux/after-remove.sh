@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Personal AI Router custom Debian post-remove. This script REPLACES electron-builder's default
+# Switchyard custom Debian post-remove. This script REPLACES electron-builder's default
 # after-remove.tpl, so it must undo what after-install created (PATH symlink,
-# AppArmor profile) in addition to the Personal AI Router-specific cache refresh and the
+# AppArmor profile) in addition to the Switchyard-specific cache refresh and the
 # purge-time per-user data cleanup. ${executable}/${sanitizedProductName} are
 # expanded at build time; other $VARs are shell vars (left unbraced -- the macro
 # expander only rewrites ${[A-Za-z]+}). No `set -e`, and a trailing `exit 0`, so a
@@ -44,7 +44,7 @@ fi
 
 # 4. Remove per-user data only on `purge`, never on a plain `remove`. Per-user
 # data here means settings, logs, cluster identity and certificates, and the
-# engines NVIDIA PAIR installed under those roots (Ollama and llama.cpp) or in
+# engines Switchyard installed under those roots (Ollama and llama.cpp) or in
 # its managed space-free vLLM directory;
 # downloaded model weights live outside them (~/.ollama, ~/.llamacpp,
 # ~/.lmstudio/models) and are never touched.
@@ -53,7 +53,7 @@ fi
 # ~/.lmstudio, survives a purge here. The Windows and macOS uninstallers remove
 # those by running `nvpair-engine-manager --uninstall-managed`, which cannot work
 # from postrm: dpkg deletes the package's files during `remove`, so the binary is
-# already gone by the time `purge` runs. Uninstall such an engine from PAIR
+# already gone by the time `purge` runs. Uninstall such an engine from Switchyard
 # before removing the package, or use the vendor's own uninstaller.
 #
 # This is the standard Debian choice:
@@ -76,17 +76,13 @@ case "${1:-}" in
       [ -n "$user_home" ] || user_home="/home/$real_user"
 
       # Per-user data roots. Keep these names in sync with APP_ORG/APP_DATA_DIR_NAME in
-      # src/shared/constants/app.ts and the Go appdir "Nvidia Corporation/Personal
-      # AI Router" (backend base = $XDG_CONFIG_HOME or ~/.config). The living,
+      # src/shared/constants/app.ts and the Go appdir "Switchyard/Switchyard" (backend base = $XDG_CONFIG_HOME or ~/.config). The living,
       # append-only inventory is scripts/wipe-app-data.sh — do not silently diverge.
       # Every delete is best-effort so a locked or missing path never aborts removal.
-      rm -rf "$user_home/.config/Nvidia Corporation/Personal AI Router" 2>/dev/null || true
-      rm -rf "$user_home/.config/NVIDIA Corporation/PAIR" 2>/dev/null || true
+      rm -rf "$user_home/.config/Switchyard/Switchyard" 2>/dev/null || true
       rm -rf "$user_home/.nvpair/engine-bin/vllm" 2>/dev/null || true
-      # Remove the current and previous parents only when empty so other NVIDIA
-      # applications survive.
-      rmdir "$user_home/.config/Nvidia Corporation" 2>/dev/null || true
-      rmdir "$user_home/.config/NVIDIA Corporation" 2>/dev/null || true
+      # Remove the parent only when empty.
+      rmdir "$user_home/.config/Switchyard" 2>/dev/null || true
       rmdir "$user_home/.nvpair/engine-bin" 2>/dev/null || true
       rmdir "$user_home/.nvpair" 2>/dev/null || true
     fi

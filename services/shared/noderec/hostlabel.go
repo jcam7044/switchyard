@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// hostLabelPrefix marks the host label as PAIR's own, so it can never be
+// hostLabelPrefix marks the host label as Switchyard's own, so it can never be
 // mistaken for a name the operating system owns.
 const hostLabelPrefix = "nvpair-"
 
@@ -23,7 +23,7 @@ const hostLabelPrefix = "nvpair-"
 // change name.
 const hostLabelHexDigits = 12
 
-// HostLabel returns the single DNS label PAIR claims as its own host record
+// HostLabel returns the single DNS label Switchyard claims as its own host record
 // when it advertises a node over mDNS, e.g. "nvpair-f0e1d2c34b5a".
 //
 // It is never the machine's hostname. Claiming the operating system's name puts

@@ -1,6 +1,6 @@
 ---
-title: Engine Settings in NVIDIA PAIR
-description: Change the server port, proxy port, and launch arguments of an Ollama, LM Studio, or llama.cpp engine in NVIDIA PAIR.
+title: Engine Settings in Switchyard
+description: Change the server port, proxy port, and launch arguments of an Ollama, LM Studio, or llama.cpp engine in Switchyard.
 ---
 
 {/*
@@ -13,7 +13,7 @@ Edit the server port, proxy port, and engine arguments, then select the green **
 A paired device that supports settings can be edited from another device in the
 cluster.
 
-PAIR fixes the executable, lifecycle commands, and loopback address. Unsupported
+Switchyard fixes the executable, lifecycle commands, and loopback address. Unsupported
 vendor options can fail at startup.
 
 For installing, starting, and uninstalling engines, refer to
@@ -29,13 +29,13 @@ browser and search. Public GGUF repositories use the same `owner/repository:quan
 names, with `Q4_K_M` offered in the browser. Repository availability can differ
 between sources. Downloaded files stay in llama.cpp's existing cache.
 
-PAIR sets llama.cpp's `MODEL_ENDPOINT` only for ModelScope. Hugging Face keeps
+Switchyard sets llama.cpp's `MODEL_ENDPOINT` only for ModelScope. Hugging Face keeps
 existing endpoint settings, including custom mirrors. ModelScope downloads do
 not forward Hugging Face credentials; private or gated ModelScope models are
 not supported. An engine adopted from another application keeps its original
-download endpoint; PAIR cannot change the environment of an already-running
+download endpoint; Switchyard cannot change the environment of an already-running
 process. This setting stays read-only until that engine is stopped in its own
-application and takes effect when PAIR launches it. A paired device must report
+application and takes effect when Switchyard launches it. A paired device must report
 support for source selection before the dropdown is editable; other settings
 can still be changed on devices that support settings editing.
 
@@ -46,7 +46,7 @@ data cannot bypass verification.
 ## Argument Notation
 
 The text contains engine arguments and optional leading environment assignments.
-PAIR supplies the executable and startup subcommand. Leave the text empty to use
+Switchyard supplies the executable and startup subcommand. Leave the text empty to use
 managed defaults. Tokens are passed directly to the engine, using the same
 notation on every operating system.
 
@@ -72,7 +72,7 @@ OLLAMA_ORIGINS="https://example.com"
 ## Environment Variables
 
 Environment assignments are saved and passed literally to the engine on every
-launch. PAIR does not maintain a list of supported variables or validate their
+launch. Switchyard does not maintain a list of supported variables or validate their
 engine-specific values. Editing or removing one takes effect at the next launch.
 
 Managed CORS settings, including LM Studio's `--cors` switch, can only be changed
@@ -86,22 +86,22 @@ such as `https://*.example.com` and ports such as `http://localhost:*` are suppo
 Managed llama.cpp starts with an empty origin list, so cross-origin browser
 access is disabled until specific origins are added locally. List only the
 origins you want to allow. This is how you give a web page access to your models.
-PAIR's local endpoints add no permissive default of their own, so a browser
-reaches a model through PAIR only where the engine would have allowed it directly.
+Switchyard's local endpoints add no permissive default of their own, so a browser
+reaches a model through Switchyard only where the engine would have allowed it directly.
 For a request that spans the cluster, every engine that answers has to allow the
 origin.
 
-An engine does not need a CORS launch option to work with PAIR. The proxy follows
+An engine does not need a CORS launch option to work with Switchyard. The proxy follows
 the engine's HTTP responses regardless of how its CORS policy is configured.
-If the engine grants no CORS permission, PAIR does not add permission for it.
+If the engine grants no CORS permission, Switchyard does not add permission for it.
 
-Startup failures include a bounded excerpt of the engine's own output. PAIR
+Startup failures include a bounded excerpt of the engine's own output. Switchyard
 redacts supplied values by exact match, but an engine can transform or encode
 them. Do not put secrets in launch values.
 
 ## Ports and Validation
 
-PAIR understands only the networking controls needed to keep engine and proxy
+Switchyard understands only the networking controls needed to keep engine and proxy
 configuration consistent:
 
 | Engine | Server Port | Loopback Bind | Browser Access |
@@ -121,7 +121,7 @@ llama.cpp must remain in router mode. Model-selection arguments such as `-m`
 or `-hf` switch it to an incompatible single-model server and fail readiness.
 vLLM always serves one model: its launch arguments name that model with
 `--model <Hugging Face id>`, and changing it restarts the engine. At every start
-PAIR sizes the rest for that model: a 64K context (`--max-model-len`, shrunk if
+Switchyard sizes the rest for that model: a 64K context (`--max-model-len`, shrunk if
 the free GPU memory cannot hold it), YaRN rope scaling when the model's own window
 is smaller (for example Qwen3-8B's 40,960 tokens), a GPU memory share just large
 enough for the weights and that context, so other engines can run alongside it,
@@ -133,7 +133,7 @@ from the one the engine uses. A model that is not
 downloaded yet, such as the default on a fresh install, has its configuration
 and chat template fetched first and is then set up the same way, tool calling
 included, before vLLM downloads its weights. Hugging Face settings in vLLM's
-launch settings apply to PAIR's own requests, downloads and deletes too:
+launch settings apply to Switchyard's own requests, downloads and deletes too:
 `HF_HUB_OFFLINE` or `TRANSFORMERS_OFFLINE`, `HF_TOKEN` (not sent when
 `HF_HUB_DISABLE_IMPLICIT_TOKEN` is set), a mirror in `HF_ENDPOINT`, and a cache folder in
 `HF_HUB_CACHE` or `HF_HOME`, or `--download-dir` in the launch text, which the model list
@@ -141,7 +141,7 @@ then shows. Arguments you add to the launch text,
 such as your own `--max-model-len`, `--gpu-memory-utilization` or
 `--max-num-seqs`, take precedence, and a launch with
 `--tensor-parallel-size` (`-tp`) or `--pipeline-parallel-size` (`-pp`) is left
-as written. PAIR
+as written. Switchyard
 also turns on tool calling, which agent clients require: it checks how the
 model's chat template writes a tool call and picks the vLLM parser that reads
 that format (for example `hermes` for Qwen3, `qwen3_coder` for Qwen3.5 and
@@ -156,7 +156,7 @@ finishes, the numeric field takes precedence. The server and proxy must use
 different ports. A collision opens an error dialog explaining which port
 collides. Invalid settings and failed saves also open an error dialog.
 
-**Apply** validates the complete change. PAIR asks for confirmation only when a
+**Apply** validates the complete change. Switchyard asks for confirmation only when a
 running engine needs to restart. Progress appears as a spinner inside **Apply**.
 A running engine restarts for launch and server changes. Changing only the proxy
 port leaves the engine running. Stopped engines remain stopped. Saved settings
@@ -172,6 +172,6 @@ quietly synchronizes ports. Errors appear only when you select **Apply**, withou
 duplicate text below the command.
 
 Offline, unpaired, or older devices cannot be edited. A process started outside
-PAIR can require stopping it in its own application before changing its launch.
-The displayed arguments describe a future PAIR launch, not an external process's
+Switchyard can require stopping it in its own application before changing its launch.
+The displayed arguments describe a future Switchyard launch, not an external process's
 original arguments.

@@ -118,7 +118,7 @@ func (e *Executor) Install(ctx context.Context, engine string) error {
 	// Claim the install now that it is real and detected. A failure to record it
 	// only costs the ability to uninstall later, so it must not fail the install.
 	if err := writeInstallMarker(st.installDir, engine); err != nil {
-		slog.Warn("could not record that PAIR installed this engine; uninstall will decline it", "engine", engine, "err", err)
+		slog.Warn("could not record that Switchyard installed this engine; uninstall will decline it", "engine", engine, "err", err)
 	}
 	e.reporter.clear(installFailedID(engine))
 	e.emitInstallProgress(engine, "done", 100)
@@ -195,7 +195,7 @@ func (e *Executor) Uninstall(ctx context.Context, engine string) error {
 	if ok, _ := e.Detect(engine); !ok {
 		// Already gone — by its own uninstaller, or by hand. Drop our ownership
 		// claim with it: left behind, it would authorise removing a copy the
-		// user installs later, which PAIR has no right to touch.
+		// user installs later, which Switchyard has no right to touch.
 		clearInstallMarker(st.installDir)
 		st.mu.Lock()
 		st.awaitingModel = false
@@ -220,7 +220,7 @@ func (e *Executor) Uninstall(ctx context.Context, engine string) error {
 	// marker this could be the copy the user installed themselves, holding the
 	// model library they built up in it — decline rather than guess.
 	if st.plat.Runtime.modeOrDefault() == "command" && !installedByPAIR(st.installDir) {
-		err := fmt.Errorf("cannot uninstall engine %q: NVIDIA PAIR has no record of installing it, so it may be your own installation; remove it with %s's own uninstaller", engine, st.manifest.DisplayName)
+		err := fmt.Errorf("cannot uninstall engine %q: Switchyard has no record of installing it, so it may be your own installation; remove it with %s's own uninstaller", engine, st.manifest.DisplayName)
 		e.reporter.report(serviceError{ID: uninstallFailedID(engine), Message: err.Error(), Severity: "error", Action: "none", EngineType: engine, Operation: "uninstall"})
 		return err
 	}

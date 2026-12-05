@@ -743,7 +743,7 @@ func TestFetchHFMetadata_SizesOnlyTheWeightsTheIndexLists(t *testing.T) {
 }
 
 // HF_HUB_OFFLINE or HF_TOKEN set in the engine's launch settings applies to
-// PAIR's own Hugging Face requests and hf runs, as it does to vLLM's.
+// Switchyard's own Hugging Face requests and hf runs, as it does to vLLM's.
 func TestFetchHFMetadata_UsesTheEnginesHuggingFaceSettings(t *testing.T) {
 	t.Run("offline in the engine settings", func(t *testing.T) {
 		f := newHFFetch(t, http.StatusOK, qwen35Siblings)

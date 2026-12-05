@@ -21,7 +21,7 @@ func TestInstallMarker_RoundTripsInstallationProvenance(t *testing.T) {
 	require.NoError(t, writeInstallMarker(installDir, "lmstudio"), "writeInstallMarker")
 	assert.True(t, installedByPAIR(installDir), "marker written but not recognized")
 	clearInstallMarker(installDir)
-	assert.False(t, installedByPAIR(installDir), "marker survived clearInstallMarker; a stale claim lets PAIR remove a user's own install")
+	assert.False(t, installedByPAIR(installDir), "marker survived clearInstallMarker; a stale claim lets Switchyard remove a user's own install")
 }
 
 // vendorEngineManifest describes one vendor-script engine whose files land
@@ -84,13 +84,13 @@ func TestUninstallManaged_RemovesOnlyWhatPAIRInstalled(t *testing.T) {
 	binary, weights := vendorEngineOnDisk(t, vendorRoot)
 	ex := managedExecutor(t, vendorEngineManifest(vendorRoot, filepath.Join(vendorRoot, "models"), []string{vendorRoot}))
 
-	// No marker: the user's own install, which PAIR must leave alone and must
+	// No marker: the user's own install, which Switchyard must leave alone and must
 	// not report as a failure.
 	results := ex.UninstallManaged(context.Background())
 	require.Len(t, results, 1, "unmarked engine outcome")
 	require.False(t, results[0].Removed, "an unmarked engine should be skipped")
 	require.Empty(t, results[0].Error, "an unmarked engine should be skipped without error")
-	require.FileExists(t, binary, "removed an engine PAIR did not install")
+	require.FileExists(t, binary, "removed an engine Switchyard did not install")
 
 	installDir := filepath.Join(ex.baseDir, "vendor")
 	require.NoError(t, writeInstallMarker(installDir, "vendor"))
@@ -126,7 +126,7 @@ func TestUninstallManaged_RemovesEngineMarkedInDeclaredInstallDirectory(t *testi
 }
 
 // TestUninstallManagedKeepsTheMarkerWhenRemovalFails is the regression guard for
-// losing ownership. The marker is the only record that an engine is PAIR's, so
+// losing ownership. The marker is the only record that an engine is Switchyard's, so
 // clearing it after a failure would leave the engine installed and every future
 // uninstall refusing it.
 func TestUninstallManaged_KeepsTheMarkerWhenRemovalFails(t *testing.T) {
@@ -234,7 +234,7 @@ func TestUninstall_RejectsCommandEngineWithoutInstallMarker(t *testing.T) {
 	ex := managedExecutor(t, vendorEngineManifest(vendorRoot, filepath.Join(vendorRoot, "models"), []string{vendorRoot}))
 
 	err := ex.Uninstall(context.Background(), "vendor")
-	require.Error(t, err, "expected uninstall to decline an engine PAIR has no record of installing")
+	require.Error(t, err, "expected uninstall to decline an engine Switchyard has no record of installing")
 	assert.FileExists(t, filepath.Join(vendorRoot, "bin", "engine"), "declined but still removed files")
 }
 

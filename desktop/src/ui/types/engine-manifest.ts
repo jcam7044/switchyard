@@ -18,7 +18,7 @@ export interface EngineHubConfig {
 export interface EngineCaps {
     hasExpiry: boolean
     hasEject: boolean
-    /** Platforms where PAIR can auto-install this engine. Empty = no auto-install. */
+    /** Platforms where Switchyard can auto-install this engine. Empty = no auto-install. */
     hasInstall: SupportedPlatform[]
     /** Whether the engine has its own server port (vs CLI-per-request). */
     hasEnginePort: boolean
@@ -53,9 +53,9 @@ export interface EngineCaps {
      */
     deleteBlockedWhileLoaded?: boolean
     /**
-     * When true, the engine's own server decides which models it serves. PAIR
+     * When true, the engine's own server decides which models it serves. Switchyard
      * lists and routes to them but offers no Load or Add model, because the
-     * engine has no load or download action for PAIR to call.
+     * engine has no load or download action for Switchyard to call.
      */
     externallyManagedModels?: boolean
     /**

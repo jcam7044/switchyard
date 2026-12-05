@@ -116,7 +116,7 @@ func TestControlUpdate_OffersVendorDownloadAndRefusesToReplaceExternalEngine(t *
 	assert.Equal(t, "error", terminal.Type)
 	assert.Equal(t, "external-update", terminal.OpID)
 	assert.True(t, terminal.Reported)
-	assert.Contains(t, terminal.Message, "PAIR-managed")
+	assert.Contains(t, terminal.Message, "Switchyard-managed")
 	version, err := ollamaBinaryVersion(t.Context(), bin)
 	require.NoError(t, err)
 	assert.Equal(t, "1.0.0", version)

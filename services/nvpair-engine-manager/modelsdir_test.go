@@ -27,12 +27,12 @@ import (
 func TestBundledModelStores_RemainOutsideManagedApplicationPaths(t *testing.T) {
 	forbidden := []string{"nvidia corporation", "personal ai router"}
 	for name, manifest := range bundledManifestSet(t) {
-		// An OpenAI-compatible server keeps its models wherever it likes. PAIR
+		// An OpenAI-compatible server keeps its models wherever it likes. Switchyard
 		// never downloads into it and never removes it, so there is no store
 		// to declare or protect.
 		if name == engines.NameOpenAI {
-			assert.Empty(t, manifest.Platforms["linux/amd64"].ModelsDir, "openai: PAIR owns no model store for a user's own server")
-			assert.Nil(t, manifest.Platforms["linux/amd64"].Uninstall, "openai: PAIR must not remove anything it did not write")
+			assert.Empty(t, manifest.Platforms["linux/amd64"].ModelsDir, "openai: Switchyard owns no model store for a user's own server")
+			assert.Nil(t, manifest.Platforms["linux/amd64"].Uninstall, "openai: Switchyard must not remove anything it did not write")
 			continue
 		}
 		for key, platform := range manifest.Platforms {

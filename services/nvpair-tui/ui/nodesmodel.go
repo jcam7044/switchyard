@@ -18,7 +18,7 @@ import (
 // backend's own eviction — see discoveredPresence, which deliberately keeps no
 // timer of its own.
 
-// nodePresence is whether PAIR can currently reach a node.
+// nodePresence is whether Switchyard can currently reach a node.
 type nodePresence int
 
 const (

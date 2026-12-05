@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# NVIDIA Personal AI Router — backend services
+# Switchyard — backend services
 
-These are the Go services behind PAIR. They **discover other PAIR nodes** on the
+These are the Go services behind Switchyard. They **discover other Switchyard nodes** on the
 local network: each node advertises itself over mDNS as one consolidated
 `_nvpair-node._tcp` record, and peers learn from that record which services a
 node offers and where to reach them.
@@ -37,7 +37,7 @@ inventory, plus llama.cpp's downloads and load/unload actions; vLLM serves one
 model per process, so loading another downloaded model restarts it on that model. `--proxy-engines` can still restrict the
 facades a standalone broker or TUI starts.
 
-PAIR ships a graphical UI alongside these services. The UI launches
+Switchyard ships a graphical UI alongside these services. The UI launches
 **`nvpair-ui-broker`** from the same directory; the broker orchestrates the
 workers and exposes a newline-delimited JSON-RPC 2.0 API over stdio (or a Unix
 socket / Windows named pipe via `--ipc`). For supported platforms and engines,
@@ -66,7 +66,7 @@ Shared code lives in the local `shared/` Go module (imported as `nvpair-shared/�
 
 The mDNS responder is our own rather than the host's, because Windows ships
 none. Its receive and per-interface send sockets bind UDP 5353 as RFC 6762
-requires. Socket reuse lets them coexist with sibling PAIR processes and with a
+requires. Socket reuse lets them coexist with sibling Switchyard processes and with a
 system responder — `avahi-daemon` on Linux or Bonjour where present — without
 configuration.
 
@@ -143,7 +143,7 @@ installation directory.
 
 To drive a services-only build interactively, run `nvpair-tui` — it launches and
 supervises its own broker, so nothing else needs to be running. See
-[Using the PAIR terminal interface](../docs/terminal-interface.mdx).
+[Using the Switchyard terminal interface](../docs/terminal-interface.mdx).
 
 For backend development or direct API access, launch the broker yourself; it
 supervises workers that it expects as siblings in the same `build/bin/`
@@ -229,7 +229,7 @@ after any change to a JSON-RPC method, payload, or notification.
 Some tests need something the machine may not have, and skip rather than fail:
 
 - Tests that bind a proxy facade port (`11434`, `11435`, `1234`) skip when it
-  is already in use. The cross-process suite no longer needs you to quit PAIR:
+  is already in use. The cross-process suite no longer needs you to quit Switchyard:
   `services/tests` gives each run its own six-port service block and starts
   every supervised broker with `--port-base`, so the canonical `14318`-`14323`
   block can stay busy with a running install.

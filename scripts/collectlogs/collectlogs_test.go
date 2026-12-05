@@ -376,7 +376,7 @@ func TestBundleFormat_IsPreservedAsOneFile(t *testing.T) {
 	res := runPipeline(t, fixture, true)
 
 	assert.True(t, res.bundle, "fixture is an exported bundle but was not detected as one")
-	assert.True(t, strings.HasPrefix(res.output, "# NVIDIA PAIR Logs (sanitized)"), "bundle header missing from output")
+	assert.True(t, strings.HasPrefix(res.output, "# Switchyard Logs (sanitized)"), "bundle header missing from output")
 	assert.Contains(t, res.output, "## Metadata\n")
 	assert.Contains(t, res.output, "## Current Modular State\n")
 	assert.Equal(t, 1, strings.Count(res.output, "## "+recordSectionTitle), "want exactly one record section")
@@ -537,7 +537,7 @@ func TestBundleStructure_IsNotCountedAsSkipped(t *testing.T) {
 func TestInstallRoot_IsReplacedAtEveryEscapeDepth(t *testing.T) {
 	res := runPipeline(t, fixture, true)
 
-	root := findEntity(res.entities, `C:\Program Files\Seth Custom PAIR`)
+	root := findEntity(res.entities, `C:\Program Files\Seth Custom Switchyard`)
 	if root == nil {
 		var got []string
 		for _, e := range res.entities {
@@ -549,7 +549,7 @@ func TestInstallRoot_IsReplacedAtEveryEscapeDepth(t *testing.T) {
 	}
 	assert.Equal(t, "<install>", root.Token, "install token")
 
-	assert.NotContains(t, res.output, "Seth Custom PAIR", "the custom install directory name survived")
+	assert.NotContains(t, res.output, "Seth Custom Switchyard", "the custom install directory name survived")
 	// Depth one, as written in the metadata header.
 	assert.Contains(t, res.output, `<install>\\resources\\cli-bin`, "install root not replaced at the header's escape depth")
 	// Depth two, as written by a service that quoted the path first.
@@ -564,9 +564,9 @@ func TestInstallRoot_RejectsShallowPaths(t *testing.T) {
 	assert.Equal(t, "", installRoot(`C:\resources\cli-bin`)) // one segment before resources
 	assert.Equal(t, "", installRoot(`/resources/cli-bin`))
 	assert.Equal(t, "", installRoot(`resources/cli-bin`))
-	assert.Equal(t, "", installRoot(`C:\Program Files\PAIR\cli-bin`)) // no resources anchor at all
+	assert.Equal(t, "", installRoot(`C:\Program Files\Switchyard\cli-bin`)) // no resources anchor at all
 	assert.Equal(t, "", installRoot(``))
-	assert.Equal(t, `C:\Program Files\PAIR`, installRoot(`C:\Program Files\PAIR\resources\cli-bin`))
+	assert.Equal(t, `C:\Program Files\Switchyard`, installRoot(`C:\Program Files\Switchyard\resources\cli-bin`))
 }
 
 // A cluster's friendly name is free text the user typed. No shape test can find

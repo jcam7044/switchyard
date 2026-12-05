@@ -777,7 +777,7 @@ const (
 // reverse-proxy copy blocks indefinitely (TCP retransmit backoff runs into
 // minutes, and r.Context() never fires when no FIN/RST arrives), so the request
 // handler never returns and its terminal workload event is never emitted — the
-// "zombie job" left showing as running until PAIR restarts. statusCapture.Write
+// "zombie job" left showing as running until Switchyard restarts. statusCapture.Write
 // resets the deadline after every successful write, so this only trips a write
 // that is actively stuck on a gone client, never a slow-but-live generation.
 //

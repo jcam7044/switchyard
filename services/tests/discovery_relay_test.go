@@ -22,7 +22,7 @@ import (
 // (distinct from node-info's own transitional _nvpair-node-info advertisement).
 //
 // The ni= match doubles as the discriminator that separates this run's record
-// from a live PAIR on the same host (#226): the hostname-named instance can
+// from a live Switchyard on the same host (#226): the hostname-named instance can
 // belong to either node, but only this run's daemon advertises the allocated
 // block base.
 func TestBroker_AdvertisesNodeRecord(t *testing.T) {

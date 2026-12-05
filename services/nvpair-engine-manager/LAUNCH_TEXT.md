@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# PAIR engine arguments
+# Switchyard engine arguments
 
 The Settings editor uses this notation for local and paired-device engine
 configuration. Engine-manager assembles the manifest-owned command; the broker
@@ -74,7 +74,7 @@ from the manifest. Existing trusted `args`,
 command-mode `start_index`, and field-binding `controls`. A control describes
 its flag/environment names, a `value` format and an optional `implicit` value
 for flag presence. Binding syntax and policy are separate: the same parser reads
-all formats, while four PAIR fields enforce port, loopback and CORS policy.
+all formats, while four Switchyard fields enforce port, loopback and CORS policy.
 See [the schema and examples](MANIFEST.md#top-level-fields).
 
 Ollama binds `OLLAMA_HOST` to `{server.host}:{server.port}` and
@@ -111,20 +111,20 @@ server/proxy collision is rejected with an explicit collision error dialog.
 
 Other vendor options and environment values pass through literally, including
 unknown options, short options, configuration-file options and values that the
-engine may reject. PAIR maintains no vendor-option catalog and performs no
+engine may reject. Switchyard maintains no vendor-option catalog and performs no
 type, range or compatibility checks for them. Only the adapter-declared networking and CORS controls
 receive semantic validation; vendor support is determined at startup. There are
 no guessed network aliases or nested-assignment checks. An adapter must identify
-the controls PAIR manages; arbitrary vendor options remain opaque.
+the controls Switchyard manages; arbitrary vendor options remain opaque.
 Changes to declared CORS origin lists, switches and explicit booleans are local to the engine's device; other
 environment assignments can be edited through the same local or pinned-peer API.
-On a captured startup failure, PAIR returns a tail of at most 8 KiB of engine
+On a captured startup failure, Switchyard returns a tail of at most 8 KiB of engine
 output alongside the exit/readiness failure. It recognizes explicit Metal
 insufficient-memory diagnostics and includes advice to unload models from other
 engines or free memory before retrying. The existing engine or command context
 precedes the advice, followed by the diagnostic tail under `Engine details:`.
 Recognition is shared across engine names and host platforms; other vendor
-diagnostics retain their existing explanations. PAIR does not interpret vendor
+diagnostics retain their existing explanations. Switchyard does not interpret vendor
 options. Cancellation and expired operation deadlines are not reclassified as
 memory failures, including when terminating a child produces a subprocess exit
 error; the interruption and underlying error remain available to callers.
@@ -177,6 +177,6 @@ preserveCORS preview guard from the authenticated caller and repeats validation
 after acquiring its apply lock, before recording a new desired revision. A peer
 cannot bypass this check using a stale ingress check or a client-supplied false flag.
 
-Vendor option semantics can change independently of PAIR. New aliases or networking
+Vendor option semantics can change independently of Switchyard. New aliases or networking
 controls require a manifest/test update; this is the deliberately bounded portion
-of engine behavior PAIR owns.
+of engine behavior Switchyard owns.

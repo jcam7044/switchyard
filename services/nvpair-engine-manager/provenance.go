@@ -17,10 +17,10 @@ import (
 // Ownership is otherwise unknowable for an engine whose vendor script chooses
 // its own destination. LM Studio installs into ~/.lmstudio no matter who starts
 // it, so "the binary sits under our install directory" — the test that answers
-// this for Ollama and llama.cpp — is never true for it, and PAIR cannot
+// this for Ollama and llama.cpp — is never true for it, and Switchyard cannot
 // distinguish an install it performed from one the user already had. Uninstall
 // has to know: removing an engine the user installed themselves, with the model
-// library they built up in it, is not PAIR's call to make.
+// library they built up in it, is not Switchyard's call to make.
 //
 // The marker lives in the per-engine install directory, which is created for
 // every install regardless of where the engine itself lands.
@@ -64,7 +64,7 @@ func writeInstallMarker(installDir, engine string) error {
 
 // clearInstallMarker drops the claim after an uninstall. An engine whose
 // install directory is itself removed loses the marker with it; one installed
-// by a vendor script elsewhere does not, and a stale claim would let PAIR
+// by a vendor script elsewhere does not, and a stale claim would let Switchyard
 // remove a copy the user later installed themselves.
 func clearInstallMarker(installDir string) {
 	if path := installMarkerPath(installDir); path != "" {
@@ -83,7 +83,7 @@ func installedByPAIR(installDir string) bool {
 
 // ManagedUninstall is one engine's outcome from UninstallManaged. Reported per
 // engine rather than as a single error, because the three callers need to tell
-// the three cases apart: an engine removed, an engine that was never PAIR's to
+// the three cases apart: an engine removed, an engine that was never Switchyard's to
 // remove, and one that failed and therefore still has files on disk.
 type ManagedUninstall struct {
 	Engine  string `json:"engine"`
@@ -113,7 +113,7 @@ type ManagedUninstall struct {
 // as the verdict. A client must not reimplement any of that.
 func (e *Executor) UninstallManaged(ctx context.Context) []ManagedUninstall {
 	if e.baseDir == "" {
-		slog.Warn("no app data directory; cannot identify PAIR-installed engines")
+		slog.Warn("no app data directory; cannot identify Switchyard-installed engines")
 		return nil
 	}
 	names := e.reg.Names()
@@ -133,18 +133,18 @@ func (e *Executor) UninstallManaged(ctx context.Context) []ManagedUninstall {
 		}
 		installDir := st.installDir
 		if !installedByPAIR(installDir) {
-			slog.Info("leaving engine in place; PAIR did not install it", "engine", engine)
+			slog.Info("leaving engine in place; Switchyard did not install it", "engine", engine)
 			results = append(results, ManagedUninstall{Engine: engine})
 			continue
 		}
 		if err := e.Uninstall(ctx, engine); err != nil {
-			slog.Error("could not remove a PAIR-installed engine", "engine", engine, "err", err)
+			slog.Error("could not remove a Switchyard-installed engine", "engine", engine, "err", err)
 			// The marker stays. It is the only record that this engine is ours,
 			// so dropping it here would make the engine unremovable forever.
 			results = append(results, ManagedUninstall{Engine: engine, Error: err.Error()})
 			continue
 		}
-		slog.Info("removed PAIR-installed engine", "engine", engine)
+		slog.Info("removed Switchyard-installed engine", "engine", engine)
 		results = append(results, ManagedUninstall{Engine: engine, Removed: true})
 	}
 	return results

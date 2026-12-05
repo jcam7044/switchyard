@@ -330,7 +330,7 @@ export function createOverviewWindow(): void {
     window.on('minimize', refreshDockVisibility)
     window.on('restore', refreshDockVisibility)
     // Application Hide emits no window hide event; order it out so the popup
-    // can activate PAIR without macOS restoring Overview along with it.
+    // can activate Switchyard without macOS restoring Overview along with it.
     window.on('blur', () =>
         setImmediate(() => {
             if (

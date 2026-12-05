@@ -25,7 +25,7 @@ import (
 // different bases the node would pair into a directory nothing reads — a healthy
 // roster with no cluster traffic, and no restart left to mask it.
 func TestClusterManagerConfigDir_TracksBrokerClusterDir(t *testing.T) {
-	base := filepath.Join(t.TempDir(), "Personal AI Router")
+	base := filepath.Join(t.TempDir(), "Switchyard")
 	b := &Broker{clusterDir: filepath.Join(base, "cluster")}
 	require.Equal(t, base, b.clusterManagerConfigDir(), "clusterManagerConfigDir")
 

@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Contributing to NVIDIA PAIR
+# Contributing to Switchyard
 
-Thank you for helping improve NVIDIA PAIR, or PAIR for short. PAIR routes
+Thank you for helping improve Switchyard, or Switchyard for short. Switchyard routes
 independent inference requests across compatible systems on a local network.
 Contributions should keep that behavior reliable, understandable, and secure.
 
@@ -16,7 +16,7 @@ public issue or pull request.
 
 Complete these checks before you open a change:
 
-- Search existing [issues](https://github.com/NVIDIA/Personal-AI-Router/issues)
+- Search existing [issues](https://github.com/jcam7044/switchyard/issues)
   and pull requests.
 - An issue is not required before you open a pull request. Link one if it
   already covers the change.
@@ -34,7 +34,7 @@ Complete these checks before you open a change:
   - Proprietary datasets
   - Real cluster identities
 
-Use **PAIR** for the product name. Do not describe PAIR as pooling memory,
+Use **Switchyard** for the product name. Do not describe Switchyard as pooling memory,
 combining GPUs, or sharding one model across nodes.
 
 ## Issues and Feature Requests
@@ -43,7 +43,7 @@ Use GitHub Issues for bug reports, feature requests, and other product feedback.
 
 For a bug report, include as much of the following as you can:
 
-- The PAIR version
+- The Switchyard version
 - Your operating system and relevant hardware
 - Clear steps to reproduce the problem
 - The expected and actual behavior
@@ -66,12 +66,12 @@ alternatives you considered.
 ## Development Setup
 
 ```bash
-git clone https://github.com/NVIDIA/Personal-AI-Router.git
+git clone https://github.com/jcam7044/switchyard.git
 cd Personal-AI-Router
 ```
 
 Development requires Node.js 25.5.0 or newer, npm, Go 1.25 or newer, `jq`, and
-Git. Refer to [Building PAIR](docs/building.mdx).
+Git. Refer to [Building Switchyard](docs/building.mdx).
 
 On Linux, the repository-root `Makefile` wraps the commands below:
 
@@ -281,7 +281,7 @@ reviewer can check the decision rather than infer it from the diff.
 
 Describe any user-facing change in plain terms in the same description. Release
 notes are written from the merged pull requests and published on the
-[releases page](https://github.com/NVIDIA/Personal-AI-Router/releases), so a
+[releases page](https://github.com/jcam7044/switchyard/releases), so a
 clear description is what makes a change show up there correctly.
 
 ## Pull Requests

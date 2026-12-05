@@ -1,6 +1,6 @@
 ---
 title: Collecting and Sanitizing Logs
-description: Collect NVIDIA PAIR logs and replace the host names, addresses, and account names in them before you share them.
+description: Collect Switchyard logs and replace the host names, addresses, and account names in them before you share them.
 ---
 
 {/*
@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 */}
 
 `scripts/collect-logs.sh` (and its Windows twin `scripts/collect-logs.ps1`) reads
-NVIDIA PAIR logs and replaces the identifiers in them, so you can
+Switchyard logs and replaces the identifiers in them, so you can
 hand over a log without carrying host names, addresses, or account names.
 
 ```bash
@@ -24,7 +24,7 @@ hand over a log without carrying host names, addresses, or account names.
 The script requires `go` on `PATH`, the same toolchain `services/build.sh` needs.
 It does not require Node.js, so it runs on a machine that only builds the services.
 
-> **PAIR does not retrieve logs from other nodes.** No service method serves a log
+> **Switchyard does not retrieve logs from other nodes.** No service method serves a log
 > to a peer, so gathering is manual. Copy each node's log onto one machine and
 > run the sanitizer once over all of them, one `-in` for each node. Tokens still
 > reconcile across the whole set, because a single run assigns all of them. Refer
@@ -178,7 +178,7 @@ much easier to debug with:
   problem is about, so it stays readable by default. Use the flag when a private
   model name would describe what someone is working on.
 
-Addresses keep their diagnostic class. Whether PAIR reached a node over a private
+Addresses keep their diagnostic class. Whether Switchyard reached a node over a private
 LAN address, a carrier-grade NAT range, or a routable one matters for routing
 problems and reveals nothing, so an unlinked address becomes `ip-lan-1` or
 `ip-public-1`.
@@ -234,9 +234,9 @@ Gather them from these directories:
 
 | Platform | Directory |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\Nvidia Corporation\Personal AI Router\logs\` |
-| Linux | `$XDG_CONFIG_HOME/Nvidia Corporation/Personal AI Router/logs/` (else `~/.config/...`) |
-| macOS | `~/Library/Application Support/Nvidia Corporation/Personal AI Router/logs/` |
+| Windows | `%LOCALAPPDATA%\Switchyard\Switchyard\logs\` |
+| Linux | `$XDG_CONFIG_HOME/Switchyard/Switchyard/logs/` (else `~/.config/...`) |
+| macOS | `~/Library/Application Support/Switchyard/Switchyard/logs/` |
 
 Gather nothing else from the app data directory. Do not gather `settings.json` or
 `cluster/`. The sanitizer handles log records and has no rules for the contents of
@@ -346,7 +346,7 @@ Serving a log to another machine is a log-exfiltration primitive. It must not be
 casual.
 
 - Use the existing trust fabric. `nvpair-cluster-manager` owns identity, pairing,
-  and every node-to-node channel, and PAIR relays through the broker rather than
+  and every node-to-node channel, and Switchyard relays through the broker rather than
   implementing transport security itself. Refer to
   [SECURITY.md](../SECURITY.md) and [Architecture](architecture.mdx).
 - Restrict to trusted cluster members and require explicit user consent on the

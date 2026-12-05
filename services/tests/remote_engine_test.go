@@ -221,7 +221,7 @@ func TestRemoteEngineUpdate_UsesTheSelectedPeersInstallation(t *testing.T) {
 	update := callRPC(t, stdin, messages, "engine:remote-update", params, 10*time.Second)
 	require.NotNil(t, update.Error)
 	assert.Equal(t, -32001, update.Error.Code)
-	assert.Contains(t, update.Error.Message, "PAIR-managed Ollama installation")
+	assert.Contains(t, update.Error.Message, "Switchyard-managed Ollama installation")
 	contentsAfterUpdate, err := os.ReadFile(externalBinary)
 	require.NoError(t, err)
 	assert.Equal(t, externalContents, contentsAfterUpdate)

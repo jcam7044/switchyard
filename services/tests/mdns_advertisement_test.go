@@ -6,7 +6,7 @@
 // A stub node used to be advertised with zeroconf.Register, which defaults the
 // advertised host to the machine's own hostname, so every test run announced
 // "A <machine-hostname>.local -> 127.0.0.1" (and a conflicting SRV target) to
-// every real node on the LAN. A real PAIR node then replaced its correct entry
+// every real node on the LAN. A real Switchyard node then replaced its correct entry
 // with a dead one pointing at the test machine (issue #229).
 //
 // registerTestAdvertisement below replaces every such call site. It refuses to

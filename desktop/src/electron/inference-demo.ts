@@ -28,7 +28,7 @@ import { buildDemoSchedule, type ScheduledRequest } from '@/electron/inference-d
  * Owns the open-loop submission schedule described in the mini spec. The Go
  * `inference-dispatcher` runs one engine/model per invocation, so this module
  * spawns one short-lived dispatcher process per scheduled request and lets
- * NV PAIR do all queueing and routing.
+ * NV Switchyard do all queueing and routing.
  *
  * Three invariants matter more than anything else here:
  *
@@ -301,7 +301,7 @@ function submit(executable: string, request: ScheduledRequest, currentGeneration
  *
  * Processes already spawned are deliberately left running and untracked by the
  * state — the spec forbids cancelling, awaiting, or reporting on them, and their
- * output is meant to land as ordinary NV PAIR job activity.
+ * output is meant to land as ordinary NV Switchyard job activity.
  */
 function finishRun(): void {
     for (const timer of timers) clearTimeout(timer)

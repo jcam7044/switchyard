@@ -94,8 +94,8 @@ func writeUserManifest(t *testing.T, configDir string, manifest map[string]any) 
 	data, err := json.MarshalIndent(manifest, "", "  ")
 	require.NoError(t, err, "encode %s manifest", engine)
 	for _, dir := range []string{
-		filepath.Join(configDir, "Nvidia Corporation", "Personal AI Router", "engines"),
-		filepath.Join(configDir, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines"),
+		filepath.Join(configDir, "Switchyard", "Switchyard", "engines"),
+		filepath.Join(configDir, "Library", "Application Support", "Switchyard", "Switchyard", "engines"),
 	} {
 		require.NoError(t, os.MkdirAll(dir, 0o755), "create engine manifest dir")
 		require.NoError(t, os.WriteFile(filepath.Join(dir, engine+".json"), data, 0o644), "write %s manifest", engine)

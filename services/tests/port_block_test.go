@@ -22,7 +22,7 @@ import (
 // testPortBase is the six-port service block this test process allocated, and
 // every supervised broker starts with --port-base testPortBase. Its workers
 // therefore bind nothing in the canonical 14318-14323 block, so the suite
-// runs beside a live PAIR instead of skipping when PAIR holds those ports
+// runs beside a live Switchyard instead of skipping when Switchyard holds those ports
 // (issue #226). TestMain allocates it once per process.
 var testPortBase int
 
@@ -153,11 +153,11 @@ func appendPortBase(args []string, base int) []string {
 
 // browseForTXT browses service for records whose instance is this host and
 // whose TXT records all contain want, returning that TXT. want doubles as the
-// discriminator between this run's advertisement and a live PAIR's sharing
+// discriminator between this run's advertisement and a live Switchyard's sharing
 // the hostname-named instance (#226). Returns nil if none arrives in timeout.
 //
 // The browse runs as repeated short passes, each with a fresh resolver: this
-// host's own mDNS responders (a live PAIR's scanner and this run's) both
+// host's own mDNS responders (a live Switchyard's scanner and this run's) both
 // answer the same instance name with different TXTs, and a resolver caches
 // one name's TXT for its whole life. One long pass can latch onto the other
 // responder's TXT and never look again; fresh passes re-query and the answers

@@ -645,7 +645,7 @@ func TestHFToolPath_FindsHFBesideTheEngineALinkPointsTo(t *testing.T) {
 	assert.Equal(t, filepath.Join(resolvedEnv, "hf"), tool)
 }
 
-// PAIR reads the same Hugging Face settings vLLM's huggingface_hub reads, in
+// Switchyard reads the same Hugging Face settings vLLM's huggingface_hub reads, in
 // the same order, from the engine's environment over the service's.
 func TestHFEnv_ResolvesTheCacheEndpointAndTokenAsHuggingFaceHubDoes(t *testing.T) {
 	for _, key := range []string{"HF_HOME", "HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE", "XDG_CACHE_HOME", "HF_ENDPOINT", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HF_TOKEN_PATH", "HF_HUB_DISABLE_IMPLICIT_TOKEN", "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"} {

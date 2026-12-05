@@ -39,7 +39,7 @@ func run(srv *eapnoob.Server, peer *eapnoob.Peer) error {
 	}
 }
 
-// Example shows PAIR's server-to-peer pairing with a caller-supplied Noob.
+// Example shows Switchyard's server-to-peer pairing with a caller-supplied Noob.
 // The cluster manager validates and encodes the user-carried PIN before calling
 // these methods, then pins the authenticated identity after Completion.
 func Example() {
@@ -51,7 +51,7 @@ func Example() {
 		panic(err)
 	}
 
-	// A fixture representing PIN 000123, already validated and encoded by PAIR.
+	// A fixture representing PIN 000123, already validated and encoded by Switchyard.
 	noob := make([]byte, 16)
 	noob[15] = 123
 	if err := srv.OOBOutputWith(noob); err != nil {

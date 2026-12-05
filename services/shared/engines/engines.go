@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package engines is the single source of truth for the identity of every
-// inference engine PAIR fronts, shared by the proxy, the broker, the scheduler,
+// inference engine Switchyard fronts, shared by the proxy, the broker, the scheduler,
 // and the TUI.
 //
 // These values are cross-process contracts, not labels. Name is the engine id
@@ -56,8 +56,8 @@
 //     identity belongs to the facade or to the process, never to both.
 //
 //   - FacadePort is the engine's own client-facing default — the port a stock
-//     install listens on, and therefore the port PAIR's compatibility proxy
-//     claims so existing clients keep working. EnginePortBase is where PAIR
+//     install listens on, and therefore the port Switchyard's compatibility proxy
+//     claims so existing clients keep working. EnginePortBase is where Switchyard
 //     relocates the engine to free that port, and the base of the next-free-port
 //     search. The two must differ.
 //
@@ -91,11 +91,11 @@ type Engine struct {
 	// engine's port on the consolidated _nvpair-node record.
 	DiscoveryService noderec.ServiceKey
 
-	// FacadePort is the engine's stock client-facing port, which PAIR's proxy
+	// FacadePort is the engine's stock client-facing port, which Switchyard's proxy
 	// claims in managed mode.
 	FacadePort int
 
-	// EnginePortBase is where PAIR runs or relocates the engine so the proxy can
+	// EnginePortBase is where Switchyard runs or relocates the engine so the proxy can
 	// take FacadePort, and the base of any next-free-port search.
 	EnginePortBase int
 
@@ -174,7 +174,7 @@ var all = []Engine{
 		PortFile:         "vllm-proxy-port.json",
 	},
 	// OpenAI-compatible is any server that speaks the OpenAI HTTP API: a custom
-	// inference engine, TGI, SGLang, a llamafile, and so on. PAIR does not
+	// inference engine, TGI, SGLang, a llamafile, and so on. Switchyard does not
 	// install it. It attaches to whatever answers /v1/models on the engine
 	// port, or runs the user's start script to bring it up.
 	{

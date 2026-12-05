@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# NVIDIA Personal AI Router — Linux install
+# Switchyard — Linux install
 
 This tarball is the portable "extract anywhere" backend bundle. The shipped
 distribution places its graphical UI alongside this bundle in the same
@@ -61,7 +61,7 @@ extracted directory:
 rm -rf /path/to/NVIDIA-Personal-AI-Router-<version>
 ```
 
-The workers store configuration in `~/.config/Nvidia Corporation/Personal AI Router/`
+The workers store configuration in `~/.config/Switchyard/Switchyard/`
 (manual-node list, log-level preference, cluster identity/pins, etc.). Remove
 that directory too if you want a fully clean slate.
 

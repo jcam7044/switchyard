@@ -32,7 +32,7 @@ export function getAppDataWipePlan(): { willRelaunch: boolean } {
 }
 
 /**
- * Remove the engines PAIR installed, before the wipe script deletes the app
+ * Remove the engines Switchyard installed, before the wipe script deletes the app
  * data folder.
  *
  * Deleting that folder only reaches the engines that install inside it. A
@@ -41,14 +41,14 @@ export function getAppDataWipePlan(): { willRelaunch: boolean } {
  * LM Studio behind.
  *
  * One backend call, not a loop over engines: engine-manager owns which installs
- * are PAIR's and what removing one safely involves, including preserving each
+ * are Switchyard's and what removing one safely involves, including preserving each
  * engine's model store. Deciding that here would be a second implementation of
  * a rule `services/` owns, and the TUI and the platform uninstallers go through
  * the same method.
  *
- * Throws, before the wipe, when an engine PAIR installed is still on disk
+ * Throws, before the wipe, when an engine Switchyard installed is still on disk
  * afterwards or the backend cannot be asked. The wipe deletes the only record
- * that an engine is PAIR's, so wiping then would leave its files behind with
+ * that an engine is Switchyard's, so wiping then would leave its files behind with
  * nothing left that may remove them.
  */
 async function removeManagedEngines(): Promise<void> {
@@ -73,7 +73,7 @@ async function removeManagedEngines(): Promise<void> {
         if (outcome.removed) {
             log.info({
                 sublevel: 'wipe',
-                message: `Removed PAIR-installed engine ${outcome.engine}`
+                message: `Removed Switchyard-installed engine ${outcome.engine}`
             })
         } else if (outcome.error !== '') {
             log.error({
@@ -85,7 +85,7 @@ async function removeManagedEngines(): Promise<void> {
         } else {
             log.info({
                 sublevel: 'wipe',
-                message: `Engine ${outcome.engine} left in place; PAIR did not install it`
+                message: `Engine ${outcome.engine} left in place; Switchyard did not install it`
             })
         }
     }
@@ -103,7 +103,7 @@ async function removeManagedEngines(): Promise<void> {
  * `--relaunch=` so the script starts the app again after deletes finish.
  * Unpackaged builds wipe and exit only — the caller must have warned the user.
  *
- * Called from Settings. Throws before deleting anything if an engine PAIR
+ * Called from Settings. Throws before deleting anything if an engine Switchyard
  * installed cannot be removed or the script is missing, leaving the app running
  * so the caller can report it.
  */

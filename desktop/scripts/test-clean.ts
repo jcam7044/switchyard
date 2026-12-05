@@ -11,9 +11,9 @@
  *     that an interrupted run left behind before its `afterEach` disposer ran.
  *   - `pair-e2e-*` directories under `os.tmpdir()` left by retired E2E runs.
  *
- * Does NOT touch the user's real PAIR data:
+ * Does NOT touch the user's real Switchyard data:
  *   - Real `userData` lives under platform-specific app dirs (e.g.
- *     `%AppData%/PAIR`), never under `os.tmpdir()`,
+ *     `%AppData%/Switchyard`), never under `os.tmpdir()`,
  *     and is matched by name prefix only.
  */
 

@@ -1,6 +1,6 @@
 ---
-title: Using the PAIR Terminal Interface
-description: Operate NVIDIA PAIR on a headless machine or over SSH with its keyboard-driven terminal interface.
+title: Using the Switchyard Terminal Interface
+description: Operate Switchyard on a headless machine or over SSH with its keyboard-driven terminal interface.
 ---
 
 {/*
@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 */}
 
-`nvpair-tui` is a full-screen keyboard-driven interface for operating one PAIR
+`nvpair-tui` is a full-screen keyboard-driven interface for operating one Switchyard
 host.
 
 **This is the headless option, not a second UI.** Use it on a machine with no
@@ -33,7 +33,7 @@ you do not run anything else first.
 
 ## `nvpair` and `nvpair-tui` Both Start It
 
-An installed PAIR puts `nvpair` on your `PATH` as a small wrapper that runs
+An installed Switchyard puts `nvpair` on your `PATH` as a small wrapper that runs
 `nvpair-tui`, so either command opens this interface.
 
 **Do not count on `nvpair` existing on a headless machine.** Only the Debian
@@ -43,7 +43,7 @@ desktop application (the case this interface exists for), it might never appear.
 On macOS it is also skipped when `/usr/local/bin` is not writable. Run
 `nvpair-tui` directly when `nvpair` is not found, and do the same for a source
 build, which has no wrapper at all. Refer to
-[Building PAIR](building.mdx#run-without-the-desktop-application).
+[Building Switchyard](building.mdx#run-without-the-desktop-application).
 
 ## Start It
 
@@ -66,7 +66,7 @@ cd <directory containing nvpair-tui>
 | Flag | Effect |
 | --- | --- |
 | `--broker-path <path>` | Use a service binary that is not beside `nvpair-tui` |
-| `--log-level <level>` | Verbosity of the terminal interface's own logging: `debug`, `info`, `warn`, or `error`. PAIR also reads this from `NVPAIR_LOG_LEVEL` |
+| `--log-level <level>` | Verbosity of the terminal interface's own logging: `debug`, `info`, `warn`, or `error`. Switchyard also reads this from `NVPAIR_LOG_LEVEL` |
 | `--appearance <mode>` | `auto`, `light`, or `dark`. Refer to [If the Colors Are Hard to Read](#if-the-colors-are-hard-to-read) |
 | `--version` | Print the version and exit |
 
@@ -76,7 +76,7 @@ starts and after it exits, they go to stderr.
 
 ### If the Colors Are Hard to Read
 
-PAIR picks its colors from your terminal's background. It detects that by
+Switchyard picks its colors from your terminal's background. It detects that by
 asking the terminal and reading the reply, which works in most terminals,
 including over SSH, because the question and the answer travel the connection
 like anything else.
@@ -95,8 +95,8 @@ Tell it instead:
 
 `dark` forces the other way, and `auto` is the default.
 
-A terminal that never answers also makes PAIR wait up to five seconds for the
-reply before the interface appears. PAIR asks while its background services are
+A terminal that never answers also makes Switchyard wait up to five seconds for the
+reply before the interface appears. Switchyard asks while its background services are
 starting, so much of that wait overlaps with startup. Passing
 `--appearance light` or `--appearance dark` skips the question, and the wait
 with it.
@@ -122,7 +122,7 @@ services keep running in between.
 [tmux](https://github.com/tmux/tmux/wiki) and
 [GNU Screen](https://www.gnu.org/software/screen/) both work. With Screen, start
 with `screen -S pair`, detach with `Ctrl-a d`, and reattach with
-`screen -r pair`. Neither ships with PAIR. Install whichever your distribution
+`screen -r pair`. Neither ships with Switchyard. Install whichever your distribution
 provides.
 
 ## The Screen
@@ -132,7 +132,7 @@ The top line shows `NVPAIR` and the service state on the right:
 The second line is the numbered tab bar. When anything has gone wrong, the count
 appears on the **Errors** tab's own label. The footer shows the keys available
 where you are, starting with the ones that always work. When a newer release of
-PAIR exists, a notice sits between the tab bar and the content on every tab
+Switchyard exists, a notice sits between the tab bar and the content on every tab
 until you dismiss it. Refer to [Update Notices](#update-notices).
 
 If you see `starting...`, the interface is waiting for the terminal size. If the
@@ -174,7 +174,7 @@ resetting all data each arm on the first press and act only when you then press
 screen until you answer it. Forgetting a machine you added with `f` does not
 ask, because nothing is lost. You can find it again.
 
-The terminal needs to be at least 40 by 12. Below that PAIR says so and waits
+The terminal needs to be at least 40 by 12. Below that Switchyard says so and waits
 for you to resize rather than drawing something unreadable. Near that minimum
 the tab bar names the tab you are on and numbers the rest, the footer keeps `q`
 and `?` in view, and full help spreads across columns to fit the rows there
@@ -184,7 +184,7 @@ are.
 
 | # | Tab | What It Shows |
 | --- | --- | --- |
-| 1 | **Nodes** | Every machine PAIR knows about, whether reachable, and its cluster standing. `enter` opens one machine's engines, models, and hardware |
+| 1 | **Nodes** | Every machine Switchyard knows about, whether reachable, and its cluster standing. `enter` opens one machine's engines, models, and hardware |
 | 2 | **Jobs** | The endpoints your clients connect to, and inference work as it runs. `t` sends a minute of test traffic |
 | 3 | **Service** | Uptime and version, an `ok` / `DOWN` / `?` row for each worker, settings, and a data reset |
 | 4 | **Errors** | Active service errors by severity, age, node, and message |
@@ -209,11 +209,11 @@ Everything below is on the **Nodes** tab (1).
 3. Read that PIN to whoever is at the other machine.
 
 This is the easier path, because there is no address to type. Prefer it whenever
-PAIR has already discovered the machine you want.
+Switchyard has already discovered the machine you want.
 
 The PIN stays on screen until the pairing is answered, then tells you the outcome:
 joined, declined, or expired. A machine that is already a member, or that
-belongs to another cluster, cannot be invited. PAIR says so instead of sending an
+belongs to another cluster, cannot be invited. Switchyard says so instead of sending an
 invite that would be refused.
 
 **To pair with a machine by address**, press `n`, type the other machine's
@@ -283,7 +283,7 @@ between with `h` / `l`:
 | `a` | Edit the startup arguments |
 
 An engine row shows when an update is available. Select it to see the installed
-and available versions. For a PAIR-managed engine, press `U` to start the update
+and available versions. For a Switchyard-managed engine, press `U` to start the update
 immediately. For an externally managed engine, follow the displayed vendor link
 on the machine where the engine is installed. A paired machine checks its own
 installation and runs its own update.
@@ -295,7 +295,7 @@ to disable these background checks.
 
 Each engine has two ports, and they are easy to confuse:
 
-- **ENGINE PORT** is where the engine itself listens. PAIR talks to it there.
+- **ENGINE PORT** is where the engine itself listens. Switchyard talks to it there.
 - **PROXY PORT** is where *your* clients connect, served by the proxy that
   fronts that engine. This is the port you put in a tool's configuration.
 
@@ -304,7 +304,7 @@ engine they belong to. A peer's screen lists only its engine port, though `p`
 still changes that peer's proxy port.
 
 A port is a request rather than a promise. If a running engine already holds
-the port you asked for, PAIR binds elsewhere and tells you which port it ended
+the port you asked for, Switchyard binds elsewhere and tells you which port it ended
 up on, so a change you did not get is never reported as one you did.
 
 ### Startup Arguments
@@ -322,19 +322,19 @@ does in a shell for single and double quotes, but nothing is expanded: `$HOME`,
 command substitution are rejected rather than interpreted. The engine's own
 executable and its start subcommand are not editable.
 
-Press `enter` to check and save. PAIR validates before it saves anything, so a
+Press `enter` to check and save. Switchyard validates before it saves anything, so a
 mistake comes back as a message rather than an engine that does not start. If
 the change requires restarting the engine, it says so and waits for `y`.
 
 The port fields and the arguments are saved together, so a port written into
 the arguments and the port in the field cannot drift apart. Editing the field
 rewrites the argument, and editing the argument moves the field. If the two
-disagree in a way PAIR cannot settle, it names both numbers and asks you to
+disagree in a way Switchyard cannot settle, it names both numbers and asks you to
 make them agree.
 
 This works on a peer as well as on this machine. Whether a particular engine
-accepts the change is the engine's own answer. An engine PAIR did not start (one
-that was already running when PAIR found it) reports that it cannot be
+accepts the change is the engine's own answer. An engine Switchyard did not start (one
+that was already running when Switchyard found it) reports that it cannot be
 configured, and says why.
 
 **Models** — the models each engine holds, and which are loaded into memory:
@@ -381,7 +381,7 @@ Cancelling an Ollama or LM Studio download can also delete the partial files it
 wrote, which is why it asks first; llama.cpp and vLLM keep them for the next
 download to resume.
 
-Restart and uninstall need PAIR to own the engine process, so they only apply
+Restart and uninstall need Switchyard to own the engine process, so they only apply
 to the machine you are sitting on. They are hidden on a peer rather than
 offered and then refused.
 
@@ -406,7 +406,7 @@ see routing actually happening. An active job that has not been placed yet reads
 
 ![The terminal interface Jobs tab with the Ollama, LM Studio, and llama.cpp endpoints on top, and jobs listed by model, engine, state, the machine each arrived at, and the machine that ran it.](assets/onboarding/terminal-interface/03-tui-workloads.png)
 
-Routing is not something you set. PAIR chooses a node for each request from pending
+Routing is not something you set. Switchyard chooses a node for each request from pending
 work and GPU pressure, so the proxies always run in automatic mode.
 
 ### Generate Some Traffic
@@ -436,7 +436,7 @@ it, and that stream comes through the service.
 
 ## Update Notices
 
-When a newer release of PAIR has been published, a line appears under the tab
+When a newer release of Switchyard has been published, a line appears under the tab
 bar naming the new version, the one you are running, and where to get it. It
 checks shortly after startup and every six hours, the same cadence the desktop
 application uses.
@@ -453,7 +453,7 @@ the directory beside it. Swapping some of them for a newer set while they are
 serving inference is how you get a client talking to workers that no longer
 understand it. Install the release the way you installed this one.
 
-If you installed PAIR as the desktop application, you do not need to. The
+If you installed Switchyard as the desktop application, you do not need to. The
 terminal interface ships inside the application, and its updater replaces this
 binary along with everything else, so `nvpair` picks up the new version the next
 time you run it.
@@ -461,7 +461,7 @@ time you run it.
 Nothing is reported when the check cannot reach the network, because an
 unreachable feed is not news. To stop it checking at all, set `NVPAIR_NO_UPDATE_CHECK=1`
 before starting `nvpair`. A copy you build yourself with `go build` skips the
-PAIR release check. One built with `services/build.sh` or `services/build.bat` checks, because
+Switchyard release check. One built with `services/build.sh` or `services/build.bat` checks, because
 those scripts record the release number in it.
 
 ## Look at Errors and Logs
@@ -507,14 +507,14 @@ Ports and startup arguments are not changed here. They live on the engine they
 belong to, on that machine's node detail screen. Press `enter` on a machine on
 the **Nodes** tab. Refer to
 [Ports](getting-started.mdx#7-connecting-your-agents-and-port-information)
-for how PAIR arranges ports.
+for how Switchyard arranges ports.
 
 **Reset all data and quit** deletes this machine's settings, cluster identity,
-and pairing, and uninstalls the engines PAIR installed, then exits. It asks for
+and pairing, and uninstalls the engines Switchyard installed, then exits. It asks for
 confirmation first, and cannot be undone. Your downloaded models are kept, and
 so is any engine you installed yourself. The engines are removed while the
 services are still running, and the services are then stopped before the files
-are deleted, so nothing rewrites them on the way out. If an engine PAIR
+are deleted, so nothing rewrites them on the way out. If an engine Switchyard
 installed cannot be removed, the reset stops before deleting anything, names the
 engine on the status line, and leaves you in the interface to try again. You
 need to pair again afterward.
@@ -528,7 +528,7 @@ It is an operations tool, not a full replacement for the desktop application:
   [Getting Started](getting-started.mdx#6-run-your-first-inference). The
   synthetic test traffic on the **Jobs** tab is not a substitute. You do not
   choose the prompt, and you never see the reply.
-- It cannot install PAIR updates. It tells you when a release is available.
+- It cannot install Switchyard updates. It tells you when a release is available.
   Installing one is the same job it was before.
 - It does not survive losing your connection. Use a terminal multiplexer, as
   above.

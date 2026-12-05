@@ -9,21 +9,21 @@ import Foundation
 /// sides of the connection.
 enum HelperConstants {
     /// launchd `Label` of the daemon and the basename of its LaunchDaemon plist.
-    static let daemonLabel = "com.nvidia.nvpair.helper"
-    static let daemonPlistName = "com.nvidia.nvpair.helper.plist"
+    static let daemonLabel = "io.github.jcam7044.switchyard.helper"
+    static let daemonPlistName = "io.github.jcam7044.switchyard.helper.plist"
 
     /// Mach service the daemon vends and the control tool connects to. Must match
     /// the `MachServices` key in the LaunchDaemon plist.
-    static let machServiceName = "com.nvidia.nvpair.helper.xpc"
+    static let machServiceName = "io.github.jcam7044.switchyard.helper.xpc"
 
     /// NVIDIA's Apple Developer Team ID and the host app's bundle id.
     static let teamIdentifier = "6KR3T733EC"
-    static let appBundleIdentifier = "com.nvidia.nvpair"
+    static let appBundleIdentifier = "io.github.jcam7044.switchyard"
 
     /// Required signing identifiers of the two loose helper Mach-O files.
     /// Set these explicitly when signing: codesign's default can strip suffixes.
     static let ctlIdentifier = "nvpair-helper-ctl"
-    static let daemonIdentifier = "com.nvidia.nvpair.helper"
+    static let daemonIdentifier = "io.github.jcam7044.switchyard.helper"
 
     /// Common trust anchor clause. `anchor apple generic` proves an Apple-issued
     /// chain; the Developer ID intermediate marker (`6.2.6`) and the Developer ID
@@ -35,7 +35,7 @@ enum HelperConstants {
     ///
     /// NOTE (mac-builder): the Developer ID marker OIDs assume the 3S signing
     /// service issues Developer ID Application certs (required for notarized
-    /// non-App-Store distribution, which PAIR uses). Verify on the mac-builder
+    /// non-App-Store distribution, which Switchyard uses). Verify on the mac-builder
     /// that the shipped helpers satisfy this requirement (`codesign -R`).
     static let developerIdAnchor =
         "anchor apple generic "

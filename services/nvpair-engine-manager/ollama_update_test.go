@@ -170,7 +170,7 @@ func TestUpdateOllama_RefusesModelStoreInsideManagedDirectory(t *testing.T) {
 	e, installed := ollamaUpdateFixture(t, "1.1.0", false)
 	t.Setenv("OLLAMA_MODELS", filepath.Join(filepath.Dir(installed), "models"))
 
-	require.ErrorContains(t, e.UpdateOllama(t.Context()), "PAIR-managed Ollama installation")
+	require.ErrorContains(t, e.UpdateOllama(t.Context()), "Switchyard-managed Ollama installation")
 	version, err := ollamaBinaryVersion(t.Context(), installed)
 	require.NoError(t, err)
 	assert.Equal(t, "1.0.0", version)
@@ -182,7 +182,7 @@ func TestUpdateOllama_LeavesCustomInstallerUnderUserControl(t *testing.T) {
 	require.NoError(t, err)
 	st.plat.Install.Run = []string{"custom-ollama-install"}
 
-	require.ErrorContains(t, e.UpdateOllama(t.Context()), "PAIR-managed Ollama installation")
+	require.ErrorContains(t, e.UpdateOllama(t.Context()), "Switchyard-managed Ollama installation")
 }
 
 func TestUpdateEngine_LeavesRelocatedInstallationsUnderUserControl(t *testing.T) {
@@ -199,7 +199,7 @@ func TestUpdateEngine_LeavesRelocatedInstallationsUnderUserControl(t *testing.T)
 
 	err := restarted.UpdateEngine(t.Context(), "ollama")
 
-	require.ErrorContains(t, err, "PAIR-managed Ollama installation")
+	require.ErrorContains(t, err, "Switchyard-managed Ollama installation")
 	assert.FileExists(t, relocated)
 }
 

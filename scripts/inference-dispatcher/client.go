@@ -173,7 +173,7 @@ func (c *backendClient) listOllamaModels(ctx context.Context) ([]RegisteredModel
 }
 
 // listLMStudioModels asks the OpenAI-compatible `/v1/models` first. When the
-// endpoint belongs to a Personal AI Router proxy, that route fans out across the
+// endpoint belongs to a Switchyard proxy, that route fans out across the
 // cluster and answers with the combined inventory, while the native
 // `/api/v1/models` is forwarded to a single node — so preferring the native list
 // would silently hide every model that lives on another machine.

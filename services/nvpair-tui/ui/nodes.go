@@ -37,7 +37,7 @@ const (
 	nodesInputFilter
 )
 
-// nodesView is the Nodes tab: every machine PAIR knows about — discovered on
+// nodesView is the Nodes tab: every machine Switchyard knows about — discovered on
 // the network, added by hand, or paired into this cluster — one row each, with
 // whether it is reachable and where it stands in the cluster.
 //

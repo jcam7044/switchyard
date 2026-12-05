@@ -37,7 +37,7 @@ import (
 // ReleaseVersion is the release this binary was built from, stamped by the
 // build scripts with -X nvpair-tui/ui.ReleaseVersion=...
 //
-// PAIR carries three numbers and only one of them is comparable against a
+// Switchyard carries three numbers and only one of them is comparable against a
 // release tag. This component's own version (versions.json components.nvpair-tui)
 // and the services suite version (versions.json services) both describe parts of
 // the build; the *release* version in desktop/package.json is what users install
@@ -52,13 +52,13 @@ import (
 var ReleaseVersion = "dev"
 
 // updateFeedURL is the public releases feed. The same place the README and
-// services/readme.md already send people to download PAIR, so nothing new is
+// services/readme.md already send people to download Switchyard, so nothing new is
 // being contacted, and it serves stable releases only.
-const updateFeedURL = "https://api.github.com/repos/NVIDIA/Personal-AI-Router/releases/latest"
+const updateFeedURL = "https://api.github.com/repos/jcam7044/switchyard/releases/latest"
 
 // updateReleasesPage is where the notice sends the operator: the human page,
 // not the API. The same URL the README and services/readme.md already give.
-const updateReleasesPage = "https://github.com/NVIDIA/Personal-AI-Router/releases"
+const updateReleasesPage = "https://github.com/jcam7044/switchyard/releases"
 
 // disableUpdateCheckEnv turns the check off.
 //

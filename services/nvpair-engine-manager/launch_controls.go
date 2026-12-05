@@ -272,7 +272,7 @@ func (values *launchValues) localPolicy() []string {
 	return out
 }
 
-// Recheck the actual launch, including overrides saved by older PAIR versions.
+// Recheck the actual launch, including overrides saved by older Switchyard versions.
 // Display/preview resolution stays read-only and can still show those settings
 // for repair; unsafe persisted aliases must never escape via a later Start.
 func validateEffectiveLaunch(rt Runtime, command launchCommand, host, port string) error {

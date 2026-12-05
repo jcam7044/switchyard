@@ -18,9 +18,9 @@ const (
 	defaultHost       = "127.0.0.1"
 	defaultBackend    = "ollama"
 	defaultOllamaPort = 11434
-	// LM Studio's own default, which is also the port PAIR's LM Studio proxy
+	// LM Studio's own default, which is also the port Switchyard's LM Studio proxy
 	// facade claims (the FacadePort in services/shared/engines).
-	// PAIR's managed LM Studio backend is moved behind it starting at 1235;
+	// Switchyard's managed LM Studio backend is moved behind it starting at 1235;
 	// pass --port explicitly to reach that directly, which bypasses routing.
 	defaultLMStudioPort = 1234
 	// llama.cpp's OpenAI-compatible proxy facade uses its stock router port.
@@ -35,7 +35,7 @@ var defaultTopics = []string{
 }
 
 // Config is intentionally self-contained. This executable is a conventional
-// third-party HTTP client and has no dependency on any PAIR package or protocol.
+// third-party HTTP client and has no dependency on any Switchyard package or protocol.
 type Config struct {
 	Port                     int      `json:"port,omitempty"`
 	Backend                  string   `json:"backend"`

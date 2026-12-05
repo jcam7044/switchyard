@@ -1,6 +1,6 @@
 ---
 title: Developer Guide
-description: Find where the NVIDIA PAIR code lives, how a change travels through its layers, and which document to read next.
+description: Find where the Switchyard code lives, how a change travels through its layers, and which document to read next.
 ---
 
 {/*
@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 
 This is the orientation document: what lives where, how a change travels through
 the layers, and which document to read next. It assumes you have read
-[Overview](overview.mdx) for the vocabulary and can build NVIDIA PAIR
+[Overview](overview.mdx) for the vocabulary and can build Switchyard
 by following [Building and Running](building.mdx).
 
 For contribution policy, refer to [CONTRIBUTING.md](../CONTRIBUTING.md). It
@@ -25,7 +25,7 @@ services/    The Go services: broker, workers, proxies, terminal interface
 ```
 
 `services/` is the source of truth for runtime behavior. `desktop/` is a client
-of it. If you are changing what PAIR *does*, you are usually in `services/`. If
+of it. If you are changing what Switchyard *does*, you are usually in `services/`. If
 you are changing how a user sees or controls it, you are in `desktop/`.
 
 A rule worth internalizing before your first change: **the desktop application
@@ -197,4 +197,4 @@ themselves and why a skip is not a pass.
 - [`desktop/docs/services-backend.md`](../desktop/docs/services-backend.md) — how
   desktop consumes the services and how to update that integration
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — policy, pull requests, and review
-- [SECURITY.md](../SECURITY.md) — what PAIR does and does not defend against
+- [SECURITY.md](../SECURITY.md) — what Switchyard does and does not defend against

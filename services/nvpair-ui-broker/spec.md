@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # Microservice: UI Broker (`nvpair-ui-broker`)
 
 ## 1. Purpose
-The single front door every PAIR client talks to, and the supervisor of every other runtime worker on the node. A client — the Electron desktop app or `nvpair-tui` — starts exactly one process, `nvpair-ui-broker`, and speaks newline-delimited JSON-RPC 2.0 to it over stdio (or `--ipc`). The broker spawns, supervises, restarts, and tears down `nvpair-node-scanner`, `nvpair-errors`, `nvpair-node-settings`, `nvpair-engine-manager`, `nvpair-node-info`, `nvpair-proxy` (one process hosting a facade per enabled engine), `nvpair-workload-manager`, `nvpair-manual-nodes`, `nvpair-cluster-manager`, and `nvpair-job-scheduler`; relays each worker's JSON-RPC surface under its own namespace; **projects** their private notifications into the client-facing push events the UI renders; and runs the engine settings operations through which every change to an engine's launch or ports is made. No client ever names, launches, or addresses a worker process directly, and there is no broker-absent fallback: if the broker is not running, PAIR has no service.
+The single front door every Switchyard client talks to, and the supervisor of every other runtime worker on the node. A client — the Electron desktop app or `nvpair-tui` — starts exactly one process, `nvpair-ui-broker`, and speaks newline-delimited JSON-RPC 2.0 to it over stdio (or `--ipc`). The broker spawns, supervises, restarts, and tears down `nvpair-node-scanner`, `nvpair-errors`, `nvpair-node-settings`, `nvpair-engine-manager`, `nvpair-node-info`, `nvpair-proxy` (one process hosting a facade per enabled engine), `nvpair-workload-manager`, `nvpair-manual-nodes`, `nvpair-cluster-manager`, and `nvpair-job-scheduler`; relays each worker's JSON-RPC surface under its own namespace; **projects** their private notifications into the client-facing push events the UI renders; and runs the engine settings operations through which every change to an engine's launch or ports is made. No client ever names, launches, or addresses a worker process directly, and there is no broker-absent fallback: if the broker is not running, Switchyard has no service.
 
 ## 2. Scope
 **In scope**
@@ -665,7 +665,7 @@ The broker is a single Go binary that runs as a child of its client and as the p
 | `--manual-nodes-path` | `./nvpair-manual-nodes` | user-entered nodes |
 | `--cluster-manager-path` | `./nvpair-cluster-manager` | identity, pairing, membership |
 | `--scheduler-path` | `./nvpair-job-scheduler` | node ranking for the proxy |
-| `--cluster-dir` | the per-user `Nvidia Corporation/Personal AI Router` `cluster/` directory, else `cluster/` next to the executable | passed to the cluster-scoped workers so they can do their own mTLS |
+| `--cluster-dir` | the per-user `Switchyard/Switchyard` `cluster/` directory, else `cluster/` next to the executable | passed to the cluster-scoped workers so they can do their own mTLS |
 | `--port-base` | `14318` | first port of the six-port service block handed to the workers (`ni`…`ec`); harness and development plumbing, not a product setting — the shipped app never passes it and the canonical block stays 14318. `1024`–`65530`, else fatal |
 | `--log-level` | `$NVPAIR_LOG_LEVEL`, else `info` | `debug`\|`info`\|`warn`\|`error`, fanned out to every worker |
 | `--version` | — | print the component version and exit |
@@ -712,7 +712,7 @@ UI. The proxy projects this authoritative inventory onto this node's stable ID,
 superseding only its stale self-discovery entry. This makes an immediate request
 after download routable and removes deleted local models immediately. The port
 comes from engine-manager lifecycle state, including custom server ports. Cached
-model listings through PAIR do not load a model. Browser-origin requests retain
+model listings through Switchyard do not load a model. Browser-origin requests retain
 the native engine's CORS decision.
 
 A manager restart settles pending proxy preparations with a retryable failure;

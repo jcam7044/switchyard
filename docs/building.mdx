@@ -1,6 +1,6 @@
 ---
-title: Building and Running NVIDIA PAIR
-description: Build NVIDIA PAIR from source with Node.js, Go, and jq, and run the desktop application or the services on their own.
+title: Building and Running Switchyard
+description: Build Switchyard from source with Node.js, Go, and jq, and run the desktop application or the services on their own.
 ---
 
 {/*
@@ -9,9 +9,9 @@ SPDX-License-Identifier: Apache-2.0
 */}
 
 This guide is for developers and users who prefer to compile Personal AI
-Router (PAIR). To use a prebuilt Windows installer, Debian package, or binary
+Router (Switchyard). To use a prebuilt Windows installer, Debian package, or binary
 archive from the
-[GitHub releases page](https://github.com/NVIDIA/Personal-AI-Router/releases),
+[GitHub releases page](https://github.com/jcam7044/switchyard/releases),
 refer to [Getting started](getting-started.mdx).
 
 Run commands from the indicated project directory.
@@ -28,7 +28,7 @@ Install these first:
   `winget install jqlang.jq`.
 - On Windows, install the
   [latest Microsoft Visual C++ v14 x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe)
-  before using PAIR-managed llama.cpp from a source or services-only run.
+  before using Switchyard-managed llama.cpp from a source or services-only run.
   Release installers install it automatically. Microsoft's x64 package supplies
   both the x64 and ARM64 runtime binaries.
 
@@ -42,7 +42,7 @@ Visual Studio users and remains subject to the
 Clone the repository, install dependencies, and start the application:
 
 ```bash
-git clone https://github.com/NVIDIA/Personal-AI-Router.git
+git clone https://github.com/jcam7044/switchyard.git
 cd Personal-AI-Router/desktop
 npm install
 npm start
@@ -86,7 +86,7 @@ remaining single-step targets.
 
 `make clean` removes generated build output and nothing else. It leaves
 `desktop/node_modules` in place, along with the per-user data a run creates:
-settings, logs, cluster identity, and any engine PAIR installed. To reset that
+settings, logs, cluster identity, and any engine Switchyard installed. To reset that
 data as well, refer to
 [Cleaning Up a Build from Source](#cleaning-up-a-build-from-source), which is the
 quickest way back to a first-run state after testing pairing or engine installs.
@@ -116,7 +116,7 @@ Refer to `desktop/package.json` for their names. The Go services use no cgo, so
 you can build any of those targets from any host.
 
 A local build produces an application you run on the machine that built it. Use
-the [releases page](https://github.com/NVIDIA/Personal-AI-Router/releases) for
+the [releases page](https://github.com/jcam7044/switchyard/releases) for
 installable builds. This guide does not cover producing distributable artifacts.
 
 ## Build the Services Alone
@@ -143,7 +143,7 @@ complete bundle so `services/build/bin/` is consistent.
 
 ## Run Without the Desktop Application
 
-After you stage `build/bin/`, you have a complete, runnable PAIR node without
+After you stage `build/bin/`, you have a complete, runnable Switchyard node without
 the desktop application. How you drive it is up to you. You can start the
 terminal interface, which is the quickest route, run the broker directly, or
 write your own client against its API.
@@ -172,7 +172,7 @@ Pass `--broker-path` if the broker is not beside the `nvpair-tui` executable. Do
 not run the terminal interface and the desktop application at the same time. They
 compete for the same services, engines, and ports.
 
-[Using the PAIR terminal interface](terminal-interface.mdx) covers what to do
+[Using the Switchyard terminal interface](terminal-interface.mdx) covers what to do
 after it opens: pairing, engines, models, routing, and settings. It also lists
 the operations that remain desktop-only.
 
@@ -227,7 +227,7 @@ this one, is the source of truth for API usage.
 
 The broker's JSON-RPC API is the same contract the desktop application and the
 terminal interface use, and neither is privileged. If you want a different
-interface, you can build one against that API rather than modifying PAIR. Drive
+interface, you can build one against that API rather than modifying Switchyard. Drive
 discovery, pairing, engines, models, and routing yourself, and let the broker
 supervise the workers.
 
@@ -236,7 +236,7 @@ protocol and lifecycle, and use
 [the generated method surface](../desktop/docs/services-api.md) for the full list
 of requests and notifications across the services.
 
-If you are changing PAIR rather than only running it, the checks to run before
+If you are changing Switchyard rather than only running it, the checks to run before
 opening a pull request are in
 [CONTRIBUTING.md](../CONTRIBUTING.md#development-setup).
 
@@ -256,7 +256,7 @@ application running:
 On Windows use `scripts\wipe-app-data.cmd` with the same flags. Neither script
 needs Node, and both exclude engine model libraries such as `~/.ollama`,
 `~/.lmstudio/models`, `~/.llamacpp`, and `~/.cache/huggingface` by design, so a
-reset does not cost you re-downloading models. They do remove PAIR's managed
+reset does not cost you re-downloading models. They do remove Switchyard's managed
 space-free vLLM environment at `~/.nvpair/engine-bin/vllm`.
 Start with `--dry-run`. It prints the exact paths and deletes nothing.
 

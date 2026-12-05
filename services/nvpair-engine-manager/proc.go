@@ -153,7 +153,7 @@ func (mp *managedProc) stop(grace time.Duration) {
 // Windows, or its process group on Unix when available): a graceful signal
 // first, escalating to a forced kill if the process hasn't exited within
 // grace; a non-positive grace kills immediately. It exists to reclaim a
-// PAIR-managed engine orphan adopted on our own port — an instance a prior run
+// Switchyard-managed engine orphan adopted on our own port — an instance a prior run
 // spawned and then lost the handle to, so we can only address it by PID rather
 // than through the *exec.Cmd handle managedProc.stop needs. Best-effort: a
 // process that's already gone counts as success. The platform primitives
@@ -189,7 +189,7 @@ func normalizeEngineImage(path string) string {
 
 // isOurEngineImage reports whether the listener on our managed port is
 // running the same binary this service manages for the engine (st.binPath).
-// The compare is path-cleaned and case-insensitive so a PAIR-owned orphan on
+// The compare is path-cleaned and case-insensitive so a Switchyard-owned orphan on
 // our managed port is reclaimed by Stop, while an unrelated process that
 // merely grabbed the port is left for the caller to decline. An empty image
 // (e.g. a PID we can't introspect) never matches, so Stop fails closed.

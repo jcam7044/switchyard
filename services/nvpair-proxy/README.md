@@ -98,7 +98,7 @@ and the health crash key are matched against each other, so they move together
 | | `"engine":"ollama"` | `"engine":"lmstudio"` | `"engine":"llamacpp"` | `"engine":"vllm"` |
 |---|---|---|---|---|
 | Engine's own client-facing port | 11434 | 1234 | 8080 | 8000 |
-| Where PAIR relocates the engine | 11435 | 1235 | 8081 | 8001 |
+| Where Switchyard relocates the engine | 11435 | 1235 | 8081 | 8001 |
 | Standalone port, used when `port` is omitted | 11435 | 1234 | 8080 | 8000 |
 | Persisted-port file (declared, not derived) | `proxy-port.json` | `lmstudio-proxy-port.json` | `llamacpp-proxy-port.json` | `vllm-proxy-port.json` |
 | Model-list routes | `GET /api/tags` (native), `GET /v1/models` (OpenAI) | `GET /v1/models` (OpenAI) | `GET /models`, `GET /v1/models` (OpenAI; both query upstream `/models`) | `GET /v1/models` (OpenAI) |
@@ -149,8 +149,8 @@ node. Membership and pins are re-derived per request, so joining or leaving a
 cluster needs no restart.
 
 **Persisted port.** A port chosen at runtime via `set-port` is saved to the
-per-user data dir (`%LocalAppData%\Nvidia Corporation\Personal AI Router` on
-Windows, `~/.config/Nvidia Corporation/Personal AI Router` on Linux) and
+per-user data dir (`%LocalAppData%\Switchyard\Switchyard` on
+Windows, `~/.config/Switchyard/Switchyard` on Linux) and
 **restored when the facade is enabled**, taking precedence over the requested
 `port`/the default — so the proxy comes back up where it was last put. Each
 engine has its own file, so moving one proxy never moves another.
@@ -162,11 +162,11 @@ LM Studio additionally refuses to restore port 1235 even if it is stored: that
 is where engine-manager runs a managed LM Studio, so a proxy restoring it would
 sit on the engine's own port. The stored value predates the current default.
 
-**Browser clients (CORS).** PAIR does not enable CORS or add default browser permissions. Configure origins through the engine; its built-in defaults and user configuration remain authoritative. Ordinary forwarded responses preserve the upstream status, body, and CORS headers, including missing headers. A denial is never replaced with a successful OPTIONS response or retried to find permission elsewhere. Proxy-generated errors carry their actual status without CORS permission headers, so browser JavaScript may see a generic CORS failure while curl and diagnostics show the real error.
+**Browser clients (CORS).** Switchyard does not enable CORS or add default browser permissions. Configure origins through the engine; its built-in defaults and user configuration remain authoritative. Ordinary forwarded responses preserve the upstream status, body, and CORS headers, including missing headers. A denial is never replaced with a successful OPTIONS response or retried to find permission elsewhere. Proxy-generated errors carry their actual status without CORS permission headers, so browser JavaScript may see a generic CORS failure while curl and diagnostics show the real error.
 
-A browser preflight (OPTIONS with Origin and Access-Control-Request-Method) queries every currently routable target, with concurrency eight, a ten-second query deadline, and no redirects. A single target's response is relayed. Multiple responding targets must all permit the requested origin, method, and headers; PAIR grants only their shared permissions. Credentials require unanimous explicit support. Synthesized preflights allow browsers to cache the result for 60 seconds; PAIR itself does not cache decisions. A policy denial returns 403. Unavailable targets are skipped; if none can answer, the proxy returns 502. Ordinary OPTIONS requests retain normal routing. Preflights do not create inference jobs or reserve scheduler capacity. Paired ingress forwards only to its local engine.
+A browser preflight (OPTIONS with Origin and Access-Control-Request-Method) queries every currently routable target, with concurrency eight, a ten-second query deadline, and no redirects. A single target's response is relayed. Multiple responding targets must all permit the requested origin, method, and headers; Switchyard grants only their shared permissions. Credentials require unanimous explicit support. Synthesized preflights allow browsers to cache the result for 60 seconds; Switchyard itself does not cache decisions. A policy denial returns 403. Unavailable targets are skipped; if none can answer, the proxy returns 502. Ordinary OPTIONS requests retain normal routing. Preflights do not create inference jobs or reserve scheduler capacity. Paired ingress forwards only to its local engine.
 
-Combined model lists forward the caller's origin and end-to-end headers, excluding Authorization and Cookie so credentials are not shared across engines. Multi-target preflights apply the same credential filtering. With an Origin header, every responding engine must return a valid list and permit sharing: one denial returns 403 and one invalid list returns 502, without partial inventory. An invalid-list error retains the combined CORS permissions when every responding engine allows the origin. Unavailable engines are skipped, with 502 returned when none can answer. Successful lists combine origin/credential permissions and Vary requirements. Requests without Origin retain partial aggregation when some inventories are unavailable. Engines without CORS support remain unavailable to cross-origin browser clients through PAIR.
+Combined model lists forward the caller's origin and end-to-end headers, excluding Authorization and Cookie so credentials are not shared across engines. Multi-target preflights apply the same credential filtering. With an Origin header, every responding engine must return a valid list and permit sharing: one denial returns 403 and one invalid list returns 502, without partial inventory. An invalid-list error retains the combined CORS permissions when every responding engine allows the origin. Unavailable engines are skipped, with 502 returned when none can answer. Successful lists combine origin/credential permissions and Vary requirements. Requests without Origin retain partial aggregation when some inventories are unavailable. Engines without CORS support remain unavailable to cross-origin browser clients through Switchyard.
 
 Every engine facade uses nvpair-shared/cors. No facade reads engine environment variables or parses launch commands to determine CORS policy.
 
@@ -283,7 +283,7 @@ Validation: `proxy_hardening_test.go` covers all three fixes. Run with
 ### vLLM loading on request
 
 An enabled node advertises its complete cached vLLM models. Inference through
-PAIR prepares the requested model before forwarding; it loads from an ejected
+Switchyard prepares the requested model before forwarding; it loads from an ejected
 state or switches after current responses finish. Same-model requests may run
 concurrently. Explicit OFF prevents loading; missing models are not downloaded.
 Engine-manager owns preparation, while the proxy owns request and stream

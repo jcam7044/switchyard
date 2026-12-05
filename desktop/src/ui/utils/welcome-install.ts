@@ -9,7 +9,7 @@ type WelcomeInstallOutcome = 'pending' | 'complete' | 'failed'
 
 /**
  * A `ServiceError.engineType` reaches us in either spelling: the backend stamps
- * the engine-manager id, while errors PAIR raises itself already use
+ * the engine-manager id, while errors Switchyard raises itself already use
  * `EngineType`. Null for an absent or unrecognized engine.
  */
 function errorEngineType(value: string | undefined): EngineType | null {

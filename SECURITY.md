@@ -6,73 +6,73 @@ SPDX-License-Identifier: Apache-2.0
 # Security
 
 NVIDIA is dedicated to the security and trust of its software products and
-services, including NVIDIA PAIR.
+services, including Switchyard.
 
 **Do not report security vulnerabilities through public GitHub issues or pull requests.**
 See below for the appropriate disclosure procedure.
 
 ## Threat model
 
-PAIR connects mutually trusted nodes on a local network so applications can
+Switchyard connects mutually trusted nodes on a local network so applications can
 use inference engines across a cluster. Pairing grants broad cluster authority,
 including administration, engine operations, and introducing other members.
 Discovery or access to the same network does not grant that authority.
 Protected traffic between paired nodes is authenticated and encrypted.
 
-The assets PAIR should protect include cluster membership and credentials,
+The assets Switchyard should protect include cluster membership and credentials,
 inference requests and results, and the authority to use compute,
 change settings, manage engines and models, or run commands on a node.
 
-![PAIR threat model: three connected trusted nodes inside a LAN, with crossed attack arrows from unapproved devices, attacker-spoofed models etc, and malicious websites.](docs/assets/security-threat-model.svg)
+![Switchyard threat model: three connected trusted nodes inside a LAN, with crossed attack arrows from unapproved devices, attacker-spoofed models etc, and malicious websites.](docs/assets/security-threat-model.svg)
 
 ### Threats in scope
 
-The following scenarios describe categories of attacks PAIR strives to defend against:
+The following scenarios describe categories of attacks Switchyard strives to defend against:
 
 - **An unapproved device on the same network.** An attacker who gains access to the
   LAN, for example through Wi-Fi, *must not* be able to force a node into the cluster,
   use protected cluster operations, or read or tamper with protected traffic between nodes.
-  PAIR's plaintext inference endpoints *must* accept requests only from the local machine.
+  Switchyard's plaintext inference endpoints *must* accept requests only from the local machine.
 - **A malicious website visited on a node.** User Ash opens an attacker-controlled
-  website in a browser on a machine running PAIR. The website *must not* be able to use
-  PAIR to run inference, read private results, or issue commands on the machine
+  website in a browser on a machine running Switchyard. The website *must not* be able to use
+  Switchyard to run inference, read private results, or issue commands on the machine
   or cluster. Visiting the website must not itself authorize these operations.
 - **Permissive parsing of untrusted data.** An attacker modifies metadata, a
-  model name, or other content that PAIR processes during normal use. A parsing
+  model name, or other content that Switchyard processes during normal use. A parsing
   or rendering flaw *must not* let that content read private data, change settings,
-  trick a user, or execute commands with PAIR's authority.
+  trick a user, or execute commands with Switchyard's authority.
 - **Substituted downloads.** Ash requests a genuine model download, engine
-  installation, or PAIR update. An attacker impersonates the intended source,
-  tampers with delivery, or redirects PAIR to a substituted artifact. PAIR's
+  installation, or Switchyard update. An attacker impersonates the intended source,
+  tampers with delivery, or redirects Switchyard to a substituted artifact. Switchyard's
   download and installation paths *must* preserve source authenticity and
   artifact integrity, including before executing downloaded software.
 - **A former member using old credentials.** Ash removes a previously trusted
   node. After a remaining node processes that removal, the former member *must
   not* use the removed identity's credentials to authorize new protected
   operations on that node.
-- **Sensitive content in logs.** PAIR’s own logs **must not** contain
+- **Sensitive content in logs.** Switchyard’s own logs **must not** contain
   prompts, responses, pairing PINs, or private keys, only operational metadata.
   This is a general security best-practice and acts as defense-in-depth.
 
 ### Out of scope
 
 - **Local users.** Users with OS accounts on cluster nodes are outside this threat model.
-   For example, if Ash owns a PAIR cluster and Birch has an OS account on one of Ash’s nodes,
-   protecting the cluster from Birch is outside PAIR’s scope. PAIR relies on OS permissions
+   For example, if Ash owns a Switchyard cluster and Birch has an OS account on one of Ash’s nodes,
+   protecting the cluster from Birch is outside Switchyard’s scope. Switchyard relies on OS permissions
    to protect each account’s files and credentials.
 - **Compromised nodes.** An attacker who already controls a node through an
-  attack outside PAIR is outside this model, as is a user deliberately pairing
-  an attacker's node. Gaining control through a flaw in PAIR remains in scope.
-- **Third-party behavior.** PAIR does not isolate engines from the rest of the
+  attack outside Switchyard is outside this model, as is a user deliberately pairing
+  an attacker's node. Gaining control through a flaw in Switchyard remains in scope.
+- **Third-party behavior.** Switchyard does not isolate engines from the rest of the
   machine or guarantee that model answers are safe or truthful. Applications
-  using PAIR must defend against prompt injection and decide which actions their
+  using Switchyard must defend against prompt injection and decide which actions their
   agents are allowed to perform.
-- **Services exposed outside PAIR.** If Ash forwards a router port to an engine
+- **Services exposed outside Switchyard.** If Ash forwards a router port to an engine
   so anyone on the internet can reach it, Ash is responsible for securing that
-  access. The same applies to a separate public proxy. PAIR remains responsible
+  access. The same applies to a separate public proxy. Switchyard remains responsible
   for the services it exposes and for blocking website attacks through its
   normal local interfaces.
-- **Agent permissions and resource limits.** PAIR does not give each agent its
+- **Agent permissions and resource limits.** Switchyard does not give each agent its
   own permissions or compute budget, or separate cluster users into different
   trust levels. An agent with engine API access may also manage models. The
   scheduler distributes work but does not guarantee availability when authorized
@@ -80,7 +80,7 @@ The following scenarios describe categories of attacks PAIR strives to defend ag
   correct nodes.
 - **Data destinations.** The node running inference and its trusted users can
   see the request and result. Engines, catalogs, updates, and applications may
-  contact services outside the LAN. PAIR does not protect data after an
+  contact services outside the LAN. Switchyard does not protect data after an
   application intentionally sends it elsewhere.
 - **Removal limits.** Removing a node cannot erase data already copied or undo
   completed actions. Each node must learn about the removal before it can reject
@@ -102,7 +102,7 @@ The following scenarios describe categories of attacks PAIR strives to defend ag
   without pairing (`f`), and the proxy's service API can explicitly add an engine without
   pairing. Connections to an unpaired engine may use unencrypted HTTP, exposing
   inference traffic to interception or tampering.
-- **Engine installs.** Some engine downloads have no expected checksum. PAIR uses
+- **Engine installs.** Some engine downloads have no expected checksum. Switchyard uses
   HTTPS for those downloads, but does not independently check the downloaded
   file against a trusted hash.
 
@@ -112,14 +112,12 @@ The following scenarios describe categories of attacks PAIR strives to defend ag
 requests.** If someone discloses a potential vulnerability publicly, maintainers
 may limit public discussion and redirect the reporter to a private channel.
 
-Report a potential vulnerability in NVIDIA PAIR or another NVIDIA product through
-one of these channels:
+Report a potential vulnerability in Switchyard privately: open the repository's
+**Security** tab and select **Report a vulnerability**.
 
-- Submit the [NVIDIA Vulnerability Disclosure Program form](https://www.nvidia.com/en-us/security/report-vulnerability/).
-- Email [psirt@nvidia.com](mailto:psirt@nvidia.com). For encrypted email, use
-  the [NVIDIA public PGP key](https://www.nvidia.com/en-us/security/pgp-key).
-- If private vulnerability reporting is enabled for this repository, open the
-  repository's **Security** tab and select **Report a vulnerability**.
+A vulnerability that also affects upstream NVIDIA Personal AI Router should
+also be reported to NVIDIA through the
+[NVIDIA Vulnerability Disclosure Program](https://www.nvidia.com/en-us/security/report-vulnerability/).
 
 Include the following details in the report:
 
@@ -134,8 +132,3 @@ report.
 
 Remove unrelated personal information, credentials, private keys, tokens,
 prompts, and model data from the report.
-
-The NVIDIA Product Security Incident Response Team (PSIRT) triages submitted
-reports. Refer to
-[NVIDIA Product Security](https://www.nvidia.com/en-us/security/) for current
-policies, bulletins, and disclosure information.

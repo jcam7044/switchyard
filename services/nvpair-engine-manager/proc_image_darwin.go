@@ -15,7 +15,7 @@ import (
 // execImage returns the path a macOS process was executed from, read from the
 // kern.procargs2 sysctl: a 32-bit argc followed by the NUL-terminated exec
 // path. It is the path as passed to exec, unresolved, so it compares directly
-// with the binPath PAIR launched the engine from. A relative or unreadable
+// with the binPath Switchyard launched the engine from. A relative or unreadable
 // path returns "", which keeps the caller failing closed.
 func execImage(pid int) string {
 	buf, err := unix.SysctlRaw("kern.procargs2", pid)

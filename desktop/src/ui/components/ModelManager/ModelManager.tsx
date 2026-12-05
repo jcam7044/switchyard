@@ -216,8 +216,8 @@ export function ModelManager({ backend, nodeId }: { backend: BackendInfo; nodeId
                     >
                         <Text kind="body/regular/sm">
                             <strong>No model loaded.</strong> Load a downloaded model from the list
-                            below, or add one. Requests to the PAIR vLLM endpoint can also load
-                            downloaded models.
+                            below, or add one. Requests to the Switchyard vLLM endpoint can also
+                            load downloaded models.
                         </Text>
                     </Banner>
                 )}

@@ -21,9 +21,9 @@ import type { EngineModels, EngineProgress, EngineUpdateAvailable } from '@/shar
  */
 /**
  * One engine's outcome from `engine:uninstall-managed`, the backend sweep that
- * removes the engines PAIR installed.
+ * removes the engines Switchyard installed.
  *
- * Neither `removed` nor `error` means the engine was left alone because PAIR has
+ * Neither `removed` nor `error` means the engine was left alone because Switchyard has
  * no record of installing it — the expected result for a user's own install, and
  * not a failure.
  */

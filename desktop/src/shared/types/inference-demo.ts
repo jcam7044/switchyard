@@ -6,7 +6,7 @@ import type { EngineType } from '@/shared/types/engines'
 
 /**
  * Inference Demo — a fixed, node-local burst of synthetic inference traffic sent
- * through PAIR's proxies so a user can watch real work move through the router.
+ * through Switchyard's proxies so a user can watch real work move through the router.
  *
  * Where each request lands is the backend's decision. Requests are addressed to
  * a local proxy exactly as a third-party client would address it; whether that
@@ -14,7 +14,7 @@ import type { EngineType } from '@/shared/types/engines'
  *
  * This is deliberately NOT a benchmark or a diagnostic: no prompts, responses,
  * scores, findings, or result summaries are ever surfaced. The only user-visible
- * output is ordinary NV PAIR job activity on the Overview tab plus a small
+ * output is ordinary NV Switchyard job activity on the Overview tab plus a small
  * status toast.
  *
  * Scheduling lives entirely in the Electron main process
@@ -42,13 +42,13 @@ export const DEMO_REQUEST_TIMEOUT_SECONDS = 120
  * Engines the demo can drive, paired with the proxy facade each one sits behind.
  *
  * Ports are deliberately absent. The broker owns one `nvpair-proxy` process
- * hosting a facade per engine, and reports each facade's bound listener; PAIR
+ * hosting a facade per engine, and reports each facade's bound listener; Switchyard
  * never fabricates a port (see the note at the top of
  * `@/shared/constants/modular-runtime`). The demo resolves each port at start
  * via `getProxyPort()` and skips any engine whose facade has not reported.
  *
  * Targeting a proxy rather than the engine itself is what makes the demo a
- * demo: requests enter PAIR's router and are placed by it. Hitting an engine's
+ * demo: requests enter Switchyard's router and are placed by it. Hitting an engine's
  * own backend port would bypass routing entirely, which
  * `proxy-inference-routing.mdc` prohibits.
  */
@@ -140,7 +140,7 @@ export interface DemoTarget {
  * Stopping — or reaching the end of the schedule — ends the demo immediately as
  * far as the user is concerned: the toast closes and the button comes back. The
  * spec forbids cancelling or waiting on requests that were already submitted, so
- * those simply finish on their own and show up as ordinary NV PAIR job activity.
+ * those simply finish on their own and show up as ordinary NV Switchyard job activity.
  * Tracking them in the demo's own state would mean making the user wait on work
  * we were told not to wait on.
  */

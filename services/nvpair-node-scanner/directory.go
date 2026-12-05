@@ -60,7 +60,7 @@ func toDirectoryNode(raw RawNode) (noderec.DirectoryNode, bool) {
 // that identity.
 //
 // The SRV target (RawNode.Host) is not an input, and must not become one. It is a
-// host label PAIR claims for itself (noderec.HostLabel), so its value carries a
+// host label Switchyard claims for itself (noderec.HostLabel), so its value carries a
 // host-identity claim from the network, and it moves on its own: a host whose
 // config directory cannot be written and has no saved identity to read mints a
 // new node UUID each start (nodeid.Resolve), so its label — and every record ID

@@ -782,7 +782,7 @@ function parseProxyNode(params: JsonValue | undefined, engine: ProxyEngine): Mod
         // The proxy stamps the node's canonical LAN address (netpick.Primary over
         // its TXT + addresses) on the `ip` field of every node/* payload,
         // so a proxy-only node carries a real reachable address instead
-        // of forcing PAIR UI to re-rank the raw address list itself.
+        // of forcing Switchyard UI to re-rank the raw address list itself.
         reachableAddress: stringValue(obj.ip),
         gpus: [],
         cpu: null,
@@ -853,7 +853,7 @@ function parseBrokerNode(params: JsonValue | undefined): ModularNode | null {
         // Broker `AvailableNode.ipAddress` is the head of the node's own ranked
         // candidate list — one canonical address shared across broker /
         // cluster-manager / errors / workload-manager. The backend owns ranking and
-        // failover across the rest of the list; PAIR never re-ranks.
+        // failover across the rest of the list; Switchyard never re-ranks.
         reachableAddress: ipAddress,
         gpus: hardware?.gpus ?? [],
         cpu: hardware?.cpu ?? null,

@@ -124,7 +124,7 @@ func TestLlamaCPPInstall_ExtractsBothArchivesWithWindowsPowerShell(t *testing.T)
 	manifest.Platforms[hostKey()] = platform
 	require.NoError(t, manifest.Validate(), "validate llama.cpp test manifest")
 
-	baseDir := filepath.Join(t.TempDir(), "Nvidia Corporation", "Personal AI Router", "engine-bin")
+	baseDir := filepath.Join(t.TempDir(), "Switchyard", "Switchyard", "engine-bin")
 	executor := NewExecutor(registry, NewReporter(nil), nil, baseDir)
 	executor.detectTimeout = 2 * time.Second
 	require.NoError(t, executor.Install(context.Background(), "llamacpp"), "install llama.cpp into a spaced path")

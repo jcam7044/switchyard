@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Collect NVIDIA PAIR logs and rewrite the identifiers in them so the
+# Collect Switchyard logs and rewrite the identifiers in them so the
 # result can be shared.
 #
 # Runnable from anywhere:
@@ -58,7 +58,7 @@ if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
     Write-Host 'collect-logs: this checkout has no compiled collector, so go is' -ForegroundColor Red
     Write-Host '              required to build one, and it was not found on PATH.' -ForegroundColor Red
     Write-Host '              Install Go 1.25 or newer, or use the copy shipped' -ForegroundColor Red
-    Write-Host '              with an installed PAIR.' -ForegroundColor Red
+    Write-Host '              with an installed Switchyard.' -ForegroundColor Red
     exit 2
 }
 

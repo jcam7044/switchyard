@@ -3,11 +3,11 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# PAIR desktop application
+# Switchyard desktop application
 
-The Electron + React desktop client for NVIDIA Personal AI Router.
+The Electron + React desktop client for Switchyard.
 
-For what PAIR is, how to install it, and how to set it up, start at the
+For what Switchyard is, how to install it, and how to set it up, start at the
 repository root [README](../README.md) and the
 [Getting started guide](../docs/getting-started.mdx). This file covers only what
 you need to work in this directory.
@@ -96,7 +96,7 @@ Changing the services themselves also means running their own tests — see
 
 `npm run generate:icons` stages the application icons from `resources/app-icon/`.
 The macOS menu bar uses `pair-tray-template.png`, a transparent monochrome version
-of PAIR's symbol, rendered at standard and Retina resolutions. Keep its background
+of Switchyard's symbol, rendered at standard and Retina resolutions. Keep its background
 transparent so macOS can adapt the template to light and dark menu bars.
 
 ```bash

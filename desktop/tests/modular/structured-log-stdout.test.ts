@@ -25,7 +25,7 @@ describe('structured logger stdout', () => {
             getUserData: () => tmp.dir,
             getTemp: () => tmp.dir,
             getResourcesPath: () => process.cwd(),
-            getAppName: () => 'Personal AI Router'
+            getAppName: () => 'Switchyard'
         }
     }
 

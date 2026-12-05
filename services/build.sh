@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# build.sh — NVIDIA Personal AI Router build script for Linux and macOS.
+# build.sh — Switchyard build script for Linux and macOS.
 #
 # Mirrors build.bat. Reads versions.json with jq, builds the twelve worker
 # binaries with -X main.Version=... ldflags, then copies them into the
@@ -71,8 +71,8 @@ V_TUI=$(    jq -r --arg k 'nvpair-tui'          '.components[$k]' "$VERSIONS_FIL
 # The release version, which lives in desktop/package.json rather than here.
 #
 # nvpair-tui's update notice compares this against the published release tag, so
-# it is the only one of PAIR's three numbers that can answer "is there a newer
-# PAIR than mine". The services suite version is currently the larger number, so
+# it is the only one of Switchyard's three numbers that can answer "is there a newer
+# Switchyard than mine". The services suite version is currently the larger number, so
 # stamping that instead would not merely be wrong, it would be silently wrong:
 # every check would conclude this build is ahead of the feed and say nothing.
 PACKAGE_JSON="$ROOT/../desktop/package.json"

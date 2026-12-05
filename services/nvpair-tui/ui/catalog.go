@@ -222,7 +222,7 @@ func (b *catalogBrowser) load() tea.Cmd {
 				return catalogLoadedMsg{engine: engine, gen: gen, err: fmt.Errorf("read peer model source: %w", err)}
 			}
 			if snapshot.Settings.ModelSource == "" {
-				return catalogLoadedMsg{engine: engine, gen: gen, err: fmt.Errorf("peer does not report its model source; update PAIR on that device")}
+				return catalogLoadedMsg{engine: engine, gen: gen, err: fmt.Errorf("peer does not report its model source; update Switchyard on that device")}
 			}
 			params["modelSource"] = snapshot.Settings.ModelSource
 			return request()

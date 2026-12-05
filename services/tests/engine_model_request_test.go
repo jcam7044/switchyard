@@ -145,7 +145,7 @@ func cachedModelRequestConfig(t *testing.T, models []string, launchArgs ...strin
 	}
 	raw, err := json.Marshal(manifest)
 	require.NoError(t, err)
-	for _, dir := range []string{filepath.Join(config, "Nvidia Corporation", "Personal AI Router", "engines"), filepath.Join(config, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router", "engines")} {
+	for _, dir := range []string{filepath.Join(config, "Switchyard", "Switchyard", "engines"), filepath.Join(config, "Library", "Application Support", "Switchyard", "Switchyard", "engines")} {
 		require.NoError(t, os.MkdirAll(dir, 0o755))
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "vllm.json"), raw, 0o644))
 	}
@@ -242,8 +242,8 @@ func TestBroker_ServesRequestedCachedModelsAcrossProcesses(t *testing.T) {
 func TestBroker_RestoresCachedModelRoutingBeforeReady(t *testing.T) {
 	config, _ := cachedModelRequestConfig(t, []string{"org/restored"})
 	for _, base := range []string{
-		filepath.Join(config, "Nvidia Corporation", "Personal AI Router"),
-		filepath.Join(config, "Library", "Application Support", "Nvidia Corporation", "Personal AI Router"),
+		filepath.Join(config, "Switchyard", "Switchyard"),
+		filepath.Join(config, "Library", "Application Support", "Switchyard", "Switchyard"),
 	} {
 		require.NoError(t, os.MkdirAll(filepath.Join(base, "engine-bin"), 0o755))
 		require.NoError(t, os.WriteFile(filepath.Join(base, "engine-bin", "engine-state.json"), []byte(`{"engines":{"vllm":true}}`), 0o600))

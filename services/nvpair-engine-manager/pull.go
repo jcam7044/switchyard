@@ -221,7 +221,7 @@ func (e *Executor) pullModelNDJSON(
 			return
 		}
 		// Only a cancellation someone asked for may delete partial blobs. The
-		// same context also dies when PAIR quits mid-download and when a remote
+		// same context also dies when Switchyard quits mid-download and when a remote
 		// initiator's connection drops, and a resumable transfer must survive
 		// both rather than restart from zero on the next attempt.
 		if engine == "ollama" && cancelRequested(ctx) {

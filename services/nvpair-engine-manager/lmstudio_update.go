@@ -192,7 +192,7 @@ func managedLMStudio(st *engineState, cli string, target lmStudioTarget, running
 		return false
 	}
 	// Upgrades execute a local binary; a redirected version directory must
-	// never confer the PAIR install marker on another installation.
+	// never confer the Switchyard install marker on another installation.
 	resolved, err := filepath.EvalSymlinks(target.path)
 	resolvedRoot, rootErr := filepath.EvalSymlinks(root)
 	resolvedCLI, cliErr := filepath.EvalSymlinks(cli)
@@ -245,7 +245,7 @@ func (e *Executor) updateLMStudio(ctx context.Context, st *engineState) (result 
 	running, adopted := st.running, st.adopted
 	st.mu.Unlock()
 	if !found || (presence.Occupied && !running) || !managedLMStudio(st, cli, target, running, adopted) {
-		return errors.New("updates require a PAIR-managed llmster installation")
+		return errors.New("updates require a Switchyard-managed llmster installation")
 	}
 	guard, err := lockEngineInstall(st.installDir)
 	if err != nil {
@@ -280,7 +280,7 @@ func (e *Executor) updateLMStudio(ctx context.Context, st *engineState) (result 
 			restartCtx := context.WithoutCancel(ctx)
 			current, err := e.lmStudioTarget(restartCtx, cli)
 			if err != nil || !managedLMStudio(st, cli, current, false, false) {
-				result = errors.Join(result, errors.New("cannot restart llmster because a stopped PAIR installation is no longer selected"))
+				result = errors.Join(result, errors.New("cannot restart llmster because a stopped Switchyard installation is no longer selected"))
 				return
 			}
 			result = errors.Join(result, e.doStart(restartCtx, st, "lmstudio", startOpts{RequireOwned: true}))
@@ -292,7 +292,7 @@ func (e *Executor) updateLMStudio(ctx context.Context, st *engineState) (result 
 	}
 	e.emitInstallProgress("lmstudio", "installing", 0)
 	// lms daemon update delegates to this native updater. Direct execution
-	// lets PAIR await the versioned, checksum-verified install on Windows
+	// lets Switchyard await the versioned, checksum-verified install on Windows
 	// without its interactive cmd.exe window. The only Windows prompt with
 	// the daemon stopped is an acknowledgement before the updater exits.
 	updateCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)

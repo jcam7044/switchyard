@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-; NVIDIA PAIR - NSIS Installer Script
+; Switchyard - NSIS Installer Script
 ; Requires NSIS 3.x with MUI2
 ;
 ; REFERENCE FILE. This is the NSIS definition NVIDIA builds the Windows services
@@ -21,10 +21,10 @@
 ; PRODUCT_NAME keys the uninstall registry entry, the default install directory,
 ; and the Start menu folder, all of which an earlier install's uninstaller finds
 ; by this exact string. User-visible text uses PRODUCT_DISPLAY_NAME instead.
-!define PRODUCT_NAME "NVIDIA Personal AI Router"
-!define PRODUCT_DISPLAY_NAME "NVIDIA PAIR"
-!define PRODUCT_PUBLISHER "NVIDIA Corporation"
-!define PRODUCT_URL "https://github.com/NVIDIA/Personal-AI-Router"
+!define PRODUCT_NAME "Switchyard"
+!define PRODUCT_DISPLAY_NAME "Switchyard"
+!define PRODUCT_PUBLISHER "Switchyard"
+!define PRODUCT_URL "https://github.com/jcam7044/switchyard"
 
 ; Version can be overridden from CLI: makensis /DPRODUCT_VERSION=1.2.3
 !ifndef PRODUCT_VERSION
@@ -39,7 +39,7 @@
 Unicode true
 
 Name "${PRODUCT_DISPLAY_NAME} ${PRODUCT_VERSION}"
-OutFile "..\dist\NVIDIA-Personal-AI-Router-${PRODUCT_VERSION}-Setup.exe"
+OutFile "..\dist\Switchyard-${PRODUCT_VERSION}-Setup.exe"
 InstallDir "$PROGRAMFILES64\${PRODUCT_NAME}"
 InstallDirRegKey HKLM "${ARP_KEY}" "InstallLocation"
 RequestExecutionLevel admin

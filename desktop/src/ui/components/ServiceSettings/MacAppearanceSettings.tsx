@@ -52,7 +52,8 @@ export default function MacAppearanceSettings() {
                 onCheckedChange={value => void changePreference(value)}
             />
             <Text kind="body/regular/sm" className="text-subtle-color">
-                PAIR keeps running in the menu bar. Reopening the window restores the Dock icon.
+                Switchyard keeps running in the menu bar. Reopening the window restores the Dock
+                icon.
             </Text>
             {error && <InlineErrorBanner severity="error" message={error} />}
         </Stack>

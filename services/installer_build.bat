@@ -110,7 +110,7 @@ echo ========================================
 echo  Installer ready
 echo ========================================
 echo.
-echo  %ROOT%dist\NVIDIA-Personal-AI-Router-%VERSION%-Setup.exe
+echo  %ROOT%dist\Switchyard-%VERSION%-Setup.exe
 echo.
 
 endlocal

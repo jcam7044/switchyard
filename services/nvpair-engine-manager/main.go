@@ -41,7 +41,7 @@ func main() {
 	clusterDir := flag.String("cluster-dir", "", "cluster identity/pin directory; when set and this node holds a cluster identity, the ec remote-control surface (--control-port) turns on with pin-based mTLS")
 	loadedPollSec := flag.Int("loaded-poll-interval", defaultLoadedPollSeconds, "seconds between loaded-model polls that drive engine:models-changed pushes; 0 disables the watcher")
 	showVersion := flag.Bool("version", false, "print version and exit")
-	uninstallManaged := flag.Bool("uninstall-managed", false, "remove every engine PAIR installed, preserving downloaded models, then exit; for the platform uninstallers")
+	uninstallManaged := flag.Bool("uninstall-managed", false, "remove every engine Switchyard installed, preserving downloaded models, then exit; for the platform uninstallers")
 	resolveLevel := applog.RegisterFlag(nil, slog.LevelInfo)
 	flag.Parse()
 
@@ -159,7 +159,7 @@ func userPaths() (manifestDir, installBase string) {
 	return filepath.Join(root, "engines"), filepath.Join(root, "engine-bin")
 }
 
-// runUninstallManaged removes the engines PAIR installed, then returns.
+// runUninstallManaged removes the engines Switchyard installed, then returns.
 //
 // The same Executor.UninstallManaged the clients reach over JSON-RPC, so the
 // uninstaller gets the identical selection and safety path rather than a second
@@ -182,7 +182,7 @@ func runUninstallManaged() {
 		case result.Error != "":
 			slog.Error("engine could not be removed", "engine", result.Engine, "err", result.Error)
 		default:
-			slog.Info("engine left in place; PAIR did not install it", "engine", result.Engine)
+			slog.Info("engine left in place; Switchyard did not install it", "engine", result.Engine)
 		}
 	}
 }

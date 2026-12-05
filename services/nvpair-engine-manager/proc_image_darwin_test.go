@@ -16,12 +16,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Stop confirms that the listener on a managed port is PAIR's own engine by
+// Stop confirms that the listener on a managed port is Switchyard's own engine by
 // comparing its executable with the engine's install path. macOS has no /proc,
 // so that path has to come from the kernel's record of the exec.
 //
 // The copy lives under t.TempDir, which on macOS sits below /var, a symlink to
-// /private/var. The expected path is the unresolved one PAIR launched, because
+// /private/var. The expected path is the unresolved one Switchyard launched, because
 // that is the form binPath has.
 func TestExecImage_ReportsThePathAnEngineWasStartedFrom(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "fake-engine")

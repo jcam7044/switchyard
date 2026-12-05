@@ -6,7 +6,7 @@
  *
  *   npm run scrape:ollama-models
  *
- * PAIR ships a **locked** list of Ollama models rather than scraping
+ * Switchyard ships a **locked** list of Ollama models rather than scraping
  * ollama.com from the running app (the live scrape was fragile and broke
  * whenever Ollama tweaked their markup). This dev-only script performs the
  * scrape on demand: run it when Ollama's catalog visibly changes, review the
@@ -58,7 +58,7 @@ const DETAIL_TIMEOUT_MS = 10_000
 const DETAIL_CONCURRENCY = 4
 const REQUEST_HEADERS: Record<string, string> = {
     // Scraping without a UA string gets served cached/edge garbage on some CDNs.
-    'User-Agent': 'PAIR/1.0 (+https://github.com/ollama/ollama)',
+    'User-Agent': 'Switchyard/1.0 (+https://github.com/ollama/ollama)',
     Accept: 'text/html,application/xhtml+xml'
 }
 

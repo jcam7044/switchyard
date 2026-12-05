@@ -94,7 +94,7 @@ func TestBrokerLlamaCPPProxySetPort_RejectsConflicts(t *testing.T) {
 			assert.Equal(t, before.Revision, after.Revision, "rejection changed settings revision")
 		})
 	}
-	test("PAIR service port", func(t *testing.T, h *settingsHarness, before settings.Snapshot) int {
+	test("Switchyard service port", func(t *testing.T, h *settingsHarness, before settings.Snapshot) int {
 		return h.b.ports().engineControl
 	})
 	test("same engine server port", func(t *testing.T, h *settingsHarness, before settings.Snapshot) int {

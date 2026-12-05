@@ -1,17 +1,17 @@
 {
     "name": "nvpair",
     "version": "1.1.13",
-    "description": "NVIDIA PAIR",
+    "description": "Switchyard: route OpenAI-compatible requests across your own machines",
     "engines": {
         "node": ">=25.5.0"
     },
     "main": "./out/main/index.js",
     "author": {
-        "name": "NVIDIA Corporation",
-        "email": "nvpair@nvidia.com"
+        "name": "Jason Cameron",
+        "email": "jcam7044@users.noreply.github.com"
     },
     "license": "Apache-2.0",
-    "homepage": "https://github.com/NVIDIA/Personal-AI-Router",
+    "homepage": "https://github.com/jcam7044/switchyard",
     "scripts": {
         "postinstall": "tsx scripts/ensure-electron.ts",
         "format": "prettier --write .",

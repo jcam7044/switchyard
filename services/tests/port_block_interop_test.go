@@ -17,10 +17,10 @@ import (
 )
 
 // TestBroker_ConcurrentBrokersOnSeparateBlocks_BothComeUpClean is the #226
-// regression gate: two brokers — standing in for a live PAIR and a test run —
+// regression gate: two brokers — standing in for a live Switchyard and a test run —
 // coexist on one machine when each was handed its own six-port block. Before
 // --port-base the second broker's workers collided with the first's fixed
-// 14318-14323 block, and the suite had to skip while PAIR was running.
+// 14318-14323 block, and the suite had to skip while Switchyard was running.
 func TestBroker_ConcurrentBrokersOnSeparateBlocks_BothComeUpClean(t *testing.T) {
 	baseA := newPortBlock(t)
 	baseB := newPortBlock(t)
@@ -63,7 +63,7 @@ func TestBroker_ConcurrentBrokersOnSeparateBlocks_BothComeUpClean(t *testing.T) 
 
 	// Load-bearing proof of the hand-off: each broker's ni worker answers HTTP
 	// on the ni port of ITS OWN block. The canonical block is deliberately not
-	// probed here — a live PAIR answering on it must not decide this test.
+	// probed here — a live Switchyard answering on it must not decide this test.
 	for _, base := range []int{baseA, baseB} {
 		ni := blockHostPortFor(t, base, noderec.ServiceNodeInfo)
 		waitTCP(t, ni, 15*time.Second)

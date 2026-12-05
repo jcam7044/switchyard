@@ -62,7 +62,7 @@ export interface BackendInfo {
     processStatus: EngineProcessStatus
     /** Server port the inference process listens on (null if process is stopped) */
     port: number | null
-    /** PAIR proxy port -- always running when the backend is installed */
+    /** Switchyard proxy port -- always running when the backend is installed */
     proxyPort: number | null
     /** Installed engine binary version reported by the owning node */
     installedVersion?: string

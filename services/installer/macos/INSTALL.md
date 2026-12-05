@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# NVIDIA Personal AI Router — macOS install
+# Switchyard — macOS install
 
 This tarball is the portable backend bundle. The shipped distribution places
 its graphical UI alongside this bundle in the same installation directory. The
@@ -43,12 +43,12 @@ rm -rf /path/to/NVIDIA-Personal-AI-Router-<version>
 ```
 
 The workers store configuration in
-`~/Library/Application Support/Nvidia Corporation/Personal AI Router/` (manual-node list,
+`~/Library/Application Support/Switchyard/Switchyard/` (manual-node list,
 log-level preference, cluster identity/pins, etc.). Remove that directory too if
 you want a fully clean slate:
 
 ```bash
-rm -rf "$HOME/Library/Application Support/Nvidia Corporation/Personal AI Router"
+rm -rf "$HOME/Library/Application Support/Switchyard/Switchyard"
 ```
 
 Downloaded models are not in either directory. Each engine keeps them in its own

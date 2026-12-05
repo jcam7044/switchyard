@@ -344,7 +344,7 @@ func TestToDirectoryNode_DifferencesInDiscoveryFieldsYieldDifferentDiscoveryReco
 	test("different node-info port", port)
 }
 
-// The SRV target is a PAIR-claimed host label (noderec.HostLabel), so it is not
+// The SRV target is a Switchyard-claimed host label (noderec.HostLabel), so it is not
 // an input to an unverified record ID: a record whose service instance, advertised
 // node-info port and address set are unchanged keeps its ID as the label the peer
 // advertises moves — including the move from a hostname-derived label to a
@@ -367,7 +367,7 @@ func TestToDirectoryNode_DoesNotHashTheSRVTarget(t *testing.T) {
 	}
 
 	test("hostname-derived label replaced by another hostname", "another-host.local.")
-	test("hostname-derived label replaced by the synthetic PAIR label", "nvpair-0123456789ab.local.")
+	test("hostname-derived label replaced by the synthetic Switchyard label", "nvpair-0123456789ab.local.")
 	test("SRV target missing or unresolvable in the browse result", "")
 }
 

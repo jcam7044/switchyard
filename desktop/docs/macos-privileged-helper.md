@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # macOS Privileged Helper (SMAppService)
 
-Personal AI Router ships as a drag-to-install `.dmg` on macOS. A `.dmg` has **no installer
+Switchyard ships as a drag-to-install `.dmg` on macOS. A `.dmg` has **no installer
 step**, so adding the bundled networked binaries to the macOS Application
 Firewall runs on **first launch** through an Apple
 [`SMAppService`](https://developer.apple.com/documentation/servicemanagement/smappservice)
@@ -17,9 +17,9 @@ LaunchDaemon bundled inside the `.app`.
 
 | Component             | Path in `.app`                                                  | Language | Role                                                                                                                                         |
 | --------------------- | --------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Daemon                | `Contents/MacOS/com.nvidia.nvpair.helper`                       | Swift    | Runs as **root** under launchd; vends a fixed XPC command surface; applies `socketfilterfw` rules.                                           |
+| Daemon                | `Contents/MacOS/io.github.jcam7044.switchyard.helper`                       | Swift    | Runs as **root** under launchd; vends a fixed XPC command surface; applies `socketfilterfw` rules.                                           |
 | Control tool          | `Contents/MacOS/nvpair-helper-ctl`                              | Swift    | User-context CLI Electron spawns; registers/unregisters the daemon via `SMAppService`; relays XPC requests; prints one JSON object per call. |
-| LaunchDaemon plist    | `Contents/Library/LaunchDaemons/com.nvidia.nvpair.helper.plist` | plist    | launchd config: `Label`, `BundleProgram`, `MachServices`, `AssociatedBundleIdentifiers`.                                                     |
+| LaunchDaemon plist    | `Contents/Library/LaunchDaemons/io.github.jcam7044.switchyard.helper.plist` | plist    | launchd config: `Label`, `BundleProgram`, `MachServices`, `AssociatedBundleIdentifiers`.                                                     |
 | Shared protocol       | `native/Shared/HelperProtocol.swift`                            | Swift    | Compiled into **both** binaries so the XPC interface + security constants never drift.                                                       |
 | `MacPrivilegeService` | `src/electron/services/mac-privilege-service.ts`                | TS       | UI-free wrapper; the only path Electron uses to drive the helper.                                                                            |
 | Lifecycle wiring      | `src/electron/main.ts` (`runMacPrivilegedSetup`)                | TS       | First-run dialog + `ensureConfigured()` at `app.whenReady`; one-time gate in `ui-config.ts`.                                                 |
@@ -34,7 +34,7 @@ flowchart TD
     Main["Electron main (main.ts whenReady)"] --> MPS["MacPrivilegeService (TS)"]
     MPS -->|"spawn JSON CLI"| Ctl["nvpair-helper-ctl (Swift, in .app)"]
     Ctl -->|"SMAppService.daemon().register()"| SM["launchd (root)"]
-    SM --> Daemon["com.nvidia.nvpair.helper (Swift daemon, root)"]
+    SM --> Daemon["io.github.jcam7044.switchyard.helper (Swift daemon, root)"]
     Ctl -->|"XPC Mach service"| Daemon
     Daemon -->|"socketfilterfw --add/--unblockapp"| FW["Application Firewall"]
 ```
@@ -75,7 +75,7 @@ flowchart TD
    `macHelperSetupComplete` flag in `ui-config.ts`. Clear it if setup fails or
    approval is pending so firewall configuration is retried on the next launch.
 
-Before each replacement, PAIR persists `macHelperRepairAttemptVersion` and
+Before each replacement, Switchyard persists `macHelperRepairAttemptVersion` and
 `macHelperRepairAttemptCount` and clears `macHelperSetupComplete` in
 `configs/ui-config.json`. Interrupted attempts count toward the two-attempt
 limit. A saved version without a count represents one previous attempt. Pending
@@ -107,41 +107,41 @@ cheap.
 ## Manual recovery
 
 If automatic repair fails or its two attempts have been exhausted, re-register
-the helper manually. This does not require deleting PAIR's app data or resetting
+the helper manually. This does not require deleting Switchyard's app data or resetting
 the saved repair counter.
 
-1. Fully quit PAIR using **Quit** in its menu bar menu; closing the window is not
+1. Fully quit Switchyard using **Quit** in its menu bar menu; closing the window is not
    enough. Keep the current signed app installed in `/Applications`.
 2. In Terminal, run these commands one at a time as your normal macOS user,
    without `sudo`:
 
    ```bash
-   "/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" uninstall
-   "/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" install
+   "/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" uninstall
+   "/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" install
    ```
 
-   The `uninstall` command unregisters the helper; it does not remove PAIR or
+   The `uninstall` command unregisters the helper; it does not remove Switchyard or
    its models and settings. If either command reports an error, stop and keep
    its output for troubleshooting. If registration reports `Operation not
    permitted` immediately after a successful uninstall, wait a few seconds and
    retry `install` once, as described in the asynchronous-unregister limitation
    above.
-3. If macOS requests approval, enable **NVIDIA PAIR** under **System Settings →
+3. If macOS requests approval, enable **Switchyard** under **System Settings →
    General → Login Items & Extensions**.
-4. Check communication before reopening PAIR:
+4. Check communication before reopening Switchyard:
 
    ```bash
-   "/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" status
+   "/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" status
    ```
 
    Require `registration: "enabled"`, `reachable: true`, and a `daemonVersion`
    matching `ctlVersion`. Then run:
 
    ```bash
-   "/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" configure-firewall
+   "/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" configure-firewall
    ```
 
-   Require JSON `ok: true`, then reopen PAIR and complete setup if prompted.
+   Require JSON `ok: true`, then reopen Switchyard and complete setup if prompted.
    Quit and reopen it again to confirm the setup warning no longer appears.
 
 If the helper remains unreachable or a command keeps failing, retain the command
@@ -194,11 +194,11 @@ requirement.
 <developerIdAnchor>`. The daemon pins this on every **inbound** XPC connection
   (`setCodeSigningRequirement`), so only the control tool — pinned by signing
   identifier, not merely Team ID — can drive privileged ops.
-- **`daemonCodeSigningRequirement`** — `identifier "com.nvidia.nvpair.helper" and
+- **`daemonCodeSigningRequirement`** — `identifier "io.github.jcam7044.switchyard.helper" and
 <developerIdAnchor>`. The control tool pins this on its **outbound** connection
   so a hijacked Mach service name cannot answer.
 - **`appCodeSigningRequirement`** — `identifier
-"com.nvidia.nvpair" and <developerIdAnchor>`, used to
+"io.github.jcam7044.switchyard" and <developerIdAnchor>`, used to
   re-verify the target bundle.
 
 **Confused-deputy fix.** The daemon no longer trusts an `--app-path` argument.
@@ -234,7 +234,7 @@ any non-zero `socketfilterfw` exit.
 The daemon embeds `native/PrivilegedHelper/Info.plist` in `__TEXT,__info_plist`
 in both architectures. Its `CFBundleIdentifier` supplies the signing identifier
 even when a signing service re-signs the enclosing app recursively. Without it,
-the filename-derived default can strip `.helper` and produce `com.nvidia.nvpair`.
+the filename-derived default can strip `.helper` and produce `io.github.jcam7044.switchyard`.
 The control tool must continue using the enclosing app's `Bundle.main` for
 ServiceManagement; it does not embed a helper-specific Info.plist.
 
@@ -256,15 +256,15 @@ authentication contract:
 
 | Executable | Required signing identifier |
 | --- | --- |
-| `Contents/MacOS/com.nvidia.nvpair.helper` | `com.nvidia.nvpair.helper` |
+| `Contents/MacOS/io.github.jcam7044.switchyard.helper` | `io.github.jcam7044.switchyard.helper` |
 | `Contents/MacOS/nvpair-helper-ctl` | `nvpair-helper-ctl` |
-| Host application | `com.nvidia.nvpair` |
+| Host application | `io.github.jcam7044.switchyard` |
 
 The release signer must assign each helper its own identifier, retain hardened
 runtime and NVIDIA's Developer ID Application signature, and sign the enclosing
 app after signing its nested executables. It must not overwrite the daemon's
 identifier with the host app's identifier during a later signing pass.
-Pass `--identifier com.nvidia.nvpair.helper` when signing the daemon and
+Pass `--identifier io.github.jcam7044.switchyard.helper` when signing the daemon and
 `--identifier nvpair-helper-ctl` when signing the control tool (or the signing
 service's equivalent). Do not rely on filename-derived defaults: `codesign`
 can strip `.helper` from the daemon's filename and produce the app's identifier.
@@ -276,7 +276,7 @@ archives, the signed release pipeline must run this command from `desktop/`
 and fail the build if it exits nonzero:
 
 ```bash
-npm run verify:helper-signatures:mac -- "/path/to/NVIDIA PAIR.app"
+npm run verify:helper-signatures:mac -- "/path/to/Switchyard.app"
 ```
 
 The command compiles a temporary validator with the same `HelperProtocol.swift`
@@ -297,7 +297,7 @@ that the XPC peer rejects, as reported in
 ### Signed-build acceptance checks
 
 Use a signed release candidate on a test Mac, including an upgrade from the
-affected release. Install in `/Applications`, launch PAIR as the normal user,
+affected release. Install in `/Applications`, launch Switchyard as the normal user,
 and approve its background helper if prompted. Do not re-sign the installed
 app or alter the pinned requirements to make these checks pass.
 
@@ -313,19 +313,19 @@ setup remains incomplete and relaunching the same version does not trigger
 another unregister/register cycle.
 
 1. Run the release validation command above against the installed app.
-2. Run `"/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" status`.
+2. Run `"/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" status`.
    Require `registration: "enabled"`, `reachable: true`, and a `daemonVersion`
    matching `ctlVersion` and the app version. The command's exit status alone
    does not prove reachability.
-3. Run `"/Applications/NVIDIA PAIR.app/Contents/MacOS/nvpair-helper-ctl" configure-firewall`.
+3. Run `"/Applications/Switchyard.app/Contents/MacOS/nvpair-helper-ctl" configure-firewall`.
    This changes firewall rules; require exit zero and JSON `ok: true`.
    Check each of the seven networked binaries listed above with
    `/usr/libexec/ApplicationFirewall/socketfilterfw --getappblocked <binary-path>`.
 4. Confirm normal app setup writes `macHelperSetupComplete: true` in the
    app's user-data `configs/ui-config.json`. Do not set the flag manually.
-5. Fully quit and reopen PAIR twice. Confirm the flag remains true, the helper
+5. Fully quit and reopen Switchyard twice. Confirm the flag remains true, the helper
    stays reachable, and no helper-authorization dialog returns. Repeat after
-   a reboot. Closing only the window leaves PAIR running in the tray.
+   a reboot. Closing only the window leaves Switchyard running in the tray.
 
 Record the app/build version, macOS version, architecture, command results,
 and whether this was a clean install or an upgrade. A running launchd job or

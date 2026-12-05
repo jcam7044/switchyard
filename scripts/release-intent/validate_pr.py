@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Validate a pull request body against the PAIR release-intent contract."""
+"""Validate a pull request body against the Switchyard release-intent contract."""
 
 from __future__ import annotations
 

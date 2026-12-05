@@ -93,7 +93,7 @@ func TestCheckLMStudioUpdate_UsesTheActiveHostAndItsOwnStableFeed(t *testing.T) 
 		})
 	}
 	check("managed stopped daemon has a newer build", "LM Studio is not running", "daemon/", "0.0.17-4", "0.0.17", "0.0.17", "10", "managed", "")
-	check("daemon running independently of PAIR", "llmster v0.0.17+4 is running (PID: 68048)", "daemon/", "0.0.17-4", "0.0.17", "0.1.1", "2", "external", lmStudioDaemonGuide)
+	check("daemon running independently of Switchyard", "llmster v0.0.17+4 is running (PID: 68048)", "daemon/", "0.0.17-4", "0.0.17", "0.1.1", "2", "external", lmStudioDaemonGuide)
 	check("desktop app takes precedence over installed daemon", "LM Studio v0.4.25+2 is running (PID: 1234)", "", "0.4.25-2", "0.4.25", "0.4.28", "2", "external", "https://lmstudio.ai/download#lm-studio-download-heading")
 }
 
@@ -117,7 +117,7 @@ func TestUpdateLMStudio_LeavesAnExternalDaemonWithItsOwner(t *testing.T) {
 	require.NotNil(t, offer)
 	assert.Equal(t, "external", offer.InstallType)
 	assert.Equal(t, lmStudioDaemonGuide, offer.DownloadURL)
-	require.ErrorContains(t, ex.UpdateLMStudio(t.Context()), "PAIR-managed")
+	require.ErrorContains(t, ex.UpdateLMStudio(t.Context()), "Switchyard-managed")
 }
 
 func TestCheckLMStudioUpdate_UsesTheVersionInTheRelocatedVendorHome(t *testing.T) {

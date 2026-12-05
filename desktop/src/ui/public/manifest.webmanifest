@@ -1,6 +1,6 @@
 {
-    "name": "NVIDIA PAIR",
-    "short_name": "NVIDIA PAIR",
+    "name": "Switchyard",
+    "short_name": "Switchyard",
     "description": "Access your inference cluster from anywhere.",
     "start_url": "./",
     "scope": "./",

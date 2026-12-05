@@ -12,7 +12,7 @@ import {
 } from '@/shared/constants/engines'
 
 /**
- * Canonical engine identifier — a closed literal union of every engine PAIR
+ * Canonical engine identifier — a closed literal union of every engine Switchyard
  * ships. This codebase has no concept of "custom" or "user-registered"
  * engines: every engine is built in to the binary and listed in the
  * `EngineTypes` const tuple. Always prefer this type over `string` for
@@ -26,7 +26,7 @@ export type EngineType = (typeof EngineTypes)[number]
  * An engine identifier in `nvpair-engine-manager`'s spelling, as it appears in
  * JSON-RPC params and notification payloads. Convert at the boundary with
  * `engineManagerName()` / `engineTypeFromManagerName()`; keep `EngineType`
- * everywhere inside PAIR.
+ * everywhere inside Switchyard.
  */
 export type EngineManagerName = (typeof EngineManagerNames)[EngineType]
 
@@ -41,7 +41,7 @@ export interface EngineStatusData {
      * Null when not installed, or for an engine with no server port.
      */
     enginePort: number | null
-    /** PAIR's proxy port for this engine (e.g. Ollama 54301). Always set when the engine is installed. */
+    /** Switchyard's proxy port for this engine (e.g. Ollama 54301). Always set when the engine is installed. */
     proxyPort: number | null
     /**
      * Installed engine binary version reported by the owning node, when the

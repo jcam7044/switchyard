@@ -271,7 +271,7 @@ func (m *Manager) handleMessage(ctx context.Context, msg *Message) {
 			m.respondOrErr(msg, engineUpdateResult{UpdateAvailable: update}, err)
 		}()
 
-	// Removes the engines PAIR installed. Long-running — each engine goes
+	// Removes the engines Switchyard installed. Long-running — each engine goes
 	// through the full uninstall — so it runs off the read loop like the other
 	// lifecycle operations.
 	case "engine:uninstall-managed":

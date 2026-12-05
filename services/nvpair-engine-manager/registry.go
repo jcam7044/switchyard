@@ -102,7 +102,7 @@ type Platform struct {
 	// the bundled-manifest tests keep it outside the app data root. App reset
 	// removes both kinds of managed application path.
 	// Declare the engine's real default — the path it would use on its own —
-	// so PAIR and a user's own copy of the engine share one library.
+	// so Switchyard and a user's own copy of the engine share one library.
 	ModelsDir string `json:"models_dir,omitempty"`
 }
 
@@ -171,9 +171,9 @@ type Runtime struct {
 	// ModelSource selects llama.cpp's model catalogue and download provider.
 	ModelSource string `json:"model_source,omitempty"`
 	// EditableLaunch declares which startup arguments and environment controls
-	// PAIR can safely expose through engine settings.
+	// Switchyard can safely expose through engine settings.
 	EditableLaunch *EditableLaunch `json:"editable_launch,omitempty"`
-	// LaunchArgs holds literal user arguments appended after PAIR-managed
+	// LaunchArgs holds literal user arguments appended after Switchyard-managed
 	// arguments. Nil inherits the manifest's Args or editable Start command;
 	// a non-nil empty slice keeps only fixed and managed arguments. Use
 	// omitzero to omit nil while preserving explicit empty arrays in JSON.
@@ -186,8 +186,8 @@ type Runtime struct {
 	// load. A start or download of such a model is refused with its reason,
 	// before the engine spends minutes downloading or loading it only to fail.
 	UnsupportedWeights *UnsupportedWeights `json:"unsupported_weights,omitempty"`
-	// Mode selects the lifecycle model: "process" means PAIR owns the launched
-	// foreground process; "command" means PAIR invokes commands that manage a
+	// Mode selects the lifecycle model: "process" means Switchyard owns the launched
+	// foreground process; "command" means Switchyard invokes commands that manage a
 	// separate daemon. Empty defaults to "process".
 	Mode string `json:"mode,omitempty"`
 	// Bin is the executable template for process mode.
@@ -268,7 +268,7 @@ type EditableLaunch struct {
 	StartIndex int             `json:"start_index,omitempty"`
 }
 
-// LaunchControl binds CLI/environment syntax to PAIR policy fields. Value is a
+// LaunchControl binds CLI/environment syntax to Switchyard policy fields. Value is a
 // format such as "{server.port}" or "{server.host}:{server.port}". Implicit is
 // the value supplied by flag presence; environment sources always take a value.
 type LaunchControl struct {
@@ -319,7 +319,7 @@ type StopSpec struct {
 	Cmd    []string `json:"cmd,omitempty"`    // optional explicit stop command
 	GraceS int      `json:"grace_s,omitempty"`
 	// MayLeaveRunning says the stop command is allowed to leave the server up,
-	// because the server may be one the user runs and PAIR only attached to.
+	// because the server may be one the user runs and Switchyard only attached to.
 	// Stop then releases the engine once the command succeeds instead of
 	// waiting for the listener to close.
 	MayLeaveRunning bool `json:"may_leave_running,omitempty"`

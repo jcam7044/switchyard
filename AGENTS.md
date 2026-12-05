@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # AGENTS.md
 
-Guidance for agents and contributors working in the **NVIDIA Personal AI Router**
-(PAIR) repository. It holds an Electron desktop application and the Go services
+Guidance for agents and contributors working in the **Switchyard**
+(Switchyard) repository. It holds an Electron desktop application and the Go services
 it runs on, built from one checkout.
 
 This file is the short orientation. [CONTRIBUTING.md](CONTRIBUTING.md) is the
@@ -110,7 +110,7 @@ relevant checks.
 
 ## Test readability
 
-Follow [PAIR test style](.agents/skills/pair-test-style/SKILL.md) when writing,
+Follow [Switchyard test style](.agents/skills/pair-test-style/SKILL.md) when writing,
 changing, or reviewing tests. Name Go tests `Test<Subject>_<ExpectedBehavior>`
 and consider three candidate names before selecting the clearest one. Use
 descriptive case names, keep inputs and expectations explicit, and avoid jargon
@@ -174,7 +174,7 @@ Windows, Linux, and macOS, on x64 and arm64.
 
 ## Where to Read Next
 
-- [Overview](docs/overview.mdx) — what PAIR does and the vocabulary the other
+- [Overview](docs/overview.mdx) — what Switchyard does and the vocabulary the other
   documents assume
 - [Developer Guide](docs/developing.mdx) — where the code lives and how a change
   travels through the layers
@@ -186,7 +186,7 @@ Windows, Linux, and macOS, on x64 and arm64.
 - [.cursor/rules/](.cursor/rules/) — the conventions this codebase enforces, and
   [.cursor/skills/pair-github-pr/](.cursor/skills/pair-github-pr/) for filling in
   a pull request's release-intent block
-- [SECURITY.md](SECURITY.md) — what PAIR does and does not defend against
+- [SECURITY.md](SECURITY.md) — what Switchyard does and does not defend against
 - [Services](services/readme.md) and [Desktop](desktop/README.md) — component
   references, each indexing its own documents
 

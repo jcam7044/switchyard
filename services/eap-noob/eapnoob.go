@@ -7,7 +7,7 @@
 // The implementation is transport-agnostic: it consumes and produces the
 // EAP-NOOB message bytes (JSON objects) but does not perform EAP/RADIUS framing
 // or networking. A caller drives a Server and a Peer by relaying each side's
-// outbound bytes to the other. PAIR supplies the out-of-band Noob from its
+// outbound bytes to the other. Switchyard supplies the out-of-band Noob from its
 // user-carried PIN; a full OOBMessage is also supported for high-entropy codes.
 //
 // Once the Completion Exchange succeeds, both sides reach the Registered state

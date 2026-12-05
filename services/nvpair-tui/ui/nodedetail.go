@@ -1369,7 +1369,7 @@ func (d *nodeDetail) handleEngineKey(msg tea.KeyMsg) tea.Cmd {
 //
 // Whether an engine can be configured at all is the backend's answer, not a
 // guess from here. It reports Editable with a reason, which covers cases this
-// screen cannot see — an engine PAIR adopted rather than started, a settings
+// screen cannot see — an engine Switchyard adopted rather than started, a settings
 // worker that is not reachable on a peer — and it covers them without this
 // screen having to keep a second list of when to refuse.
 func (d *nodeDetail) editSetting(engine *engineStatus, mode detailInputMode) tea.Cmd {
@@ -2166,7 +2166,7 @@ func (d *nodeDetail) View() string {
 		// two must not read alike: this one means the engine list itself is
 		// empty, which on this machine is a broken engine manager rather than
 		// anything the operator did. Bare, "No engines reported" invited the
-		// reading that PAIR had lost track of an engine that was plainly there.
+		// reading that Switchyard had lost track of an engine that was plainly there.
 		enginesBody = footerStyle.Render(d.emptyEnginesHint())
 	case d.enginesStale:
 		enginesBody += "\n" + footerStyle.Render(fmt.Sprintf(

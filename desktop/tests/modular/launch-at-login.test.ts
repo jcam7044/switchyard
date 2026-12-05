@@ -68,9 +68,9 @@ function osState(overrides: Partial<LoginItemSettings> = {}): LoginItemSettings 
     }
 }
 
-const WINDOWS_EXE = 'C:\\Program Files\\PAIR\\PAIR.exe'
-const MOVED_EXE = 'C:\\Old Location\\PAIR.exe'
-const MAC_EXE = '/Applications/PAIR.app/Contents/MacOS/PAIR'
+const WINDOWS_EXE = 'C:\\Program Files\\Switchyard\\Switchyard.exe'
+const MOVED_EXE = 'C:\\Old Location\\Switchyard.exe'
+const MAC_EXE = '/Applications/Switchyard.app/Contents/MacOS/Switchyard'
 /** The `path` every Windows read passes; see `readLoginItem`. */
 const QUOTED_EXEC_PATH = `"${process.execPath}"`
 
@@ -511,7 +511,7 @@ describe('reading launch at login from the OS', () => {
 
         it('asks the OS under the arguments the preference registers, about the quoted executable', () => {
             // Electron before 44.10 splits an unquoted path at its first space,
-            // so `C:\Program Files\PAIR\PAIR.exe` matches no Run entry and the
+            // so `C:\Program Files\Switchyard\Switchyard.exe` matches no Run entry and the
             // switch reads off right after it was turned on.
             readLaunchAtLogin(ON_HIDDEN)
             expect(mocks.app.getLoginItemSettings).toHaveBeenCalledWith({

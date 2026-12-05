@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Developer entry points for the Personal AI Router monorepo. These targets wrap
+# Developer entry points for the Switchyard monorepo. These targets wrap
 # the canonical build commands documented in docs/building.mdx; they do not
 # reimplement them.
 #
@@ -25,12 +25,12 @@ MIN_NODE := 25.5.0
 	headers-fix test test-desktop test-services clean
 
 help: ## List available targets
-	@printf 'Personal AI Router — development targets\n\n'
+	@printf 'Switchyard — development targets\n\n'
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN { FS = ":.*## " } { printf "  \033[1m%-16s\033[0m%s\n", $$1, $$2 }'
 	@printf '\nRun any target from the repository root.\n'
 
-dev: tools deps-go deps-node ## Install everything needed to build and run PAIR
+dev: tools deps-go deps-node ## Install everything needed to build and run Switchyard
 	@printf '\nDependencies installed. Start the desktop app with: make run\n'
 
 build: build-binaries build-desktop ## Build the service binaries and the desktop bundles
@@ -85,7 +85,7 @@ tools: ## Report the required toolchain versions
 # `go mod download` rewrites go.mod indirect requirements, which desynchronizes
 # the sibling modules that pin them. Compiling to /dev/null fills the module and
 # build caches under the default readonly module mode instead, and emits no
-# binaries: desktop/cli-bin is the only binary output PAIR runs.
+# binaries: desktop/cli-bin is the only binary output Switchyard runs.
 deps-go: ## Fetch and compile the Go dependencies of every services module
 	@for module in $(GO_MODULES); do \
 		printf 'go build: %s\n' "$$module"; \

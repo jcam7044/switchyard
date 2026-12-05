@@ -5,7 +5,7 @@
 // subprocess can advertise so peers can tell two hosts apart even when they
 // share a hostname (the mDNS instance name defaults to os.Hostname(), so a
 // hostname collision otherwise silently merges two machines into one node).
-// The same UUID also fixes the host label PAIR advertises beside it
+// The same UUID also fixes the host label Switchyard advertises beside it
 // (noderec.HostLabel), so an identity that cannot be saved and re-mints on
 // every start renames the host as well.
 //

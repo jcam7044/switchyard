@@ -92,7 +92,7 @@ async function peerModelSource(
     const source = snapshot.settings.modelSource
     if (!source)
         throw new Error(
-            'That device does not report its model download source. Update PAIR on that device.'
+            'That device does not report its model download source. Update Switchyard on that device.'
         )
     return source
 }

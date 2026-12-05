@@ -35,7 +35,7 @@ import (
 // this exercises the whole chain in one process tree: mDNS browse -> miss
 // threshold -> liveness probe -> node-info identity mismatch -> node-removed.
 //
-// The peer is simulated rather than a second PAIR install: a zeroconf
+// The peer is simulated rather than a second Switchyard install: a zeroconf
 // responder publishes the record, and a local HTTP server plays its node-info.
 // Flipping that server's reported hostUuid is exactly the signal a wipe
 // produces, and is what the probe must notice.

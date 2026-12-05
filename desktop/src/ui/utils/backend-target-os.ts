@@ -6,7 +6,7 @@ import { displayNameToPlatform } from '@/shared/utils/platform'
 import type { EngineType } from '@/shared/types/engines'
 import { EngineCapabilities } from '@/ui/constants/engine-capabilities'
 
-/** Whether PAIR can auto-install this backend on the given cluster OS. */
+/** Whether Switchyard can auto-install this backend on the given cluster OS. */
 export function canAutoInstallBackendForOs(
     backendType: EngineType,
     targetOs: PlatformDisplayName

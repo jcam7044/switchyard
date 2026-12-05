@@ -5,11 +5,11 @@ SPDX-License-Identifier: Apache-2.0
 
 # Services Backend Integration
 
-The `services/` tree is Personal AI Router's backend and the source of truth for
+The `services/` tree is Switchyard's backend and the source of truth for
 service behavior. It lives as a sibling directory in this monorepo, and Personal
 AI Router builds its bundled binaries directly from that source.
 
-Personal AI Router does not reimplement backend behavior in TypeScript. Electron main owns
+Switchyard does not reimplement backend behavior in TypeScript. Electron main owns
 process startup, translates JSON-RPC into the stable frontend contract, and
 projects backend notifications into renderer state.
 
@@ -90,7 +90,7 @@ events from backend notifications.
 
 Connector readiness follows the broker contract: `app:ready` establishes the
 service connection, while per-engine proxy readiness remains an
-asynchronous capability signal. Personal AI Router waits up to the canonical
+asynchronous capability signal. Switchyard waits up to the canonical
 startup deadline in `src/shared/constants/modular-runtime.ts` for
 `app:ready`; an outright failure or stalled broker startup is surfaced in
 Settings > Service with retry and log access. If a stalled broker reports ready
@@ -132,7 +132,7 @@ previews collected by services.
 
 ## Current domain routing
 
-| Backend notification                                 | Personal AI Router handling                                                                                                     | Renderer push                                             |
+| Backend notification                                 | Switchyard handling                                                                                                     | Renderer push                                             |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `app:ready`                                          | Complete broker startup and refresh snapshots                                                                                   | `state:request-refresh`                                   |
 | `discovery:nodes-changed`                            | Replace discovery snapshot and diff nodes                                                                                       | `discovery:nodes-changed`, `nodes:upsert`, `nodes:remove` |
@@ -158,14 +158,14 @@ each snapshot to the matching proxy through `node/set-priority`
 and re-pushed when a proxy respawns). Each proxy atomically minimizes
 `pending + gpuPressure + localReservations`, so simultaneous requests account
 for one another before workload feedback arrives. None of this internal
-scheduling traffic is forwarded to Personal AI Router.
+scheduling traffic is forwarded to Switchyard.
 
 ## Engine lifecycle behavior
 
 `nvpair-engine-manager` owns installed/running state, persisted engine ports,
 model operations, and desired engine state across app restarts.
 
-The backend emits terminal lifecycle state and install progress. Personal AI Router maintains
+The backend emits terminal lifecycle state and install progress. Switchyard maintains
 one centralized pending-action layer so controls respond immediately while
 waiting for authoritative state. Pending state clears on matching engine state,
 progress, or error pushes.
@@ -215,7 +215,7 @@ clustered device is edited like the local one. Preview validates without
 persisting or starting anything; apply journals the accepted revision, then
 stops, rebinds the proxy, and restarts as needed, and returns only an
 acknowledgement — the outcome arrives as an `engine:settings-changed`
-notification, which Personal AI Router republishes as `engines:settings-changed`.
+notification, which Switchyard republishes as `engines:settings-changed`.
 A revision mismatch is rejected rather than merged, and an operation interrupted
 by a crash is recovered from the journal at the next startup.
 
@@ -235,7 +235,7 @@ environment assignments can also be changed by a pinned peer.
 left on the engine's own managed port, terminating it only when that PID is
 running the binary NVPAIR manages. A genuinely foreign listener on a different
 port is declined with an actionable error, but the user's OFF intent is still
-persisted. Personal AI Router therefore treats the saved desired state as authoritative and
+persisted. Switchyard therefore treats the saved desired state as authoritative and
 surfaces a stop error as guidance, not as proof the OFF choice was lost.
 
 Stopping a managed engine is bounded. On Unix, engine-manager sends SIGTERM to
@@ -245,7 +245,7 @@ startup cleanup and orphan reclaim use the same stop policy. On Windows,
 windowless managed engines cannot receive a graceful (non-`/F`) close, so
 stopping uses immediate `taskkill /T /F`.
 
-Shutdown ordering belongs to the broker. Personal AI Router sends the broker `shutdown` and
+Shutdown ordering belongs to the broker. Switchyard sends the broker `shutdown` and
 does not stop the engines itself. The broker stops the proxy first, so no new
 inference arrives, then calls `engine:prepare-shutdown` before tearing down its
 workers, which stops local engine processes without clearing their persisted
@@ -262,7 +262,7 @@ the next startup.
 addresses, the `trusted` and `clustered` flags, model inventory, and per-engine
 model attribution.
 
-Personal AI Router keys local and verified nodes by `hostUuid`, the identity the
+Switchyard keys local and verified nodes by `hostUuid`, the identity the
 services stamp on workloads (`originatedFrom`/`scheduledOn`), errors (`nodeId`),
 proxy routing (`Node.ID`), and cluster membership (`ClusterNode.nodeUuid`).
 Unverified discoveries use their independent `discoveryRecordId` as their key.
@@ -295,7 +295,7 @@ by a verified peer with the same current proof. Trust withdrawal removes the
 verified record and restores known observations as unverified pairing candidates.
 
 Eviction is a strong claim, not a guess: it is what fails the in-flight workloads
-pinned to that node (`node <name> went offline`). Personal AI Router consumes the
+pinned to that node (`node <name> went offline`). Switchyard consumes the
 result through the discovery snapshot and must not add a second, shorter
 reachability verdict of its own. Failed hardware collection leaves the last
 accepted sample aging and never independently marks a node offline.
@@ -312,10 +312,10 @@ shares `jsonrpc.WorkerFrameBytes`.
 ## Pairing and security
 
 `nvpair-cluster-manager` owns node identity, PIN pairing, trusted certificates,
-membership, and removal. Personal AI Router implements no cluster cryptography or transport
+membership, and removal. Switchyard implements no cluster cryptography or transport
 security.
 
-Personal AI Router:
+Switchyard:
 
 - starts and responds to pairing sessions;
 - displays the inviter's six-digit PIN;
@@ -324,7 +324,7 @@ Personal AI Router:
   it via the consumed `cluster:invite-canceled` push);
 - dismisses the receiver's PIN prompt when an unanswered invite times out — the
   backend expires inbound invites and pushes `cluster:invite-expired`, which
-  Personal AI Router consumes to prune the pending invite;
+  Switchyard consumes to prune the pending invite;
 - surfaces a `rejected` invite reason (notably `already-clustered`) and disables
   inviting a discovered node the broker reports as already `clustered`;
 - persists identity changes through `nvpair-node-settings`;
@@ -349,7 +349,7 @@ the local proxy via `node/set-local-backend`. Every cluster-scoped worker derive
 its own membership from the cluster directory continuously, so a proxy's mTLS
 ingress tracks a create, join, or leave with no worker restart. Loopback
 plaintext requests from local clients are unaffected. This is entirely
-backend-owned; Personal AI Router only reflects the advertised proxy port and does not
+backend-owned; Switchyard only reflects the advertised proxy port and does not
 implement any of the transport security.
 
 ## Building binaries
@@ -396,7 +396,7 @@ The build is cache-aware. CI passes `--force`. Packaging validates that
    hardcode product or component versions in this document or
    `docs/services-parity.md` — `service-contracts:check` fails if they appear.
 3. Read the changed backend `README.md` / `spec.md` and the Go implementation.
-4. Update Personal AI Router's runtime inventory, broker flags, handlers, state projection,
+4. Update Switchyard's runtime inventory, broker flags, handlers, state projection,
    frontend contracts, and current documentation as required.
 5. Resolve every missing notification with a real consumer or a documented
    `ignoredMethods` reason in `service-contract-exceptions.json`.

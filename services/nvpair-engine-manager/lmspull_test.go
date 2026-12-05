@@ -541,7 +541,7 @@ func TestLMSCancellation_RemovesNothingWhenTheCLINeverStarted(t *testing.T) {
 	assertPresent(t, partial)
 }
 
-// The pull's context also ends when PAIR quits mid-download, when a remote
+// The pull's context also ends when Switchyard quits mid-download, when a remote
 // initiator disconnects, and when the action timeout elapses. The CLI confirms
 // that interrupt like any other, but nobody gave up on the bytes already on
 // disk, and `lms get` resumes them on the next attempt.
@@ -559,7 +559,7 @@ func TestLMSPull_KeepsItsPartialWhenStoppedWithoutACancelRequest(t *testing.T) {
 	assertPresent(t, partial)
 }
 
-// Quitting PAIR stops a download's `lms get` and waits for it, even with LM
+// Quitting Switchyard stops a download's `lms get` and waits for it, even with LM
 // Studio's server off, when stopping the engines has nothing to wait for, as
 // here. A CLI that misses its first interrupt is asked again within the few
 // seconds shutdown allows, rather than left running once engine-manager has
@@ -754,7 +754,7 @@ func TestCleanupLMSAfterCancel_UnpinnedRequestRemovesOnlyTheAnnouncedQuantizatio
 	test("deletes nothing when the CLI announced none", nil, false)
 }
 
-// The LM Studio app downloads into the same repository directory PAIR does, so
+// The LM Studio app downloads into the same repository directory Switchyard does, so
 // cancelling a @Q4_K_M pull must not remove the @Q8_0 the app is fetching —
 // neither the copy that grew since the snapshot nor one created after it.
 func TestCleanupLMSAfterCancel_KeepsOtherQuantizations(t *testing.T) {
@@ -842,7 +842,7 @@ func TestCleanupLMSAfterCancel_TreatsAPinThatNamesNoQuantizationAsNone(t *testin
 	test("@8B deletes nothing when the CLI announced none", "8B", nil, false)
 }
 
-// The app can also be fetching the very quantization PAIR asked for, into the
+// The app can also be fetching the very quantization Switchyard asked for, into the
 // same file. Carrying the requested quantization in its name is what makes a
 // partial a candidate, not what makes it this download's, so one still growing
 // after this transfer stopped has to survive too.

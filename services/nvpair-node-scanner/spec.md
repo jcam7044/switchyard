@@ -300,7 +300,7 @@ four addresses, in preferred order.
 The SRV target, and the address (A) records published with the announcement,
 share one host label that Scanner derives from the node UUID: `nvpair-` plus
 the UUID's first twelve hex digits, lowercased, for example `nvpair-f0e1d2c34b5a`
-(`noderec.HostLabel`). It is a name PAIR claims for itself, never the
+(`noderec.HostLabel`). It is a name Switchyard claims for itself, never the
 machine's hostname. With no usable node UUID, the label instead hashes the
 hostname under the same prefix and Scanner warns that the name follows host
 renames; with no usable UUID and no hostname, Scanner starts no `_nvpair-node`

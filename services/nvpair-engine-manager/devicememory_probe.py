@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Measure device memory for PAIR's automatic vLLM launch settings.
+"""Measure device memory for Switchyard's automatic vLLM launch settings.
 
 The engine manager runs this script with Python from vLLM's environment when
 nvidia-smi cannot provide a usable reading. It uses the installed PyTorch and
 vLLM libraries to find the selected platform's total and currently available
-memory before PAIR chooses a context window and memory budget for the model.
+memory before Switchyard chooses a context window and memory budget for the model.
 
 Discrete GPUs use their own memory readings. System RAM is used only for a
 verified integrated GPU, Apple Silicon with Metal available, or a CPU platform.

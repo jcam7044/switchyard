@@ -95,7 +95,7 @@ They do not imply a WebSocket connection. Browser clients are not supported.
 - `getInitialState()` returns engine statuses, models, active progress, and available
   updates.
 - `toggle`, `install`, and `uninstall` manage engine lifecycle. `update` applies
-  an available release to a PAIR-managed engine on the selected local or
+  an available release to a Switchyard-managed engine on the selected local or
   paired node. For an external installation, the engine row links to the
   vendor instructions or release reported by that node.
 - `pullModel`, `cancelModelPull`, `loadModel`, `unloadModel`, `deleteModel`, and
@@ -263,7 +263,7 @@ Errors originating on the peer are cleared by that peer.
 - macOS background Dock visibility (`getHideDockIconInBackground()` /
   `setHideDockIconInBackground(enabled)`), stored in local UI configuration and
   applied immediately; the setter rejects non-macOS calls;
-- wipe all PAIR-owned app data (`getWipePlan()` / `wipeAppData()` — packaged builds
+- wipe all Switchyard-owned app data (`getWipePlan()` / `wipeAppData()` — packaged builds
   stop, delete, and relaunch; unpackaged builds stop, delete, and quit with a
   prompt to restart manually);
 - update check, download, install, and status;

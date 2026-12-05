@@ -53,8 +53,8 @@ for /f "delims=" %%V in ('jq -r --arg k "nvpair-tui"              ".components[$
 
 REM The release version, which lives in desktop/package.json rather than here.
 REM nvpair-tui's update notice compares this against the published release tag,
-REM so it is the only one of PAIR's three numbers that can answer "is there a
-REM newer PAIR than mine". The services suite version is currently the larger
+REM so it is the only one of Switchyard's three numbers that can answer "is there a
+REM newer Switchyard than mine". The services suite version is currently the larger
 REM number, so stamping that instead would be silently wrong: every check would
 REM conclude this build is ahead of the feed and say nothing.
 set "PACKAGE_JSON=%ROOT%..\desktop\package.json"

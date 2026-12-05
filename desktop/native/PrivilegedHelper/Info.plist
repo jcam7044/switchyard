@@ -7,6 +7,6 @@ SPDX-License-Identifier: Apache-2.0
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.nvidia.nvpair.helper</string>
+    <string>io.github.jcam7044.switchyard.helper</string>
 </dict>
 </plist>

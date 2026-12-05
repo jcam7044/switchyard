@@ -103,11 +103,11 @@ func TestOpenAIEngine_AttachesToARunningServerAndListsItsModels(t *testing.T) {
 	assert.True(t, st.Running, "a server already answering /v1/models is adopted (%+v)", st)
 	assert.True(t, st.Healthy, "a server already answering /v1/models is adopted (%+v)", st)
 	models := ex.ModelsResult(context.Background())
-	assert.ElementsMatch(t, []string{"my-model", "my-other-model"}, models.ByEngine[engines.NameOpenAI], "PAIR advertises the models the server lists, so the cluster can route to them")
+	assert.ElementsMatch(t, []string{"my-model", "my-other-model"}, models.ByEngine[engines.NameOpenAI], "Switchyard advertises the models the server lists, so the cluster can route to them")
 }
 
 // TestOpenAIEngine_StartRunsTheStartScriptWhenNothingIsListening covers the
-// path where PAIR brings the server up itself: the start script receives the
+// path where Switchyard brings the server up itself: the start script receives the
 // managed host and port, the engine is running once /v1/models answers, and
 // Stop runs the stop script. The stand-in server is Python's static file
 // server over a directory holding v1/models, which answers that path with 200.
@@ -170,7 +170,7 @@ func TestOpenAIEngine_StopReleasesAServerItCannotStop(t *testing.T) {
 	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
 	require.NoError(t, ex.Start(context.Background(), engines.NameOpenAI))
 
-	require.NoError(t, ex.Stop(engines.NameOpenAI), "the server staying up is expected for a server PAIR does not own")
+	require.NoError(t, ex.Stop(engines.NameOpenAI), "the server staying up is expected for a server Switchyard does not own")
 
 	st, err := ex.Status(engines.NameOpenAI)
 	require.NoError(t, err)

@@ -133,7 +133,7 @@ func TestHostLabel_UnusableNodeUUIDFallsBackToHashedHostname(t *testing.T) {
 func TestHostLabel_EmptyUUIDFallsBackToHashedHostname(t *testing.T) {
 	label, err := HostLabel("", "indigo")
 	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(label, hostLabelPrefix), "fallback label %q must carry the PAIR prefix", label)
+	assert.True(t, strings.HasPrefix(label, hostLabelPrefix), "fallback label %q must carry the Switchyard prefix", label)
 	assert.Equal(t, len(hostLabelPrefix)+12, len(label), "the fallback keeps the same twelve-hex-digit width as the node UUID path")
 
 	// The derivation itself is part of the contract, so this is a known-answer
@@ -175,9 +175,9 @@ func TestHostLabel_FallbackLabelsDifferAcrossHostnames(t *testing.T) {
 }
 
 func TestHostLabel_NeverProducesTheOperatingSystemHostname(t *testing.T) {
-	// The defect being fixed is PAIR claiming the machine's own name, which makes
+	// The defect being fixed is Switchyard claiming the machine's own name, which makes
 	// macOS append "-2" to the computer's Local hostname. Whatever the machine
-	// calls itself, the name PAIR advertises stays its own: one label, lowercase,
+	// calls itself, the name Switchyard advertises stays its own: one label, lowercase,
 	// within the 63-byte DNS label limit.
 	cases := []struct {
 		name     string

@@ -47,7 +47,7 @@ func (b ollamaPartialsBefore) has(name string) bool {
 // — onto the very same partial file. A partial that was already there is
 // therefore not this download's to remove. It is either another client's
 // transfer, which may sit still for far longer than any quiet period while it
-// waits on a slow server, or one PAIR deliberately kept when an earlier
+// waits on a slow server, or one Switchyard deliberately kept when an earlier
 // attempt's context died without a cancel request. Only the files this pull
 // creates are unambiguously its own.
 //
@@ -183,8 +183,8 @@ func ollamaPartialGroups(root string, digests map[string]bool) ([]partialGroup, 
 // changed since. Both settings come from it: overriding the home folder moves
 // Ollama's default as surely as overriding OLLAMA_MODELS does, and an
 // environment that names no home folder leaves no default to look in. A daemon
-// that was already running when PAIR adopted it was started by someone else,
-// in an environment PAIR cannot see. The engine manager's own environment is
+// that was already running when Switchyard adopted it was started by someone else,
+// in an environment Switchyard cannot see. The engine manager's own environment is
 // the best guess there. A wrong guess usually finds nothing, since no partial
 // of this pull's layers appears there after the snapshot. It does when the
 // guess lands on another live Ollama cache, such as a second daemon's pulling

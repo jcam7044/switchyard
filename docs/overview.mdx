@@ -1,6 +1,6 @@
 ---
-title: NVIDIA PAIR Overview
-description: NVIDIA PAIR routes inference requests from your applications to paired machines on your local network that can serve them.
+title: Switchyard Overview
+description: Switchyard routes inference requests from your applications to paired machines on your local network that can serve them.
 ---
 
 {/*
@@ -8,17 +8,17 @@ SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All 
 SPDX-License-Identifier: Apache-2.0
 */}
 
-NVIDIA PAIR turns several machines on your local network
+Switchyard turns several machines on your local network
 into one place to send inference requests. You point an application at a local
-address on the machine you are working at, and PAIR decides which machine
+address on the machine you are working at, and Switchyard decides which machine
 actually serves each request.
 
-Applications do not need to know PAIR exists. The address it presents looks like
+Applications do not need to know Switchyard exists. The address it presents looks like
 the inference engine those applications already speak to, so existing tools work
 unchanged while gaining the ability to use another machine's GPU.
 
-You install PAIR on each machine you want to contribute compute and pair those
-machines together. On every one of them, PAIR runs two things:
+You install Switchyard on each machine you want to contribute compute and pair those
+machines together. On every one of them, Switchyard runs two things:
 
 - An **application** you interact with: a desktop window or a terminal
   interface for machines with no desktop
@@ -28,26 +28,26 @@ The services find the other machines on your network, keep track of which engine
 and which models each one has, and decide where a request should go.
 
 This document establishes the vocabulary the rest of the documentation uses. To
-install PAIR and send a first request, go to
+install Switchyard and send a first request, go to
 [Getting Started](getting-started.mdx).
 
-![PAIR's Overview on a two-machine cluster, listing both node cards beside the jobs that ran across them.](assets/onboarding/overview/01-two-node-cluster.png)
+![Switchyard's Overview on a two-machine cluster, listing both node cards beside the jobs that ran across them.](assets/onboarding/overview/01-two-node-cluster.png)
 
 ## Concepts
 
-These terms have specific meanings in PAIR:
+These terms have specific meanings in Switchyard:
 
-- **Node** — one machine running PAIR. Every node runs the same software. There
+- **Node** — one machine running Switchyard. Every node runs the same software. There
   is no server, controller, or primary node.
 - **Cluster** — the set of nodes you have paired together. A node belongs to at
   most one cluster, and it must leave before it can join another.
 - **Engine** — the local inference server that runs models: Ollama, LM Studio,
-  llama.cpp, or vLLM. PAIR can install, start, stop, and uninstall these engines. It can
+  llama.cpp, or vLLM. Switchyard can install, start, stop, and uninstall these engines. It can
   also adopt supported existing Ollama and LM Studio installations.
 - **Model** — what you prepare on each node. Nodes do not share models, so a
   node can serve a request only for a model it already holds. Preparing the same
   model on several nodes is what makes those nodes interchangeable.
-- **Endpoint** — the local URL your applications use. PAIR presents one for each
+- **Endpoint** — the local URL your applications use. Switchyard presents one for each
   engine on the machine you are working at, and it stays the same no matter which
   node serves the request.
 - **Proxy** — what sits behind an endpoint. It accepts a request, picks a node,
@@ -59,9 +59,9 @@ These terms have specific meanings in PAIR:
   and exposes the JSON-RPC API that both the desktop application and the terminal
   interface use.
 
-## What Happens when You Run PAIR
+## What Happens when You Run Switchyard
 
-Running PAIR follows five steps:
+Running Switchyard follows five steps:
 
 1. **Start.** The application starts the broker, which starts the other
    services.
@@ -71,7 +71,7 @@ Running PAIR follows five steps:
    machine. Pairing is what establishes trust between two nodes.
 4. **Prepare.** On each node, you enable an engine and download the models that
    node should be able to serve.
-5. **Serve.** Applications send requests to the local endpoint and PAIR routes
+5. **Serve.** Applications send requests to the local endpoint and Switchyard routes
    each one.
 
 Discovery, pairing, and preparation are one-time work for each machine. After
@@ -86,12 +86,12 @@ performs the inference, and the response streams back through the proxy.
 
 ```mermaid
 flowchart LR
-    Client["Your AI app or agent"] -->|"Ollama, OpenAI, or Anthropic Messages request"| Endpoint["PAIR endpoint<br/>on your machine"]
+    Client["Your AI app or agent"] -->|"Ollama, OpenAI, or Anthropic Messages request"| Endpoint["Switchyard endpoint<br/>on your machine"]
     Endpoint <-->|"encrypted both ways"| Node["A paired node<br/>with the model"]
     Node --> Engine["Inference engine"]
 ```
 
-Between paired machines, PAIR encrypts both the request out and the reply in, so
+Between paired machines, Switchyard encrypts both the request out and the reply in, so
 the whole round trip stays protected rather than the outbound half alone. Your
 application sees an ordinary reply and never learns which machine served it,
 though you can see that yourself.
@@ -133,9 +133,9 @@ applications reach the proxy over loopback.
 For the trust boundaries in detail, refer to
 [Architecture](architecture.mdx) and the [security policy](../SECURITY.md).
 
-## What PAIR Provides
+## What Switchyard Provides
 
-PAIR provides these capabilities:
+Switchyard provides these capabilities:
 
 - A local endpoint for compatible AI applications and development tools.
 - LAN discovery plus manually configured nodes.
@@ -151,9 +151,9 @@ PAIR provides these capabilities:
   the same services.
 - Visibility into nodes, engines, models, workloads, and service errors.
 
-## What PAIR Does Not Do
+## What Switchyard Does Not Do
 
-PAIR has these limits:
+Switchyard has these limits:
 
 - It does not pool GPU memory or make several GPUs act as one larger GPU.
 - It does not split one model across machines or split one in-flight request.
@@ -205,9 +205,9 @@ client that starts its own broker, which then starts the workers.
 
 Continue with one of these guides:
 
-- [Install and set up PAIR](getting-started.mdx)
+- [Install and set up Switchyard](getting-started.mdx)
 - [Troubleshoot common setup issues](troubleshooting.mdx)
-- [Build and run PAIR](building.mdx)
+- [Build and run Switchyard](building.mdx)
 - [Understand the architecture and trust boundaries](architecture.mdx)
 - [Read the broker API](../services/nvpair-ui-broker/README.md)
 - [Contribute](../CONTRIBUTING.md)

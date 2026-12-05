@@ -168,7 +168,7 @@ func (e *Executor) hfGet(ctx context.Context, rawURL string, limit int64, env hf
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PAIR/1.0")
+	req.Header.Set("User-Agent", "Switchyard/1.0")
 	if token := env.token(); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -192,7 +192,7 @@ func (e *Executor) hfGet(ctx context.Context, rawURL string, limit int64, env hf
 // hfEnv is the environment an engine's Hugging Face work runs in: the
 // engine's launch environment (the manifest's env and the user's assignments
 // in its launch settings) over the service's own, which is what the engine
-// process itself sees. PAIR's own requests and hf tool runs use it, so
+// process itself sees. Switchyard's own requests and hf tool runs use it, so
 // HF_HUB_OFFLINE or an HF_TOKEN set for the engine applies to them too.
 type hfEnv map[string]string
 

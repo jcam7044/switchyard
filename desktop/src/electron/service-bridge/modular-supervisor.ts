@@ -1112,7 +1112,7 @@ class ModularSupervisor {
     /**
      * On the very first app open, start every already-installed local engine.
      * The backend persists desired-enabled as a side effect of start, so this is
-     * the "installed before PAIR" ease-of-use bootstrap — PAIR keeps no auto-start
+     * the "installed before Switchyard" ease-of-use bootstrap — Switchyard keeps no auto-start
      * list of its own. Runs at most once per app process (the in-memory guard) and
      * never completes first-run itself (the renderer's Welcome flow owns that).
      * Starting an already-running engine is a no-op in the backend, so re-issuing
@@ -1380,7 +1380,7 @@ class ModularSupervisor {
             // (re-emits `cluster:pending-invites-changed`) so the PIN prompt in the
             // modal, tray, and CLI cache dismisses immediately instead of waiting for
             // the status sweep. `cluster:invite-declined` is the only inviter-side
-            // terminal signal PAIR does not consume here — it carries an outbound
+            // terminal signal Switchyard does not consume here — it carries an outbound
             // invite this node never tracked, so the outbound pairing UI reconciles
             // it via its status poll instead (recorded under ignoredMethods in
             // docs/service-contract-exceptions.json).
@@ -1793,14 +1793,14 @@ class ModularSupervisor {
      * spins on to the safety-net timeout even though the operation is over.
      */
     /**
-     * Remove the engines PAIR installed, for the "reset app data" flow.
+     * Remove the engines Switchyard installed, for the "reset app data" flow.
      *
      * One backend call rather than a loop over engines: engine-manager owns
-     * which installs are PAIR's and what removing one safely involves, down to
+     * which installs are Switchyard's and what removing one safely involves, down to
      * preserving each engine's model store. The TUI and the platform
      * uninstallers reach the same method, so the rule has one implementation.
      *
-     * Returns a per-engine outcome. An engine PAIR did not install comes back
+     * Returns a per-engine outcome. An engine Switchyard did not install comes back
      * neither removed nor failed, which is the expected result and not an error.
      */
     async uninstallManagedEngines(): Promise<ManagedEngineUninstall[]> {

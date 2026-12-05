@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Personal AI Router custom Debian post-install. This script REPLACES electron-builder's default
+# Switchyard custom Debian post-install. This script REPLACES electron-builder's default
 # after-install.tpl, so it must re-create everything that template provides (PATH
 # launcher, Chromium sandbox permissions, AppArmor profile) and THEN run the
-# Personal AI Router-specific desktop/icon cache refresh. ${executable} and ${sanitizedProductName}
+# Switchyard-specific desktop/icon cache refresh. ${executable} and ${sanitizedProductName}
 # are expanded by electron-builder at build time; every other $VAR is a shell
 # variable and is intentionally left unbraced -- the macro expander only rewrites
 # ${[A-Za-z]+} and throws on an unknown all-letter macro, so braced shell vars are
@@ -26,7 +26,7 @@ rm -f '/usr/bin/${executable}'
 # before this script ships.
 cat > '/usr/bin/${executable}' <<'NVPAIR_WRAP'
 #!/bin/sh
-# Personal AI Router terminal UI launcher.
+# Switchyard terminal UI launcher.
 exec '/opt/${sanitizedProductName}/resources/cli-bin/nvpair-tui' "$@"
 NVPAIR_WRAP
 chmod 0755 '/usr/bin/${executable}'
@@ -70,7 +70,7 @@ if apparmor_status --enabled >/dev/null 2>&1; then
     fi
 fi
 
-# 5. Personal AI Router desktop/icon cache refresh.
+# 5. Switchyard desktop/icon cache refresh.
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi

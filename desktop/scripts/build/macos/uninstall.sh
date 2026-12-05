@@ -4,7 +4,7 @@
 
 set -eu
 
-# Manual, user-run full uninstaller for NVIDIA PAIR. Shipped inside
+# Manual, user-run full uninstaller for Switchyard. Shipped inside
 # the app bundle at Contents/Resources/installer-tools/uninstall-macos.sh.
 #
 # macOS auto-update uses Squirrel.Mac (an in-place .app swap) and never runs this
@@ -15,7 +15,7 @@ set -eu
 # Removing the app and removing your data are separate steps, as they are on the
 # other platforms: the Windows uninstaller asks, and `apt remove` keeps data
 # while `apt purge` also discards it. So this keeps per-user data — settings,
-# logs, cluster identity and certificates, and engines NVIDIA PAIR
+# logs, cluster identity and certificates, and engines Switchyard
 # installed — unless --purge is passed. Downloaded model weights live outside
 # these roots (~/.ollama, ~/.llamacpp, ~/.lmstudio/models) and are never touched
 # either way: every engine declares its model store as models_dir, and a test in
@@ -27,7 +27,7 @@ case "${1:-}" in
   --purge) PURGE_DATA=1 ;;
   *)
     echo "usage: $(basename "$0") [--purge]" >&2
-    echo "  --purge  also remove settings, logs, cluster identity, and PAIR-installed engines" >&2
+    echo "  --purge  also remove settings, logs, cluster identity, and Switchyard-installed engines" >&2
     echo "           (your downloaded models are kept)" >&2
     exit 2
     ;;
@@ -35,8 +35,8 @@ esac
 
 # The bundle this script ships in, three levels above Contents/Resources/
 # installer-tools. It is found rather than named because installs exist under
-# two names: the bundle is `NVIDIA PAIR.app`, and one installed while it was
-# still `PAIR.app` keeps that name, since Squirrel.Mac updates a bundle in place.
+# two names: the bundle is `Switchyard.app`, and one installed while it was
+# still `Switchyard.app` keeps that name, since Squirrel.Mac updates a bundle in place.
 APP_PATH="$(cd "$(dirname "$0")/../../.." && pwd -P)"
 case "$APP_PATH" in
   *.app) ;;
@@ -47,7 +47,7 @@ case "$APP_PATH" in
 esac
 # Bundle id used to key the macOS framework state cleaned up below (the .dmg
 # leaves no pkg receipt to forget).
-PACKAGE_ID="com.nvidia.nvpair"
+PACKAGE_ID="io.github.jcam7044.switchyard"
 
 # Removing /Applications needs root, but user data lives in the real user's home.
 # When invoked via sudo, $HOME is root's home, so resolve the invoking user's
@@ -63,7 +63,7 @@ fi
 
 APP_SUPPORT="$target_home/Library/Application Support"
 
-echo "Stopping NVIDIA PAIR processes..."
+echo "Stopping Switchyard processes..."
 # The app process is named by the bundle's own executable, read rather than
 # assumed for the same reason APP_PATH is.
 APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
@@ -116,14 +116,14 @@ if [ -x "$CTL" ]; then
   fi
 fi
 
-# Remove the engines PAIR installed, before the bundle that carries the binary
+# Remove the engines Switchyard installed, before the bundle that carries the binary
 # doing it and before the data root holding the records of which installs were
 # ours. Downloaded models are preserved: engine-manager always skips each
 # engine's model store. An engine the user installed themselves is left alone.
 if [ "$PURGE_DATA" = "1" ]; then
   ENGINE_MANAGER="$APP_PATH/Contents/Resources/cli-bin/nvpair-engine-manager"
   if [ -x "$ENGINE_MANAGER" ]; then
-    echo "Removing PAIR-installed engines..."
+    echo "Removing Switchyard-installed engines..."
     if [ -n "$real_user" ] && [ "$real_user" != "root" ]; then
       # -H and an explicit HOME, because engine-manager derives both the data
       # directory holding the ownership records and every "~" in a manifest
@@ -145,22 +145,18 @@ rm -f /usr/local/bin/nvpair 2>/dev/null || true
 
 if [ "$PURGE_DATA" != "1" ]; then
   echo "User data preserved. Re-run with --purge to remove it."
-  echo "NVIDIA PAIR has been removed."
+  echo "Switchyard has been removed."
   exit 0
 fi
 
 echo "Removing user data..."
 # Per-user data roots. Keep these names in sync with APP_ORG/APP_DATA_DIR_NAME in
-# src/shared/constants/app.ts and the Go appdir "Nvidia Corporation/Personal AI
-# Router" under Application Support. The living, append-only inventory is
+# src/shared/constants/app.ts and the Go appdir "Switchyard/Switchyard" under Application Support. The living, append-only inventory is
 # scripts/wipe-app-data.sh — do not silently diverge.
-rm -rf "$APP_SUPPORT/Nvidia Corporation/Personal AI Router" 2>/dev/null || true
-rm -rf "$APP_SUPPORT/NVIDIA Corporation/PAIR" 2>/dev/null || true
+rm -rf "$APP_SUPPORT/Switchyard/Switchyard" 2>/dev/null || true
 rm -rf "$target_home/.nvpair/engine-bin/vllm" 2>/dev/null || true
-# Remove the current and previous parents only when empty so other NVIDIA
-# applications survive.
-rmdir "$APP_SUPPORT/Nvidia Corporation" 2>/dev/null || true
-rmdir "$APP_SUPPORT/NVIDIA Corporation" 2>/dev/null || true
+# Remove the parent only when empty.
+rmdir "$APP_SUPPORT/Switchyard" 2>/dev/null || true
 rmdir "$target_home/.nvpair/engine-bin" 2>/dev/null || true
 rmdir "$target_home/.nvpair" 2>/dev/null || true
 
@@ -172,5 +168,5 @@ rm -rf "$target_home/Library/HTTPStorages/$PACKAGE_ID" 2>/dev/null || true
 rm -rf "$target_home/Library/HTTPStorages/$PACKAGE_ID.binarycookies" 2>/dev/null || true
 rm -rf "$target_home/Library/WebKit/$PACKAGE_ID" 2>/dev/null || true
 
-echo "NVIDIA PAIR has been fully removed."
+echo "Switchyard has been fully removed."
 exit 0

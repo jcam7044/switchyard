@@ -10,7 +10,7 @@ import {
     type DemoTarget
 } from '@/shared/types/inference-demo'
 
-// Ports are the proxy facades PAIR routes through, never an engine's own
+// Ports are the proxy facades Switchyard routes through, never an engine's own
 // backend port. At runtime these come from the broker's proxy registry.
 function targets(count: number): DemoTarget[] {
     return Array.from({ length: count }, (_, index) => {

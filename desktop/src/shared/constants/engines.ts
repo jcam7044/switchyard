@@ -4,7 +4,7 @@
 import { EngineType, ModelExpiry } from '@/shared/types/engines'
 
 // The engines `nvpair-engine-manager` ships a manifest for, and therefore the
-// only ones PAIR can install, run or route to.
+// only ones Switchyard can install, run or route to.
 export const EngineTypes = ['ollama', 'lm-studio', 'llama-cpp', 'vllm', 'openai'] as const
 
 // Kept as a distinct export so a future engine can ship behind it rather than

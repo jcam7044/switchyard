@@ -59,10 +59,10 @@ const vcRedistProvenancePath = '../.build/vc-redist/manifest.json'
 // Windows and macOS use the display name as the packaging product name. On
 // Windows it drives the NSIS branding; the install dir and executable are pinned
 // to APP_EXECUTABLE_NAME via win.executableName. On macOS it sets CFBundleName,
-// and mac.executableName names the bundle, `NVIDIA PAIR.app`: those are what
+// and mac.executableName names the bundle, `Switchyard.app`: those are what
 // Finder, the Dock, Launchpad, Spotlight, and the menu bar show, and
 // CFBundleDisplayName alone is ignored there. Linux keeps the technical name so
-// its install dir stays `/opt/PAIR`, which the packaged `/usr/bin/nvpair`
+// its install dir stays `/opt/Switchyard`, which the packaged `/usr/bin/nvpair`
 // wrapper embeds.
 const packagingProductName =
     osSegment === 'windows' || osSegment === 'mac' ? APP_DISPLAY_NAME : APP_EXECUTABLE_NAME
@@ -234,7 +234,7 @@ const config: Configuration = {
     electronVersion: electronPkg.version,
     appId: APP_ID,
     productName: packagingProductName,
-    artifactName: 'NVPAIR-Setup-${version}-${arch}.${ext}',
+    artifactName: 'Switchyard-Setup-${version}-${arch}.${ext}',
     asar: true,
     directories: {
         output
@@ -377,7 +377,7 @@ const config: Configuration = {
         category: 'Utility',
         desktop: {
             entry: {
-                // The install dir is /opt/PAIR (technical productName), but the
+                // The install dir is /opt/Switchyard (technical productName), but the
                 // visible launcher label is the display name.
                 Name: APP_DISPLAY_NAME,
                 Actions: 'Exit;'
@@ -396,7 +396,7 @@ const config: Configuration = {
     },
     mac: {
         // electron-builder names the bundle after the executable, so this is
-        // what makes it `NVIDIA PAIR.app`; see packagingProductName.
+        // what makes it `Switchyard.app`; see packagingProductName.
         executableName: APP_DISPLAY_NAME,
         extendInfo: {
             CFBundleDisplayName: APP_DISPLAY_NAME,
@@ -432,16 +432,16 @@ const config: Configuration = {
         // sign loop (internal-build/signing/macos/sign.ts) also signs them.
         extraFiles: [
             {
-                from: 'native/build/com.nvidia.nvpair.helper',
-                to: 'MacOS/com.nvidia.nvpair.helper'
+                from: 'native/build/io.github.jcam7044.switchyard.helper',
+                to: 'MacOS/io.github.jcam7044.switchyard.helper'
             },
             {
                 from: 'native/build/nvpair-helper-ctl',
                 to: 'MacOS/nvpair-helper-ctl'
             },
             {
-                from: 'scripts/build/macos/com.nvidia.nvpair.helper.plist',
-                to: 'Library/LaunchDaemons/com.nvidia.nvpair.helper.plist'
+                from: 'scripts/build/macos/io.github.jcam7044.switchyard.helper.plist',
+                to: 'Library/LaunchDaemons/io.github.jcam7044.switchyard.helper.plist'
             }
         ]
     },

@@ -27,7 +27,7 @@ type JWK struct {
 type cryptosuiteID int
 
 // Cryptosuite identifiers are assigned by RFC 9140, Section 5.1.
-// PAIR nodes normally select P-256; X25519 is retained because the RFC requires
+// Switchyard nodes normally select P-256; X25519 is retained because the RFC requires
 // implementations to support it, and remains available during negotiation.
 // Both suites use SHA-256. Keep these values explicit to match the protocol.
 const (

@@ -30,7 +30,7 @@ const log = createStructuredLogger('mac-helper')
 
 const CTL_BINARY_NAME = 'nvpair-helper-ctl'
 const MANUAL_RECOVERY_URL =
-    'https://github.com/NVIDIA/Personal-AI-Router/blob/develop/desktop/docs/macos-privileged-helper.md#manual-recovery'
+    'https://github.com/jcam7044/switchyard/blob/main/desktop/docs/macos-privileged-helper.md#manual-recovery'
 const MAX_REPAIR_ATTEMPTS = 2
 const MAX_REGISTRATION_RETRIES = 2
 const REGISTRATION_RETRY_WAIT_MS = 2000

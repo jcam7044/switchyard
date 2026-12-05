@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Wipe all PAIR-owned application data (clean-only; does not relaunch the app).
+# Wipe all Switchyard-owned application data (clean-only; does not relaunch the app).
 #
 # Runnable from anywhere:
 #   .\scripts\wipe-app-data.cmd --dry-run
@@ -24,10 +24,10 @@
 #   - scripts/wipe-app-data.sh (Unix twin — update both in the same change)
 #
 # Explicit exclusions (never add): %USERPROFILE%\.ollama, %USERPROFILE%\.llamacpp,
-# %USERPROFILE%\.lmstudio, %USERPROFILE%\.cache\huggingface, engine installs PAIR
-# did not create, and the application install tree (Program Files\PAIR). Those
+# %USERPROFILE%\.lmstudio, %USERPROFILE%\.cache\huggingface, engine installs Switchyard
+# did not create, and the application install tree (Program Files\Switchyard). Those
 # home directories are model stores; each engine declares its own as models_dir,
-# and nothing PAIR removes may delete one. PAIR's managed vLLM payload is included.
+# and nothing Switchyard removes may delete one. Switchyard's managed vLLM payload is included.
 # ---------------------------------------------------------------------------
 
 [CmdletBinding()]
@@ -51,8 +51,8 @@ function Show-Usage {
 Usage: scripts\wipe-app-data.cmd [options]
        scripts\wipe-app-data.ps1 [options]
 
-Delete all NVIDIA PAIR-owned application data (settings, logs, cluster
-identity, chat history, and PAIR-managed engines).
+Delete all Switchyard-owned application data (settings, logs, cluster
+identity, chat history, and Switchyard-managed engines).
 
 Does NOT delete model libraries (%USERPROFILE%\.ollama, .llamacpp,
 .lmstudio\models, .cache\huggingface).
@@ -61,14 +61,14 @@ Does NOT uninstall the application binary.
 Options:
   --dry-run          List paths that would be deleted; no confirmation required
   --confirm          Skip interactive prompt (required for non-interactive / app use)
-  --force-kill       Stop PAIR processes before wiping
+  --force-kill       Stop Switchyard processes before wiping
   --wait-pid=<pid>   Wait for that process to exit before wiping (app-invoked)
   --wait-timeout=<s> Give up waiting after this many seconds (default $WaitTimeoutSeconds)
   --relaunch=<path>  Start this executable after a successful wipe (app-invoked)
   --help             Show this help
 
 Interactive mode requires typing "$ConfirmPhrase" to proceed.
-Quit NVIDIA PAIR before running unless --force-kill is set.
+Quit Switchyard before running unless --force-kill is set.
 "@
 }
 
@@ -94,11 +94,11 @@ if ($ShowHelp) {
     exit 0
 }
 
-$AppId = 'com.nvidia.nvpair'
-$AppOrg = 'Nvidia Corporation'
-$AppDataDirName = 'Personal AI Router'
-$PreviousOrg = 'NVIDIA Corporation'
-$PreviousDataDirName = 'PAIR'
+$AppId = 'io.github.jcam7044.switchyard'
+$AppOrg = 'Switchyard'
+$AppDataDirName = 'Switchyard'
+$PreviousOrg = 'Nvidia Corporation'
+$PreviousDataDirName = 'Personal AI Router'
 
 $LocalAppData = $env:LOCALAPPDATA
 if (-not $LocalAppData) {
@@ -134,15 +134,15 @@ $ControlDir = Join-Path $Tmp "nvpair-$Scope"
 # Append-only target list. Never remove entries — only append.
 $Targets = @(
     @{ Path = $CurrentRoot; Reason = 'Current shared Electron + backend app data root' },
-    @{ Path = $LegacyRoot; Reason = 'Legacy pre-rename app data root (NVIDIA Corporation/PAIR)' },
-    @{ Path = $VLLMInstallRoot; Reason = 'PAIR-managed vLLM payload' },
+    @{ Path = $LegacyRoot; Reason = 'Legacy pre-rename app data root (Nvidia Corporation/Personal AI Router)' },
+    @{ Path = $VLLMInstallRoot; Reason = 'Switchyard-managed vLLM payload' },
     @{ Path = (Join-Path $LocalAppData 'nvpair-updater'); Reason = 'electron-updater download cache (Windows)' },
     @{ Path = (Join-Path $CurrentRoot (Join-Path 'bin' 'nvpair.cmd')); Reason = 'Generated Windows nvpair launcher under userData' },
     @{ Path = $ControlDir; Reason = 'Removed CLI control token directory' }
 )
 
 $PairProcs = @(
-    'PAIR',
+    'Switchyard',
     'nvpair-ui-broker',
     'nvpair-proxy',
     # Pre-unification names, so this still cleans up after an older install.
@@ -161,7 +161,7 @@ $PairProcs = @(
 )
 
 function Test-PairProcessRunning([string]$Name) {
-    $image = if ($Name -eq 'PAIR') { 'PAIR.exe' } else { "$Name.exe" }
+    $image = if ($Name -eq 'Switchyard') { 'Switchyard.exe' } else { "$Name.exe" }
     try {
         $out = & tasklist /FI "IMAGENAME eq $image" /NH 2>$null | Out-String
         return ($out -match [regex]::Escape($image))
@@ -198,23 +198,23 @@ if ($WaitPid -gt 0) {
 $running = @()
 foreach ($proc in $PairProcs) {
     if (Test-PairProcessRunning $proc) {
-        $image = if ($proc -eq 'PAIR') { 'PAIR.exe' } else { "$proc.exe" }
+        $image = if ($proc -eq 'Switchyard') { 'Switchyard.exe' } else { "$proc.exe" }
         $running += $image
     }
 }
 
 if ($running.Count -gt 0 -and -not $ForceKill) {
-    Write-Error ("NVIDIA PAIR appears to be running ({0}). Quit the app first, or pass --force-kill." -f ($running -join ', '))
+    Write-Error ("Switchyard appears to be running ({0}). Quit the app first, or pass --force-kill." -f ($running -join ', '))
     exit 1
 }
 
 if ($running.Count -gt 0 -and $ForceKill) {
-    Write-Host 'Stopping PAIR processes (--force-kill)...'
+    Write-Host 'Stopping Switchyard processes (--force-kill)...'
     $killScript = @'
 Get-CimInstance Win32_Process | Where-Object {
     $_.ExecutablePath -and (
-      $_.ExecutablePath -like "$env:LOCALAPPDATA\NVIDIA Corporation\PAIR\*" -or
-      $_.ExecutablePath -like "$env:LOCALAPPDATA\Nvidia Corporation\Personal AI Router\*" -or
+      $_.ExecutablePath -like "$env:LOCALAPPDATA\Switchyard\Switchyard\*" -or
+      $_.ExecutablePath -like "$env:LOCALAPPDATA\Switchyard\Switchyard\*" -or
       $_.ExecutablePath -like "$env:USERPROFILE\.nvpair\engine-bin\vllm\*"
   )
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -223,7 +223,7 @@ Get-CimInstance Win32_Process | Where-Object {
         powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $killScript | Out-Null
     } catch { }
     foreach ($proc in $PairProcs) {
-        $image = if ($proc -eq 'PAIR') { 'PAIR.exe' } else { "$proc.exe" }
+        $image = if ($proc -eq 'Switchyard') { 'Switchyard.exe' } else { "$proc.exe" }
         try { & taskkill /F /IM $image 2>$null | Out-Null } catch { }
     }
     Start-Sleep -Seconds 1
@@ -235,7 +235,7 @@ if (-not $Confirmed) {
         exit 2
     }
     Write-Host ''
-    Write-Host 'WARNING: This permanently deletes all NVIDIA PAIR app data.'
+    Write-Host 'WARNING: This permanently deletes all Switchyard app data.'
     Write-Host 'Model libraries (%USERPROFILE%\.ollama, .llamacpp, .lmstudio\models, .cache\huggingface) are NOT removed.'
     Write-Host ''
     Write-Host 'Paths to remove:'
@@ -305,5 +305,5 @@ if ($RelaunchExec) {
     exit 1
 }
 
-Write-Host 'Done. Restart NVIDIA PAIR to begin with a clean state.'
+Write-Host 'Done. Restart Switchyard to begin with a clean state.'
 exit 0

@@ -147,14 +147,14 @@ export interface IpcChannelMap {
     /** Persist that first-run onboarding completed or was explicitly dismissed. */
     'settings:complete-first-run': { request: void; response: void }
 
-    // -- App data wipe (Electron-only: destructive reset of PAIR-owned storage) --
+    // -- App data wipe (Electron-only: destructive reset of Switchyard-owned storage) --
     /**
      * Whether a wipe will auto-relaunch after quit. Packaged builds relaunch;
      * unpackaged (dev) builds quit only — the UI must tell the user to restart.
      */
     'app:get-wipe-plan': { request: void; response: { willRelaunch: boolean } }
     /**
-     * Stop the app and wipe all PAIR-owned data. Packaged builds relaunch into
+     * Stop the app and wipe all Switchyard-owned data. Packaged builds relaunch into
      * first-run; unpackaged builds quit and require a manual restart.
      */
     'app:wipe-data': { request: void; response: void }

@@ -31,10 +31,9 @@ describe('repo-root wipe scripts', () => {
         const shText = fs.readFileSync(sh, 'utf8')
         const psText = fs.readFileSync(ps1, 'utf8')
         for (const text of [shText, psText]) {
+            expect(text).toContain('Switchyard')
             expect(text).toContain('Nvidia Corporation')
             expect(text).toContain('Personal AI Router')
-            expect(text).toContain('NVIDIA Corporation')
-            expect(text).toContain('PAIR')
             expect(text).toContain('APPEND-ONLY')
             expect(text).toContain('nvpair-updater')
         }
@@ -44,7 +43,7 @@ describe('repo-root wipe scripts', () => {
         const shText = fs.readFileSync(sh, 'utf8')
 
         expect(shText).toContain('VLLM_INSTALL_ROOT="$HOME_DIR/.nvpair/engine-bin/vllm"')
-        expect(shText).toContain('TARGETS+=("$VLLM_INSTALL_ROOT|PAIR-managed vLLM payload")')
+        expect(shText).toContain('TARGETS+=("$VLLM_INSTALL_ROOT|Switchyard-managed vLLM payload")')
     })
 
     it('Windows wipe inventory includes the managed vLLM directory', () => {
@@ -54,7 +53,7 @@ describe('repo-root wipe scripts', () => {
             "$VLLMInstallRoot = Join-Path $HomeDir (Join-Path '.nvpair' (Join-Path 'engine-bin' 'vllm'))"
         )
         expect(psText).toContain(
-            "@{ Path = $VLLMInstallRoot; Reason = 'PAIR-managed vLLM payload' }"
+            "@{ Path = $VLLMInstallRoot; Reason = 'Switchyard-managed vLLM payload' }"
         )
     })
 
@@ -71,7 +70,7 @@ describe('repo-root wipe scripts', () => {
         const result = spawnSync('bash', [sh, '--dry-run'], { encoding: 'utf8' })
         expect(result.status).toBe(0)
         expect(result.stdout).toContain('[dry-run]')
-        expect(result.stdout).toContain('Personal AI Router')
+        expect(result.stdout).toContain('Switchyard')
     })
 
     itUnix('unix script aborts when the app process never exits', () => {

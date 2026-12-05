@@ -42,7 +42,7 @@ func writeBlob(t *testing.T, root, name string) string {
 	return path
 }
 
-// Cleanup has to look where the daemon actually writes. For a daemon PAIR
+// Cleanup has to look where the daemon actually writes. For a daemon Switchyard
 // launched, that is the OLLAMA_MODELS it was launched with, which a user's
 // launch override can set, rather than whatever the engine manager's own
 // environment says.
@@ -130,7 +130,7 @@ func TestCleanupOllamaAfterCancel_RemovesOnlyPartialsThisPullCreated(t *testing.
 // A partial already on disk when the download started is not that download's to
 // delete. Blobs are content-addressed, so it is either another client's
 // transfer — which can sit still for far longer than any quiet period while it
-// waits on a slow server — or one PAIR deliberately kept when an earlier
+// waits on a slow server — or one Switchyard deliberately kept when an earlier
 // attempt's context died without a cancel request. Only the files a pull
 // creates are unambiguously its own.
 func TestCleanupOllamaAfterCancel_KeepsPartialsOlderThanThePull(t *testing.T) {
@@ -377,7 +377,7 @@ func TestOllamaCancellation_SucceedsWhenCleanupCannotFinish(t *testing.T) {
 	assertPresent(t, partial)
 }
 
-// The pull's context also dies when PAIR quits mid-download, when a remote
+// The pull's context also dies when Switchyard quits mid-download, when a remote
 // initiator disconnects, and when the action timeout elapses. None of those
 // mean the user gave up on the bytes already on disk, so a resumable transfer
 // has to survive them instead of restarting from zero on the next attempt.
@@ -397,7 +397,7 @@ func TestOllamaPull_KeepsItsPartialWhenStoppedWithoutACancelRequest(t *testing.T
 	assert.Equal(t, "partial", string(data))
 }
 
-// Quitting PAIR stops an Ollama transfer, a peer's included, whose request
+// Quitting Switchyard stops an Ollama transfer, a peer's included, whose request
 // nothing else cancels. Nobody asked to cancel, so the pull fails, reporting
 // that shutdown stopped it, rather than settling as cancelled, and the partial
 // blob stays for the next attempt to resume.

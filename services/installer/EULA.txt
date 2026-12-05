@@ -4,9 +4,9 @@ THIS TEXT IS A STUB. Replace with the final NVIDIA EULA before
 any external release. Legal review and approval are still required.
 =====================================================================
 
-NVIDIA Personal AI Router - End-User License Agreement (PLACEHOLDER)
+Switchyard - End-User License Agreement (PLACEHOLDER)
 
-By installing or using NVIDIA Personal AI Router ("the Software"), you agree
+By installing or using Switchyard ("the Software"), you agree
 to the terms below. If you do not agree, decline these terms and do not
 install or use the Software.
 
