@@ -108,7 +108,7 @@ func resolveSettingsLaunch(rt Runtime, bin string, port int, vars map[string]str
 	vars["host"] = effectiveBind(rt.Bind, "")
 	vars["port"] = strconv.Itoa(port)
 	if rt.CLI != "" {
-		vars["cli"] = expandPath(rt.CLI)
+		vars["cli"] = resolveCLI(rt.CLI, vars)
 	}
 	if rt.modeOrDefault() == "process" {
 		return resolveProcessLaunch(rt, bin, vars, allowLanBind)
@@ -285,7 +285,7 @@ func (e *Executor) previewLaunchLocked(st *engineState, request settings.Request
 	vars["host"] = host
 	vars["port"] = strconv.Itoa(request.Settings.ServerPort)
 	vars["bin"] = base.Bin
-	vars["cli"] = expandPath(rt.CLI)
+	vars["cli"] = resolveCLI(rt.CLI, vars)
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
 		return fail("PAIR-managed launch settings require a loopback bind.")
 	}

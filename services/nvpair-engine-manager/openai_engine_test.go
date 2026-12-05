@@ -11,8 +11,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -101,4 +104,58 @@ func TestOpenAIEngine_AttachesToARunningServerAndListsItsModels(t *testing.T) {
 	assert.True(t, st.Healthy, "a server already answering /v1/models is adopted (%+v)", st)
 	models := ex.ModelsResult(context.Background())
 	assert.ElementsMatch(t, []string{"my-model", "my-other-model"}, models.ByEngine[engines.NameOpenAI], "PAIR advertises the models the server lists, so the cluster can route to them")
+}
+
+// TestOpenAIEngine_StartRunsTheStartScriptWhenNothingIsListening covers the
+// path where PAIR brings the server up itself: the start script receives the
+// managed host and port, the engine is running once /v1/models answers, and
+// Stop runs the stop script. The stand-in server is Python's static file
+// server over a directory holding v1/models, which answers that path with 200.
+func TestOpenAIEngine_StartRunsTheStartScriptWhenNothingIsListening(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 is needed for the stand-in server")
+	}
+	port, err := freePort()
+	require.NoError(t, err)
+	ex := openAIExecutor(t, port)
+	state, err := ex.state(engines.NameOpenAI)
+	require.NoError(t, err)
+	state.plat.Runtime.Ready.TimeoutS = 30
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+
+	work := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(work, "v1"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "v1", "models"), []byte(`{"object":"list","data":[{"id":"started-model"}]}`), 0o644))
+	argsFile := filepath.Join(work, "args")
+	pidFile := filepath.Join(work, "pid")
+	start := "#!/bin/sh\n" +
+		"echo \"$@\" > '" + argsFile + "'\n" +
+		"cd '" + work + "'\n" +
+		"'" + python + "' -m http.server --bind \"$2\" \"$4\" >/dev/null 2>&1 &\n" +
+		"echo $! > '" + pidFile + "'\n"
+	stop := "#!/bin/sh\nkill \"$(cat '" + pidFile + "')\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(state.installDir, "start.sh"), []byte(start), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(state.installDir, "stop.sh"), []byte(stop), 0o755))
+	t.Cleanup(func() {
+		if pid, err := os.ReadFile(pidFile); err == nil {
+			_ = exec.Command("kill", strings.TrimSpace(string(pid))).Run()
+		}
+	})
+
+	require.NoError(t, ex.Start(context.Background(), engines.NameOpenAI))
+
+	args, err := os.ReadFile(argsFile)
+	require.NoError(t, err, "the start script must run when nothing is listening")
+	assert.Equal(t, "--host 127.0.0.1 --port "+strconv.Itoa(port), strings.TrimSpace(string(args)))
+	st, err := ex.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.True(t, st.Running, "running once /v1/models answers (%+v)", st)
+	assert.Contains(t, ex.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI], "started-model")
+
+	require.NoError(t, ex.Stop(engines.NameOpenAI))
+
+	st, err = ex.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.False(t, st.Running, "Stop runs the stop script (%+v)", st)
 }

@@ -350,6 +350,19 @@ func engineInstallDir(defaultBase, engine, configured string) (string, error) {
 // use. Both are absolute by the time they get here, so a manifest never has to
 // expand "~" itself — which it could not do, since only argv and a handful of
 // named fields pass through expandPath.
+// resolveCLI turns a manifest's runtime.cli into a path: path placeholders such
+// as {install_dir} first, then OS environment references and a leading ~. The
+// documented placeholders apply to every runtime field, and a CLI that lives
+// inside the engine's own install directory can only be named through one.
+// vars must already hold the path placeholders (see pathVars). An unresolvable
+// template is returned unexpanded so the exec error names what was configured.
+func resolveCLI(cli string, vars map[string]string) string {
+	if resolved, err := resolvePlaceholders(cli, vars); err == nil {
+		cli = resolved
+	}
+	return expandPath(cli)
+}
+
 func (st *engineState) pathVars() map[string]string {
 	vars := map[string]string{"install_dir": st.installDir}
 	// Omitted rather than empty when the manifest declares no store, so a
