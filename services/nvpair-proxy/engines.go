@@ -161,6 +161,12 @@ var vllmBaseRoutes = []route{
 	{Path: "/v1/models", Role: roleModelListOpenAIGET},
 }
 
+// openAIBaseRoutes is the model list of a generic OpenAI-compatible server.
+// The fleet inventory federates it across nodes, as it does for vLLM.
+var openAIBaseRoutes = []route{
+	{Path: "/v1/models", Role: roleModelListOpenAIGET},
+}
+
 // openAIInferenceRoutes is the OpenAI-compatible inference surface.
 var openAIInferenceRoutes = []route{
 	{Path: "/v1/chat/completions", Role: roleInferencePOST},
@@ -181,10 +187,12 @@ func buildProfiles() []engineProfile {
 	lmstudio, _ := engines.ByName("lmstudio")
 	llamacpp, _ := engines.ByName("llamacpp")
 	vllm, _ := engines.ByName("vllm")
+	openai, _ := engines.ByName("openai")
 	ollamaRoutes := slices.Concat(ollamaBaseRoutes, openAIInferenceRoutes, anthropicInferenceRoutes)
 	lmStudioRoutes := slices.Concat(lmStudioBaseRoutes, openAIInferenceRoutes, anthropicInferenceRoutes)
 	llamaCPPRoutes := slices.Concat(llamaCPPBaseRoutes, openAIInferenceRoutes)
 	vllmRoutes := slices.Concat(vllmBaseRoutes, openAIInferenceRoutes)
+	openAIRoutes := slices.Concat(openAIBaseRoutes, openAIInferenceRoutes)
 
 	return []engineProfile{
 		{
@@ -218,6 +226,13 @@ func buildProfiles() []engineProfile {
 			Routes:                vllmRoutes,
 			ModelNaming:           exactID,
 			ReservedPersistedPort: 8001,
+		},
+		{
+			Engine:                openai,
+			StandalonePort:        8100,
+			Routes:                openAIRoutes,
+			ModelNaming:           exactID,
+			ReservedPersistedPort: 8101,
 		},
 	}
 }

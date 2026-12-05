@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"nvpair-shared/appdir"
+	"nvpair-shared/engines"
 )
 
 // TestBundledModelStores_RemainOutsideManagedApplicationPaths is the regression
@@ -26,6 +27,14 @@ import (
 func TestBundledModelStores_RemainOutsideManagedApplicationPaths(t *testing.T) {
 	forbidden := []string{"nvidia corporation", "personal ai router"}
 	for name, manifest := range bundledManifestSet(t) {
+		// An OpenAI-compatible server keeps its models wherever it likes. PAIR
+		// never downloads into it and never removes it, so there is no store
+		// to declare or protect.
+		if name == engines.NameOpenAI {
+			assert.Empty(t, manifest.Platforms["linux/amd64"].ModelsDir, "openai: PAIR owns no model store for a user's own server")
+			assert.Nil(t, manifest.Platforms["linux/amd64"].Uninstall, "openai: PAIR must not remove anything it did not write")
+			continue
+		}
 		for key, platform := range manifest.Platforms {
 			if !assert.NotEmpty(t, platform.ModelsDir, "%s/%s: declare the engine's model store so uninstall knows what to keep", name, key) {
 				continue

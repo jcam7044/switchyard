@@ -135,6 +135,7 @@ const (
 	NameLMStudio = "lmstudio"
 	NameLlamaCPP = "llamacpp"
 	NameVLLM     = "vllm"
+	NameOpenAI   = "openai"
 )
 
 // all is the ordered engine set. Ollama is first; see the package comment.
@@ -171,6 +172,18 @@ var all = []Engine{
 		FacadePort:       8000,
 		EnginePortBase:   8001,
 		PortFile:         "vllm-proxy-port.json",
+	},
+	// OpenAI-compatible is any server that speaks the OpenAI HTTP API: a custom
+	// inference engine, TGI, SGLang, a llamafile, and so on. PAIR does not
+	// install it. It attaches to whatever answers /v1/models on the engine
+	// port, or runs the user's start script to bring it up.
+	{
+		Name:             NameOpenAI,
+		DisplayName:      "OpenAI-compatible",
+		DiscoveryService: noderec.ServiceOpenAI,
+		FacadePort:       8100,
+		EnginePortBase:   8101,
+		PortFile:         "openai-proxy-port.json",
 	},
 }
 

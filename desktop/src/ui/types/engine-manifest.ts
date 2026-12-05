@@ -53,6 +53,12 @@ export interface EngineCaps {
      */
     deleteBlockedWhileLoaded?: boolean
     /**
+     * When true, the engine's own server decides which models it serves. PAIR
+     * lists and routes to them but offers no Load or Add model, because the
+     * engine has no load or download action for PAIR to call.
+     */
+    externallyManagedModels?: boolean
+    /**
      * If the engine has its own public model catalog (e.g. ollama.com), provide the
      * hub config here. Presence doubles as the truthy flag for the hub source selector.
      */

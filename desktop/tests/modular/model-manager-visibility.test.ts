@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EngineDisplayNames, EngineTypes } from '@/shared/constants/engines'
+import { EngineCapabilities } from '@/ui/constants/engine-capabilities'
 import type { EngineType } from '@/shared/types/engines'
 import { ModelManager } from '@/ui/components/ModelManager/ModelManager'
 import { ModelSection } from '@/ui/components/ModelManager/ModelSection'
@@ -51,6 +52,10 @@ afterEach(() => {
 })
 
 describe.each(EngineTypes)('%s model visibility', engineType => {
+    // An OpenAI-compatible server decides its own models: PAIR lists them but
+    // offers no Add model or per-model actions.
+    const managesModels = !EngineCapabilities[engineType].externallyManagedModels
+
     it('shows unavailable guidance for an unknown running inventory', () => {
         const html = renderToStaticMarkup(
             createElement(ModelManager, {
@@ -101,7 +106,7 @@ describe.each(EngineTypes)('%s model visibility', engineType => {
             )
 
             expect(html).toContain('No model/weight files downloaded')
-            expect(html).toContain('Add model')
+            expect(html.includes('Add model')).toBe(managesModels)
             expect(html).not.toContain('Start engine to see models')
         }
     )
@@ -120,8 +125,8 @@ describe.each(EngineTypes)('%s model visibility', engineType => {
             )
 
             expect(html).toContain(cachedModel().name)
-            expect(html).toContain('actions')
-            expect(html).toContain('Add model')
+            expect(html.includes('actions')).toBe(managesModels)
+            expect(html.includes('Add model')).toBe(managesModels)
             expect(html).not.toContain('Start engine to see models')
             expect(html).not.toContain('No model/weight files downloaded')
         }

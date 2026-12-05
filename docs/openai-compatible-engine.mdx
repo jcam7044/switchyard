@@ -1,0 +1,58 @@
+---
+title: OpenAI-compatible Engines in NVIDIA PAIR
+description: Route requests to your own OpenAI-compatible inference server, such as a custom engine, TGI, or SGLang, alongside the engines PAIR installs.
+---
+
+{/*
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: Apache-2.0
+*/}
+
+The **OpenAI-compatible** engine lets PAIR route to an inference server that it
+does not install: a custom engine, Hugging Face TGI, SGLang, a llamafile, or
+anything else that serves the OpenAI HTTP API. PAIR lists the models the server
+reports on `GET /v1/models` and sends each request to a node whose server lists
+the requested model.
+
+PAIR does not download, load, eject or delete models for this engine. The server
+decides what it serves; PAIR only discovers and routes.
+
+## What the server must provide
+
+- `GET /v1/models` that returns `200` and an OpenAI model list
+  (`{"object": "list", "data": [{"id": "<model>"}, ...]}`). PAIR uses it for
+  readiness, health checks, and the model inventory.
+- Any of `POST /v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, or
+  `/v1/responses` for inference.
+- A listener on the engine's server port on loopback (`127.0.0.1`). The default
+  server port is `8101`; change it under **Settings** to match the port your
+  server already uses.
+
+## Set it up on each node
+
+Install PAIR on every machine that runs a server, then on each node:
+
+1. Open the node's **OpenAI-compatible** row and select **Install**. This writes
+   two scripts, `start` and `stop`, into PAIR's engine directory
+   (`engine-bin/openai` under the PAIR data directory). It installs nothing else.
+2. Under **Settings**, set the **Server port** to the port your server listens on.
+3. Start the engine.
+
+If your server is already answering `/v1/models` on that port, PAIR attaches to
+it and never runs the `start` script. This is the usual setup when the server
+runs under systemd, Docker, or a service manager of its own.
+
+If you want PAIR to start and stop the server, edit the scripts:
+
+- `start.sh` (`start.cmd` on Windows) receives `--host <host> --port <port>`
+  followed by any extra launch arguments from **Settings**. Start the server in
+  the background and exit; PAIR then waits up to ten minutes for `/v1/models`.
+- `stop.sh` (`stop.cmd`) runs when you stop the engine in PAIR. Leave it as an
+  empty script if PAIR should never stop a server you manage yourself.
+
+Selecting **Install** again keeps scripts you have edited.
+
+## Clients
+
+Point OpenAI clients at PAIR's proxy for this engine, `http://127.0.0.1:8100/v1`
+by default, on any node. Use a model ID exactly as the server lists it.

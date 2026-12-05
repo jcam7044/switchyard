@@ -522,6 +522,8 @@ func normalizeCatalogEngine(engine string) string {
 		return "llamacpp"
 	case "vllm":
 		return "vllm"
+	case "openai", "openai-compatible", "openai compatible":
+		return "openai"
 	default:
 		return e
 	}

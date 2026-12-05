@@ -46,11 +46,13 @@ function ModelRowInner({
         // A command is already in flight for this model -- lock the whole menu so
         // the user cannot fire a second conflicting op before it resolves.
         const busy = !isRunning || pendingAction !== undefined
-        items.push({
-            id: 'load',
-            children: 'Load',
-            disabled: busy || isLoaded || !model.downloaded
-        })
+        if (!capabilities.externallyManagedModels) {
+            items.push({
+                id: 'load',
+                children: 'Load',
+                disabled: busy || isLoaded || !model.downloaded
+            })
+        }
         if (capabilities.hasEject) {
             items.push({
                 id: 'eject',
@@ -75,6 +77,7 @@ function ModelRowInner({
         capabilities.hasEject,
         capabilities.hasDeleteModel,
         capabilities.deleteBlockedWhileLoaded,
+        capabilities.externallyManagedModels,
         isLoaded,
         isRunning,
         model.downloaded,

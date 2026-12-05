@@ -87,5 +87,23 @@ export const EngineCapabilities: Record<EngineType, EngineCaps> = {
             label: 'vLLM',
             url: 'https://huggingface.co/models?pipeline_tag=text-generation&library=safetensors&sort=trending'
         }
+    },
+    openai: {
+        hasExpiry: false,
+        // PAIR does not manage the server's models. It routes to whatever the
+        // server lists on /v1/models, so there is nothing to load, eject,
+        // download or delete.
+        hasEject: false,
+        // "Install" only writes the start and stop scripts PAIR runs. The server
+        // itself is the user's.
+        hasInstall: ['win32', 'darwin', 'linux'],
+        hasEnginePort: true,
+        hasInstallPath: false,
+        hasProxyWebUI: false,
+        hasPreferredNode: false,
+        hasCrashAlert: false,
+        hasModelSearchOnlyWhenRunning: true,
+        hasDeleteModel: false,
+        externallyManagedModels: true
     }
 }

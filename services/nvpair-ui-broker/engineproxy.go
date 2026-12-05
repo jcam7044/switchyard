@@ -171,6 +171,10 @@ func buildEngineProxyProfiles() []engineProxyProfile {
 		"lmstudio": {Ownership: managedEngine, HealthProbePath: "/v1/models"},
 		"llamacpp": {Ownership: managedEngine, HealthProbePath: "/health"},
 		"vllm":     {Ownership: managedEngine, HealthProbePath: "/health"},
+		// An OpenAI-compatible server is usually started outside PAIR, so the
+		// broker has no takeover authority over it. /health is not part of the
+		// OpenAI API; /v1/models is.
+		"openai": {Ownership: adoptedEngine, HealthProbePath: "/v1/models"},
 	}
 	out := make([]engineProxyProfile, 0, len(engines.All()))
 	for _, e := range engines.All() {

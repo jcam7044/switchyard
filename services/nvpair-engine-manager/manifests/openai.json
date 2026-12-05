@@ -1,0 +1,222 @@
+{
+  "$schema": "../manifest.schema.json",
+  "engine": "openai",
+  "display_name": "OpenAI-compatible",
+  "manifest_version": 1,
+  "runtime": {
+    "mode": "command",
+    "editable_launch": {
+      "controls": [
+        {
+          "flags": [
+            "--host"
+          ],
+          "value": "{server.host}"
+        },
+        {
+          "flags": [
+            "--port"
+          ],
+          "value": "{server.port}"
+        }
+      ]
+    },
+    "port": 8101,
+    "bind": "127.0.0.1",
+    "start": [
+      [
+        "{cli}",
+        "--host",
+        "{host}",
+        "--port",
+        "{port}"
+      ]
+    ],
+    "ready": {
+      "http": "http://127.0.0.1:{port}/v1/models",
+      "status": 200,
+      "timeout_s": 600
+    },
+    "health": {
+      "http": "http://127.0.0.1:{port}/v1/models",
+      "status": 200,
+      "interval_s": 10
+    }
+  },
+  "platforms": {
+    "linux/amd64": {
+      "detect": [
+        "{install_dir}/start.sh"
+      ],
+      "install": {
+        "script": [
+          "sh",
+          "-c",
+          "# Only positional parameters here: engine-manager expands named dollar references\n# in install arguments before the shell sees them.\nset -eu\nmkdir -p \"$1\"\nif [ ! -e \"$1/start.sh\" ]; then\ncat > \"$1/start.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script to bring up your OpenAI-compatible server when nothing\n# is answering on the engine port yet. If the server is already answering\n# http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.\n#\n# PAIR passes: --host <host> --port <port> [extra launch arguments]\n# Start the server in the background and exit. PAIR then waits for /v1/models.\n#\n# Leave this as-is if you start the server yourself (systemd, Docker, ...).\n# Example:\n#   nohup /opt/my-engine/serve \"$@\" >/tmp/my-engine.log 2>&1 &\nexit 0\nEOF\nchmod +x \"$1/start.sh\"\nfi\nif [ ! -e \"$1/stop.sh\" ]; then\ncat > \"$1/stop.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script when you stop the engine in PAIR. Leave it as-is if\n# PAIR should never stop a server you manage yourself.\n# Example:\n#   pkill -f /opt/my-engine/serve\nexit 0\nEOF\nchmod +x \"$1/stop.sh\"\nfi",
+          "openai-setup",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}/start.sh",
+        "stop": {
+          "cmd": [
+            "{install_dir}/stop.sh"
+          ],
+          "grace_s": 15
+        }
+      }
+    },
+    "linux/arm64": {
+      "detect": [
+        "{install_dir}/start.sh"
+      ],
+      "install": {
+        "script": [
+          "sh",
+          "-c",
+          "# Only positional parameters here: engine-manager expands named dollar references\n# in install arguments before the shell sees them.\nset -eu\nmkdir -p \"$1\"\nif [ ! -e \"$1/start.sh\" ]; then\ncat > \"$1/start.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script to bring up your OpenAI-compatible server when nothing\n# is answering on the engine port yet. If the server is already answering\n# http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.\n#\n# PAIR passes: --host <host> --port <port> [extra launch arguments]\n# Start the server in the background and exit. PAIR then waits for /v1/models.\n#\n# Leave this as-is if you start the server yourself (systemd, Docker, ...).\n# Example:\n#   nohup /opt/my-engine/serve \"$@\" >/tmp/my-engine.log 2>&1 &\nexit 0\nEOF\nchmod +x \"$1/start.sh\"\nfi\nif [ ! -e \"$1/stop.sh\" ]; then\ncat > \"$1/stop.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script when you stop the engine in PAIR. Leave it as-is if\n# PAIR should never stop a server you manage yourself.\n# Example:\n#   pkill -f /opt/my-engine/serve\nexit 0\nEOF\nchmod +x \"$1/stop.sh\"\nfi",
+          "openai-setup",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}/start.sh",
+        "stop": {
+          "cmd": [
+            "{install_dir}/stop.sh"
+          ],
+          "grace_s": 15
+        }
+      }
+    },
+    "darwin/amd64": {
+      "detect": [
+        "{install_dir}/start.sh"
+      ],
+      "install": {
+        "script": [
+          "sh",
+          "-c",
+          "# Only positional parameters here: engine-manager expands named dollar references\n# in install arguments before the shell sees them.\nset -eu\nmkdir -p \"$1\"\nif [ ! -e \"$1/start.sh\" ]; then\ncat > \"$1/start.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script to bring up your OpenAI-compatible server when nothing\n# is answering on the engine port yet. If the server is already answering\n# http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.\n#\n# PAIR passes: --host <host> --port <port> [extra launch arguments]\n# Start the server in the background and exit. PAIR then waits for /v1/models.\n#\n# Leave this as-is if you start the server yourself (systemd, Docker, ...).\n# Example:\n#   nohup /opt/my-engine/serve \"$@\" >/tmp/my-engine.log 2>&1 &\nexit 0\nEOF\nchmod +x \"$1/start.sh\"\nfi\nif [ ! -e \"$1/stop.sh\" ]; then\ncat > \"$1/stop.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script when you stop the engine in PAIR. Leave it as-is if\n# PAIR should never stop a server you manage yourself.\n# Example:\n#   pkill -f /opt/my-engine/serve\nexit 0\nEOF\nchmod +x \"$1/stop.sh\"\nfi",
+          "openai-setup",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}/start.sh",
+        "stop": {
+          "cmd": [
+            "{install_dir}/stop.sh"
+          ],
+          "grace_s": 15
+        }
+      }
+    },
+    "darwin/arm64": {
+      "detect": [
+        "{install_dir}/start.sh"
+      ],
+      "install": {
+        "script": [
+          "sh",
+          "-c",
+          "# Only positional parameters here: engine-manager expands named dollar references\n# in install arguments before the shell sees them.\nset -eu\nmkdir -p \"$1\"\nif [ ! -e \"$1/start.sh\" ]; then\ncat > \"$1/start.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script to bring up your OpenAI-compatible server when nothing\n# is answering on the engine port yet. If the server is already answering\n# http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.\n#\n# PAIR passes: --host <host> --port <port> [extra launch arguments]\n# Start the server in the background and exit. PAIR then waits for /v1/models.\n#\n# Leave this as-is if you start the server yourself (systemd, Docker, ...).\n# Example:\n#   nohup /opt/my-engine/serve \"$@\" >/tmp/my-engine.log 2>&1 &\nexit 0\nEOF\nchmod +x \"$1/start.sh\"\nfi\nif [ ! -e \"$1/stop.sh\" ]; then\ncat > \"$1/stop.sh\" <<'EOF'\n#!/bin/sh\n# PAIR runs this script when you stop the engine in PAIR. Leave it as-is if\n# PAIR should never stop a server you manage yourself.\n# Example:\n#   pkill -f /opt/my-engine/serve\nexit 0\nEOF\nchmod +x \"$1/stop.sh\"\nfi",
+          "openai-setup",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}/start.sh",
+        "stop": {
+          "cmd": [
+            "{install_dir}/stop.sh"
+          ],
+          "grace_s": 15
+        }
+      }
+    },
+    "windows/amd64": {
+      "detect": [
+        "{install_dir}\\start.cmd"
+      ],
+      "install": {
+        "script": [
+          "powershell.exe",
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "& { $ErrorActionPreference = 'Stop'\n$dir = $args[0]\nNew-Item -ItemType Directory -Force -Path $dir | Out-Null\n$start = Join-Path $dir 'start.cmd'\nif (-not (Test-Path $start)) {\n  Set-Content -Encoding ASCII -Path $start -Value @(\n    '@echo off',\n    'rem PAIR runs this script to bring up your OpenAI-compatible server when nothing',\n    'rem is answering on the engine port yet. If the server is already answering',\n    'rem http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.',\n    'rem',\n    'rem PAIR passes: --host <host> --port <port> [extra launch arguments]',\n    'rem Start the server in the background and exit. PAIR then waits for /v1/models.',\n    'rem Leave this as-is if you start the server yourself.',\n    'rem Example:',\n    'rem   start \"\" /b C:\\my-engine\\serve.exe %*',\n    'exit /b 0')\n}\n$stop = Join-Path $dir 'stop.cmd'\nif (-not (Test-Path $stop)) {\n  Set-Content -Encoding ASCII -Path $stop -Value @(\n    '@echo off',\n    'rem PAIR runs this script when you stop the engine in PAIR. Leave it as-is if',\n    'rem PAIR should never stop a server you manage yourself.',\n    'exit /b 0')\n} }",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}\\start.cmd",
+        "stop": {
+          "cmd": [
+            "{install_dir}\\stop.cmd"
+          ],
+          "grace_s": 15
+        }
+      }
+    },
+    "windows/arm64": {
+      "detect": [
+        "{install_dir}\\start.cmd"
+      ],
+      "install": {
+        "script": [
+          "powershell.exe",
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "& { $ErrorActionPreference = 'Stop'\n$dir = $args[0]\nNew-Item -ItemType Directory -Force -Path $dir | Out-Null\n$start = Join-Path $dir 'start.cmd'\nif (-not (Test-Path $start)) {\n  Set-Content -Encoding ASCII -Path $start -Value @(\n    '@echo off',\n    'rem PAIR runs this script to bring up your OpenAI-compatible server when nothing',\n    'rem is answering on the engine port yet. If the server is already answering',\n    'rem http://127.0.0.1:<port>/v1/models, PAIR attaches to it and never runs this.',\n    'rem',\n    'rem PAIR passes: --host <host> --port <port> [extra launch arguments]',\n    'rem Start the server in the background and exit. PAIR then waits for /v1/models.',\n    'rem Leave this as-is if you start the server yourself.',\n    'rem Example:',\n    'rem   start \"\" /b C:\\my-engine\\serve.exe %*',\n    'exit /b 0')\n}\n$stop = Join-Path $dir 'stop.cmd'\nif (-not (Test-Path $stop)) {\n  Set-Content -Encoding ASCII -Path $stop -Value @(\n    '@echo off',\n    'rem PAIR runs this script when you stop the engine in PAIR. Leave it as-is if',\n    'rem PAIR should never stop a server you manage yourself.',\n    'exit /b 0')\n} }",
+          "{install_dir}"
+        ],
+        "mode": "user"
+      },
+      "runtime": {
+        "cli": "{install_dir}\\start.cmd",
+        "stop": {
+          "cmd": [
+            "{install_dir}\\stop.cmd"
+          ],
+          "grace_s": 15
+        }
+      }
+    }
+  },
+  "actions": {
+    "list_models": {
+      "description": "List the models the server serves (OpenAI GET /v1/models).",
+      "http": {
+        "method": "GET",
+        "path": "/v1/models"
+      },
+      "result": {
+        "array": "data",
+        "field": "id"
+      }
+    },
+    "chat": {
+      "description": "OpenAI-compatible chat completion (params: {\"model\": \"<name>\", \"messages\": [...]}).",
+      "http": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body_schema": {
+          "model": "string",
+          "messages": "array"
+        }
+      }
+    }
+  }
+}

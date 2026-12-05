@@ -184,7 +184,11 @@ async function click(label: string) {
     await act(() => button(label).click())
 }
 
-describe.each(EngineTypes)('%s model lifecycle controls', engine => {
+// An OpenAI-compatible server decides its own models, so it has no model
+// lifecycle controls; it is covered on its own below.
+const ENGINES_WITH_MODEL_CONTROLS = EngineTypes.filter(engine => engine !== 'openai')
+
+describe.each(ENGINES_WITH_MODEL_CONTROLS)('%s model lifecycle controls', engine => {
     it.each<EngineProcessStatus>(['stopped', 'stopping'])(
         'forgets an open catalog after %s, so restarting does not reopen it',
         async status => {
@@ -253,6 +257,21 @@ describe.each(EngineTypes)('%s model lifecycle controls', engine => {
         )
         expect(host.querySelector('[role="dialog"]')).toBeNull()
     })
+})
+
+describe('OpenAI-compatible model list', () => {
+    it.each<ModelItemStatus>(['idle', 'loaded'])(
+        'lists a %s model without Load, Eject, Delete or Add model',
+        async status => {
+            await render('openai', 'running', status)
+
+            expect(host.textContent).toContain('cached model')
+            const labels = Array.from(host.querySelectorAll('button')).map(b => b.textContent)
+            for (const label of ['Load', 'Eject', 'Delete', 'Add model']) {
+                expect(labels).not.toContain(label)
+            }
+        }
+    )
 })
 
 describe('LM Studio delete confirmation', () => {

@@ -200,9 +200,20 @@ func nameAndModel(action string) func(string) (string, map[string]any) {
 	}
 }
 
+// enginesWithoutModelOps are the engines whose own server decides which models
+// it serves. PAIR lists and routes to those models but has no load, eject,
+// delete or download action to send. It mirrors the desktop's
+// externallyManagedModels capability.
+var enginesWithoutModelOps = map[string]bool{
+	engines.NameOpenAI: true,
+}
+
 // modelActionWire builds the local engine:action envelope for a model
 // operation on a specific engine.
 func modelActionWire(engine, op, model string) (map[string]any, error) {
+	if enginesWithoutModelOps[engine] {
+		return nil, fmt.Errorf("%s manages its own models, so PAIR cannot %s one", engineDisplayName(engine), modelActions[op].what)
+	}
 	wire, ok := modelWires[engine]
 	if !ok {
 		return nil, fmt.Errorf("model operations are not supported for engine %q", engine)
