@@ -465,8 +465,7 @@ bundle. In the same change:
   `build/bin/`), with the `-X main.Version=…` ldflag;
 - inclusion in `installer/nvpair-setup.nsi` and `bom.md` (no firewall rule — no
   listener);
-- a bump declared in the pull request's release-intent block (see
-  `VERSIONING.md`);
+- a version bump described in the pull request (see `VERSIONING.md`);
 - the root `readme.md` binary inventory / architecture table.
 
 Launched on demand by `nvpair-ui-broker` (which expects workers as siblings in its CWD),

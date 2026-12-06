@@ -12,17 +12,17 @@ AI Router; NVIDIA has no role in its governance.
 
 ## How Changes Are Accepted
 
-Follow this process to land a change:
+Pull requests are open to collaborators only. Anyone else proposes a change
+by opening an issue, and the maintainer decides whether and how to make it.
 
-1. Open a pull request describing the problem and the observable outcome. If an
-   issue already covers it, link that issue.
-2. A maintainer reviews the change and merges it when it is ready.
+1. A collaborator opens a pull request describing the problem and the
+   observable outcome, linking any issue that covers it.
+2. The maintainer reviews the change and merges it when it is ready.
 3. Security-sensitive changes follow the private process in
-   [SECURITY.md](SECURITY.md) rather than a public pull request.
+   [SECURITY.md](SECURITY.md) rather than a public issue or pull request.
 
-This repository runs no automated checks on pull requests, so contributors run
-the checks documented in [CONTRIBUTING.md](CONTRIBUTING.md) and record the
-results in the request.
+Contributors run the checks documented in [CONTRIBUTING.md](CONTRIBUTING.md)
+and record the results in the pull request.
 
 ## Releases
 

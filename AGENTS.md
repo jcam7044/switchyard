@@ -164,8 +164,9 @@ On Windows, run the underlying npm and `go test` commands directly.
 - **Sign off every commit** with `git commit -s`. The Developer Certificate of
   Origin trailer has to match the commit author, so a missing or mismatched
   sign-off means rewriting the commit rather than fixing it in review.
-- **Prefer small, focused commits.** Work from a fork on a branch off `develop`, and
-  open a pull request; only maintainers merge.
+- **Prefer small, focused commits.** Pull requests are open to collaborators
+  only: work on a branch off `main` and open a pull request against `main`;
+  only the maintainer merges.
 
 ## Platform Support
 
@@ -182,9 +183,7 @@ Windows, Linux, and macOS, on x64 and arm64.
 - [Building and Running](docs/building.mdx) — prerequisites, source builds, and
   running the services without the desktop application
 - [CONTRIBUTING.md](CONTRIBUTING.md) — policy, pull requests, and review
-- [.cursor/rules/](.cursor/rules/) — the conventions this codebase enforces, and
-  [.cursor/skills/pair-github-pr/](.cursor/skills/pair-github-pr/) for filling in
-  a pull request's release-intent block
+- [.cursor/rules/](.cursor/rules/) — the conventions this codebase enforces
 - [SECURITY.md](SECURITY.md) — what Switchyard does and does not defend against
 - [Services](services/readme.md) and [Desktop](desktop/README.md) — component
   references, each indexing its own documents

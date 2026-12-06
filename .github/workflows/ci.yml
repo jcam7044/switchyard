@@ -13,8 +13,7 @@
 # request.
 name: CI
 
-# Pull requests target `develop`; periodic `develop` -> `main` merges are the
-# release cut. Both branches are gated identically.
+# Pull requests target `main`. `develop` is gated identically if it is used.
 on:
     pull_request:
         branches: [main, develop]

@@ -14,7 +14,13 @@ public issue or pull request.
 
 ## Before You Start
 
-Complete these checks before you open a change:
+**Pull requests are open to collaborators only.** Anyone can open an
+[issue](https://github.com/jcam7044/switchyard/issues) to report a bug or
+propose a change; the maintainer decides what lands and may invite regular
+contributors as collaborators. Under the Apache License 2.0 you are also free to
+fork Switchyard and change it in your own copy.
+
+Collaborators complete these checks before opening a change:
 
 - Search existing [issues](https://github.com/jcam7044/switchyard/issues)
   and pull requests.
@@ -278,12 +284,11 @@ notes are written from the merged pull requests and published on the
 
 ## Pull Requests
 
-Anyone may submit a pull request. Follow this checklist:
+Only collaborators can open pull requests; everyone else, open an issue
+instead. Follow this checklist:
 
-1. Fork the repository.
-2. Create a focused branch from `develop` in your fork, and open the pull
-   request against `develop`. That is the integration branch; `main` receives
-   `develop` periodically as a release cut.
+1. Create a focused branch from `main`.
+2. Open the pull request against `main`.
 3. Explain the problem and observable desired outcome.
 4. State what is intentionally in and out of scope.
 5. Add or update tests and documentation.
@@ -296,8 +301,7 @@ Anyone may submit a pull request. Follow this checklist:
    edits.
 10. Open the pull request against this repository for maintainer review.
 
-Work from a fork rather than creating branches in this repository. Only
-maintainers can merge into `main`.
+Only the maintainer merges into `main`.
 
 A useful pull-request description covers the following:
 
@@ -365,8 +369,8 @@ sign-off is rejected. It usually means the commit was authored under a
 different name or address than the one configured now.
 
 If you forget the flag, `git commit --amend -s` fixes the most recent commit and
-`git rebase --signoff develop` fixes every commit on your branch. Both rewrite
-history, so force-push the branch in your fork afterward.
+`git rebase --signoff main` fixes every commit on your branch. Both rewrite
+history, so force-push your branch afterward.
 
 This requirement is `--signoff`, which records the certification below. It is
 unrelated to `--gpg-sign` (`-S`), which cryptographically signs a commit and is
