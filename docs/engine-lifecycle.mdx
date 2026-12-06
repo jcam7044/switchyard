@@ -74,7 +74,7 @@ You can install a supported engine during first-run setup or later from
 
 When you install an engine, consider the following:
 
-- Choosing install makes it an **NVPAIR-installed** engine. Switchyard downloads it,
+- Choosing install makes it an **Switchyard-installed** engine. Switchyard downloads it,
   configures it, and owns it from then on.
 - A successful install **starts the engine** as part of the same flow, so you
   normally do not need a separate start step right after install.
@@ -174,7 +174,7 @@ catalogue remain visible while you retry the upstream search.
 
 ## Starting and Stopping an Engine
 
-Use the engine switch in **Engine settings** to start or stop an NVPAIR-installed
+Use the engine switch in **Engine settings** to start or stop an Switchyard-installed
 engine.
 
 - **Start** brings the engine up and marks it as something Switchyard should keep
@@ -231,7 +231,7 @@ LM Studio AppImage, open LM Studio if its version is only available while it
 is running. On Apple Silicon, a vLLM check also needs the installed
 vLLM-Metal package version.
 
-**Uninstall** removes the NVPAIR-installed copy of an engine, and applies only to
+**Uninstall** removes the Switchyard-installed copy of an engine, and applies only to
 an engine Switchyard installed. Use it when you no longer want Switchyard to own that engine
 on the machine.
 
@@ -255,7 +255,7 @@ deletes that folder with the rest of `~/.lmstudio`. A models folder outside
 Switchyard also leaves alone any engine you installed yourself. **Uninstall** acts only
 on a copy Switchyard installed. Remove the others with the engine's own uninstaller.
 
-Port changes for an NVPAIR-installed engine also live in **Engine settings**.
+Port changes for an Switchyard-installed engine also live in **Engine settings**.
 Prefer the controls in Switchyard over editing the engine's own config when Switchyard is
 managing it. If Switchyard **adopted** an engine that was already running, meaning it
 did not start the process, what it can do depends on how that engine is
@@ -296,7 +296,7 @@ eligible for a given request.
 
 ## What Persists Across Restarts
 
-Switchyard remembers whether each local NVPAIR-installed engine should be on or off.
+Switchyard remembers whether each local Switchyard-installed engine should be on or off.
 
 - When you quit or restart Switchyard, it stops running engines cleanly as part of
   shutdown.
@@ -359,7 +359,7 @@ to a cold model can therefore take longer.
 You can **delete** individual models from **Engine settings** when that engine
 exposes delete. That is not the same as uninstalling the engine. **Delete**
 removes one model's files through the engine, while **Uninstall** removes the
-NVPAIR-installed engine and leaves every model in place. Switchyard has no action that
+Switchyard-installed engine and leaves every model in place. Switchyard has no action that
 uninstalls every model at once.
 
 Applications need a **running** engine plus an available model. Copy API URLs
@@ -373,7 +373,7 @@ These habits avoid the most common engine problems:
 - Install Switchyard and prepare engines on **every** machine that should serve work.
 - To spread work across a cluster, put the **same model** on each eligible
   machine and keep a compatible engine running there.
-- Prefer Switchyard's engine controls for an NVPAIR-installed engine. Editing it by
+- Prefer Switchyard's engine controls for an Switchyard-installed engine. Editing it by
   hand alongside them can confuse ports and status.
 - If an engine switch or install seems stuck, open **Settings > Service**, check
   service health and logs, then retry. Refer to

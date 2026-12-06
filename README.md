@@ -81,7 +81,7 @@ usual prompts — on macOS that means dragging **Switchyard** to your
 **On Linux,** install the package from the directory you downloaded it into:
 
 ```bash
-sudo apt install ./NVPAIR-Setup-*.deb
+sudo apt install ./Switchyard-Setup-*.deb
 ```
 
 If you have kept more than one Switchyard package in that directory, install the one
@@ -177,9 +177,8 @@ keep your data.
 uninstaller stops Switchyard, removes its firewall rules, and asks whether to delete
 your data. Decline and it stays; accept and it is removed.
 
-**Linux.** `sudo apt remove nvpair` uninstalls the application and keeps your
-data. Use `sudo apt purge nvpair` to remove the data as well. Run
-`dpkg -l | grep -i pair` first if you need to confirm the installed package name.
+**Linux.** `sudo apt remove switchyard` uninstalls the application and keeps
+your data. Use `sudo apt purge switchyard` to remove the data as well.
 A purge removes the engines Switchyard installed under its own data directory, but not
 one a vendor installer placed in your home, as LM Studio does — uninstall that
 engine from Switchyard before removing the package, or use its own uninstaller.
@@ -192,9 +191,7 @@ the application:
 sudo "/Applications/Switchyard.app/Contents/Resources/installer-tools/uninstall-macos.sh"
 ```
 
-An install from before the app was renamed is still called `Switchyard.app`; use
-`/Applications/Switchyard.app` in the path instead. Add `--purge` to remove your data
-as well. Dragging Switchyard to the Trash instead
+Add `--purge` to remove your data as well. Dragging Switchyard to the Trash instead
 leaves the privileged helper registered, so use the uninstaller.
 
 Your data means settings, logs, cluster identity and certificates, and any engine
