@@ -8,6 +8,8 @@ import { destroyConnector } from '@/electron/connector'
 import type { UpdateStatus } from '@/shared/types/update'
 import pkg from '../../../package.json'
 import getErrorString from '@/shared/utils/get-error-string'
+import { canInstallUpdatesInApp, releasePageUrl } from '@/shared/constants/release'
+import { openExternalSafe } from '@/electron/open-external'
 import { notifyUpdateAvailable } from '@/electron/updater/update-notification'
 import {
     type UpdateOperation,
@@ -33,8 +35,11 @@ let status: UpdateStatus = {
     currentVersion: pkg.version,
     latestVersion: null,
     downloadPercent: null,
-    error: null
+    error: null,
+    manualDownloadUrl: null
 }
+
+const installsInApp = canInstallUpdatesInApp(process.platform)
 
 let activeUpdateOperation: UpdateOperation | null = null
 
@@ -152,8 +157,10 @@ export function initializeUpdater(): void {
             phase: 'available',
             latestVersion: info.version,
             downloadPercent: null,
-            error: null
+            error: null,
+            manualDownloadUrl: installsInApp ? null : releasePageUrl(info.version)
         })
+        if (!installsInApp) return
         // A previously downloaded update is still cached on disk; re-arm
         // electron-updater so `quitAndInstall` works and the install button
         // returns without a real re-download.
@@ -217,6 +224,11 @@ export async function downloadUpdate(): Promise<void> {
         return
     }
     if (!app.isPackaged) return
+    // Without in-app installs, "download" opens the release page instead.
+    if (status.manualDownloadUrl) {
+        openExternalSafe(status.manualDownloadUrl)
+        return
+    }
     // Re-entrancy guard: a second click while a download is in flight is a no-op.
     if (status.phase === 'downloading') return
     activeUpdateOperation = 'download'

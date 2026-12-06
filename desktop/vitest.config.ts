@@ -101,10 +101,12 @@ export default defineConfig({
                     // Run E2E sequentially to avoid port collisions and to
                     // keep the host's resource graph readable when triaging.
                     // Vitest 4 spelling of the former forks.singleFork: one
-                    // worker process, reused across files.
+                    // worker at a time, each file still isolated.
                     pool: 'forks',
                     maxWorkers: 1,
-                    isolate: false
+                    // Vitest 4 runs projects with different worker limits in
+                    // separate groups; E2E runs after the unit suite.
+                    sequence: { groupOrder: 1 }
                 }
             }
         ]

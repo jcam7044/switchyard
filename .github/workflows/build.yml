@@ -5,9 +5,7 @@
 #
 # These are verification and pull-request artifacts, never releases: every
 # target ends in `electron-builder --publish never`, and this workflow holds no
-# signing or publishing credentials. Signed releases are produced separately
-# from a tag, and are rebuilt from source rather than signing anything this
-# workflow produced.
+# publishing credentials. Releases are built from a version tag by release.yml.
 name: Build
 
 on:

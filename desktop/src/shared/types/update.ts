@@ -16,4 +16,9 @@ export interface UpdateStatus {
     latestVersion: string | null
     downloadPercent: number | null
     error: string | null
+    /**
+     * Set when this platform cannot install updates from inside the app (unsigned
+     * macOS builds): the page to download the new version from by hand.
+     */
+    manualDownloadUrl: string | null
 }

@@ -93,7 +93,9 @@ export default function ApplicationUpdatesCard() {
                                     size="small"
                                     onClick={runDownload}
                                 >
-                                    Download update
+                                    {status?.manualDownloadUrl
+                                        ? 'Open download page'
+                                        : 'Download update'}
                                 </Button>
                             )}
                             {showInstall && (

@@ -60,11 +60,13 @@ with no desktop — but neither is the ordinary way in. Those are covered in
 
 ### Download a release
 
-A released installer is signed, sets up the background services and the desktop
+A released installer sets up the background services and the desktop
 application together, and adds the firewall rules Switchyard needs on Windows. It also
-tells you when a newer release exists and installs it on your say-so from
-**Settings → Service**. A build you make yourself is unsigned and checks no
-update feed, so you would upgrade it by pulling and rebuilding.
+tells you when a newer release exists, from **Settings → Service**. On Linux and
+Windows it downloads and installs the update on your say-so; on macOS it opens
+the release page to download it, because installers are unsigned (see
+[Releasing](docs/releasing.md)). Windows SmartScreen and macOS Gatekeeper warn
+the first time you open an unsigned installer.
 
 Download Switchyard from the
 [GitHub releases page](https://github.com/jcam7044/switchyard/releases).
@@ -319,6 +321,7 @@ NVIDIA does not develop, maintain or support Switchyard.
 ## Contributing and governance
 
 - [Contributing](CONTRIBUTING.md)
+- [Releasing](docs/releasing.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Governance](GOVERNANCE.md)
 

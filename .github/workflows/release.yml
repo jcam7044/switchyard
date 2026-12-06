@@ -1,0 +1,136 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Jason Cameron
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds the installers for a version tag and publishes them as a draft GitHub
+# release. Installed copies of Switchyard read the release's latest*.yml files
+# to find updates, but only once the draft is published: review it, then select
+# Publish release. See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The tag names the version users are offered, and the app reports the
+  # version in desktop/package.json, so the two must agree.
+  check-version:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - id: version
+        shell: bash
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match desktop/package.json version $version"
+              exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        # `feed` marks the build whose latest*.yml the updater reads for
+        # that platform. Two builds of one platform write the same file
+        # name, so only one of them may publish it: Windows on Arm and
+        # Intel Macs are offered their installers on the release page.
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+            script: build:linux:x64
+            feed: true
+          - name: linux-arm64
+            os: ubuntu-latest
+            script: build:linux:arm64
+            feed: true
+          - name: win-x64
+            os: windows-latest
+            script: build:win:x64
+            feed: true
+          - name: win-arm64
+            os: windows-latest
+            script: build:win:arm64
+            feed: false
+          - name: mac-arm64
+            os: macos-latest
+            script: build:mac:arm64
+            feed: true
+          - name: mac-x64
+            os: macos-15-intel
+            script: build:mac:x64
+            feed: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: ./.github/actions/setup
+        with:
+          go: "true"
+
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fakeroot rpm
+
+      - run: npm --prefix desktop ci --prefer-offline
+
+      - name: Build ${{ matrix.name }}
+        run: npm --prefix desktop run ${{ matrix.script }}
+
+      - name: Collect release files
+        shell: bash
+        run: |
+          mkdir -p dist
+          find desktop/release -maxdepth 3 -type f \
+              \( -name '*.deb' -o -name '*.exe' -o -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' \) \
+              -exec cp {} dist/ \;
+          if [ '${{ matrix.feed }}' = 'true' ]; then
+              find desktop/release -maxdepth 3 -type f -name 'latest*.yml' -exec cp {} dist/ \;
+          fi
+          ls -la dist
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish draft release
+    needs: [check-version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          pattern: release-*
+          merge-multiple: true
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          ls -la dist
+          gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --title "Switchyard $VERSION" \
+              --generate-notes

@@ -21,18 +21,16 @@ Do not add or edit `services/changelog.md`.
 
 | Number | Lives in | Stamps | Bumped |
 | ------ | -------- | ------ | ------ |
-| release | `desktop/package.json` `version` | The app users install, the update feed, the GitHub release tag | Automatically: one PATCH forward whenever a release-intent block declares a release |
-| `services` | `services/versions.json` | The standalone services installer and Go `main.Version` | Declared in the release-intent block |
-| `components.*` | `services/versions.json` | Each binary's own `--version` | Declared in the release-intent block |
+| release | `desktop/package.json` `version` | The app users install, the update feed, the GitHub release tag | By the maintainer when cutting a release; see [Releasing](../docs/releasing.md) |
+| `services` | `services/versions.json` | The standalone services installer and Go `main.Version` | By the maintainer, from the impact described in the pull request |
+| `components.*` | `services/versions.json` | Each binary's own `--version` | By the maintainer, from the impact described in the pull request |
 
-Only the last two are declared, because only they carry SemVer meaning a human
-has to judge. The release version is a counter: it answers "which build is
+Only the last two carry SemVer meaning a human has to judge. The release version is a counter: it answers "which build is
 this?", not "how compatible is it?".
 
-A MINOR or MAJOR release version is a deliberate manual edit at cut time. The
-automation only ever moves it one PATCH forward, so it cannot promote a release
-on its own. Make the edit with `npm version <version> --no-git-tag-version` in
-`desktop/`, which also moves the two copies in `desktop/package-lock.json`.
+Set the release version with `npm version <version> --no-git-tag-version` in
+`desktop/`, which also moves the two copies in `desktop/package-lock.json`. The
+release tag must match it: see [Releasing](../docs/releasing.md).
 
 The release version and `services` are **not** held equal, and no attempt is
 made to align them. They version different artifacts.
@@ -67,15 +65,10 @@ a block where it is not.
 
 ## Declaring a version change
 
-Declare bumps in the `pair-release-intent:v1` block in your pull request
-description, using the tables above to pick the severity. **Do not edit
-`services/versions.json` or `CHANGELOG.md` by hand** — they are written by
-automation, and CI rejects a pull request that modifies them.
-
-Describe any user-facing change in the block's changelog title and body in plain
-terms; that text becomes the changelog entry verbatim, cited back to your pull
-request number. A reviewer should be able to see the version decision without
-inferring it from the diff.
+Describe in your pull request which components your change affects and whether
+each is a patch, minor or major change, using the tables above. The maintainer
+updates `services/versions.json` and `CHANGELOG.md` when cutting a release; do
+not edit them by hand.
 
 ## Verifying
 

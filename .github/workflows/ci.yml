@@ -31,10 +31,6 @@ concurrency:
 # Toolchain versions are declared once, in .github/actions/setup.
 
 jobs:
-    # Release-intent validation lives in release-intent-check.yml, not here: it
-    # also needs the `edited` pull request type, and re-running this whole gate
-    # on every description edit would rebuild six installers for a typo fix.
-
     # Dependency-free and therefore the cheapest gate: no npm install, no cache.
     # Deliberately unfiltered by path — a missing header can arrive anywhere.
     headers:

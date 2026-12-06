@@ -6,14 +6,15 @@
 // bundles into an application directory and, on the `build:win*` / `build:linux*`
 // scripts, an installer.
 //
-// Its installer targets are reference material rather than a distribution path:
-// signing and notarization live outside this repository, so anything built here
-// is unsigned. Released builds come from NVIDIA's own signed pipeline.
+// Switchyard's builds are unsigned. Releases are built from a version tag by
+// .github/workflows/release.yml and published to GitHub Releases; see
+// docs/releasing.md.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import type { Configuration } from 'electron-builder'
 import electronPkg from 'electron/package.json'
 import pkg from './package.json'
+import { RELEASE_REPOSITORY } from './src/shared/constants/release'
 // electron-builder loads this config through jiti, which does not resolve the
 // `@/*` TypeScript path alias. Import shared modules by relative path here (only
 // their type-only `@/` imports remain, and jiti erases those during the TS
@@ -239,9 +240,16 @@ const config: Configuration = {
     directories: {
         output
     },
-    // The public build never publishes. NVIDIA's update-feed publishing is
-    // layered on by internal-build/electron-builder.config.ts.
-    publish: null,
+    // The update feed: GitHub Releases on the Switchyard repository. Every build
+    // writes it into the app (resources/app-update.yml) and emits the latest*.yml
+    // files the updater reads, but the build scripts pass `--publish never`:
+    // .github/workflows/release.yml uploads a tagged release's files itself.
+    publish: {
+        provider: 'github',
+        owner: RELEASE_REPOSITORY.owner,
+        repo: RELEASE_REPOSITORY.repo,
+        releaseType: 'release'
+    },
     /**
      * Positive whitelist. The main/preload bundles inline every npm dep they
      * touch (electron.vite.config.ts does not externalize anything), so the
