@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Divider, Stack } from '@nvidia/foundations-react-core'
+import { EnginesWithoutUninstall } from '@/shared/constants/engines'
 import type { BackendInfo } from '@/ui/types/engine-info'
 import type { EngineProcessStatus } from '@/shared/types/engines'
 
@@ -210,7 +211,7 @@ export function BackendRow({
             <BackendFooter
                 backend={displayBackend}
                 targetOs={targetOs}
-                showUninstall={isLocalNode}
+                showUninstall={isLocalNode && !EnginesWithoutUninstall.includes(backend.type)}
                 disabled={controlsDisabled}
                 onUninstall={requestUninstall}
             />

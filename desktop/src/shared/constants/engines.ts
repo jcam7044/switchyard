@@ -23,6 +23,13 @@ export const EnabledEngineTypes: EngineType[] = [
  * cleared when it stops. Stopped engines keep that inventory internally; the UI
  * exposes model controls only while enabled.
  */
+/**
+ * Engines whose server the user runs and Switchyard only attaches to. Install
+ * writes just the start and stop scripts, so there is nothing for the user to
+ * uninstall, and doing so would also drop the saved API key.
+ */
+export const EnginesWithoutUninstall: readonly EngineType[] = ['openai']
+
 export const EnginesListingModelsWhenStopped: readonly EngineType[] = ['vllm']
 
 /**
