@@ -8,8 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 > **Generated file.** Run `cd desktop && npm run licenses` after changing Go
 > modules, npm dependencies, Electron, or license-generation logic.
 
-NVIDIA Personal AI Router is distributed under the Apache License 2.0 (see
-`LICENSE`). It incorporates the third-party open-source software listed below.
+Switchyard is based on NVIDIA Personal AI Router and is distributed under the
+Apache License 2.0 (see `LICENSE`). It incorporates the third-party open-source software listed below.
 Each component is the property of its respective copyright holders and is
 distributed under its own license; the full license text for each component is
 reproduced in this file.
