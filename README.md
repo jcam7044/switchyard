@@ -64,9 +64,9 @@ A released installer sets up the background services and the desktop
 application together, and adds the firewall rules Switchyard needs on Windows. It also
 tells you when a newer release exists, from **Settings → Service**. On Linux and
 Windows it downloads and installs the update on your say-so; on macOS it opens
-the release page to download it, because installers are unsigned (see
-[Releasing](docs/releasing.md)). Windows SmartScreen and macOS Gatekeeper warn
-the first time you open an unsigned installer.
+the release page to download it, because releases use no signing certificate (see
+[Releasing](docs/releasing.md)). For the same reason, Windows SmartScreen and
+macOS Gatekeeper warn the first time you open a download.
 
 Download Switchyard from the
 [GitHub releases page](https://github.com/jcam7044/switchyard/releases).
@@ -79,6 +79,10 @@ Release downloads include:
 **On Windows and macOS,** double-click the download and follow the installer's
 usual prompts — on macOS that means dragging **Switchyard** to your
 **Applications** folder.
+
+**The first time you open it on macOS,** you are told that Apple could not verify
+the app. Select **Done**, then open **System Settings → Privacy & Security** and
+select **Open Anyway** next to Switchyard.
 
 **On Linux,** install the package from the directory you downloaded it into:
 

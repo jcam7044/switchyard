@@ -227,7 +227,8 @@ any non-zero `socketfilterfw` exit.
 - `electron-builder.config.ts` bundles the binaries + plist via `mac.extraFiles`.
 - Official (signed) builds sign each helper binary individually with hardened
   runtime **before** the app, alongside the modular binaries. The public build
-  is unsigned.
+  is signed ad hoc, which does not satisfy the requirements above, so the helper
+  does not work in it.
 - macOS packaging requires `swiftc`; build environments should verify it with
   `xcrun --find swiftc`.
 
@@ -283,11 +284,11 @@ The command compiles a temporary validator with the same `HelperProtocol.swift`
 used by both helpers. It verifies each helper and the app against their complete
 pinned requirements with `codesign --verify --strict --all-architectures`.
 It does not register the helper, modify signatures, or change firewall rules.
-Unsigned public builds are expected to fail this release check.
+Public builds, signed ad hoc, are expected to fail this release check.
 
 Release maintainers must integrate this check into the signing pipeline after
 the final signing pass; adding the validator to the source tree does not wire
-it into release signing. The public build remains unsigned. Run the check again
+it into release signing. The public build remains signed ad hoc. Run the check again
 against the app extracted from each final DMG and ZIP before publishing.
 General app signature verification
 alone is insufficient: a valid NVIDIA signature can still have an identifier

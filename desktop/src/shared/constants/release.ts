@@ -17,9 +17,11 @@ export function releasePageUrl(version: string): string {
 
 /**
  * Whether the platform can install an update from inside the app. macOS only
- * installs an update into a code-signed app, and Switchyard's macOS builds are
- * unsigned, so on macOS the updater reports a new version and opens its release
- * page instead. Set this to true for macOS once builds are signed and notarized.
+ * installs an update signed by the same identity as the running app, and
+ * Switchyard's macOS builds are signed ad hoc, which carries no identity. On
+ * macOS the updater therefore reports a new version and opens its release page
+ * instead. Set this to true for macOS once builds use a Developer ID certificate
+ * and are notarized.
  */
 export function canInstallUpdatesInApp(platform: string): boolean {
     return platform !== 'darwin'

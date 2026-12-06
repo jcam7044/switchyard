@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Unsigned installer builds on GitHub-hosted runners.
+# Installer builds on GitHub-hosted runners, made without a signing certificate.
 #
 # These are verification and pull-request artifacts, never releases: every
 # target ends in `electron-builder --publish never`, and this workflow holds no
@@ -95,7 +95,12 @@ jobs:
 
             - run: npm --prefix desktop ci --prefer-offline
 
+            # electron-builder skips macOS signing on pull requests to protect
+            # certificates. This workflow has none: the app is signed ad hoc,
+            # and the build fails without that signature.
             - name: Build ${{ matrix.name }}
+              env:
+                  CSC_FOR_PULL_REQUEST: 'true'
               run: npm --prefix desktop run ${{ matrix.script }}
 
             - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

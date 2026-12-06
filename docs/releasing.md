@@ -49,11 +49,11 @@ version rather than deleting it.
 
 ## What each platform does
 
-| Platform       | Update                                                                                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux (`.deb`) | Downloads in the app and asks for an administrator password to install.                                                                                                            |
-| Windows        | Downloads and installs in the app. The installer is unsigned, so Windows SmartScreen warns on a first install.                                                                     |
-| macOS          | The app reports the new version and **Open download page** opens the release; replace the app with the new `.dmg` by hand. macOS installs updates in the app only for signed apps. |
+| Platform       | Update                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Linux (`.deb`) | Downloads in the app and asks for an administrator password to install.                                                                                                  |
+| Windows        | Downloads and installs in the app. The installer is unsigned, so Windows SmartScreen warns on a first install.                                                           |
+| macOS          | The app reports the new version and **Open download page** opens the release; replace the app with the new `.dmg` by hand. In-app updates need a Developer ID signature. |
 
 Only one build per platform can publish the updater's file for that platform,
 so the feed carries Linux x64 and arm64, Windows x64 and Apple Silicon macOS.
@@ -68,12 +68,26 @@ arrive through the updater.
 
 ## Signing
 
-Releases are unsigned. Signing removes the Windows SmartScreen warning and is
-required for in-app updates on macOS. To add it later:
+Releases use no signing certificate. Windows installers are unsigned. The macOS
+app is signed ad hoc, which needs no Apple account: it makes the app's signature
+valid, so macOS does not report a download as damaged, but it does not identify
+the developer. Users must still allow the app once under **System Settings →
+Privacy & Security → Open Anyway**, and may have to again for each new version.
+The build fails if the app's signature is invalid.
+
+The privileged firewall helper does not work in these builds, because it accepts
+only Developer ID signatures from the team set in
+`desktop/native/Shared/HelperProtocol.swift`.
+
+A certificate removes the Windows SmartScreen warning and the macOS approval
+step, and is required for in-app updates on macOS. To add one later:
 
 - **macOS:** join the Apple Developer Program, add the Developer ID certificate
-  and notarization credentials as repository secrets, sign and notarize in the
-  release workflow, and make `canInstallUpdatesInApp` in
-  `desktop/src/shared/constants/release.ts` return true for macOS.
+  and notarization credentials as repository secrets, and sign and notarize in
+  the release workflow with the hardened runtime on (`identity` and
+  `hardenedRuntime` in `desktop/electron-builder.config.ts`). Set
+  `teamIdentifier` in `HelperProtocol.swift` to your own Team ID, and make
+  `canInstallUpdatesInApp` in `desktop/src/shared/constants/release.ts` return
+  true for macOS.
 - **Windows:** use a code-signing certificate or Azure Trusted Signing in the
   Windows build steps.
