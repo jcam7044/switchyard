@@ -6,8 +6,9 @@
 // bundles into an application directory and, on the `build:win*` / `build:linux*`
 // scripts, an installer.
 //
-// Switchyard's builds are unsigned. Releases are built from a version tag by
-// .github/workflows/release.yml and published to GitHub Releases; see
+// Switchyard's builds use no signing certificate: Windows installers are
+// unsigned and the macOS app is signed ad hoc. Releases are built from a version
+// tag by .github/workflows/release.yml and published to GitHub Releases; see
 // docs/releasing.md.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -423,10 +424,15 @@ const config: Configuration = {
                 arch: selectedArchs
             }
         ],
-        // The public build is unsigned (`identity: null`); electron-builder
-        // performs no code signing. NVIDIA 3S signing + notarization (hardened
-        // runtime + entitlements) is layered on by internal-build.
-        identity: null,
+        // Ad hoc signature: no certificate, but it seals the finished bundle.
+        // Without it the app keeps only the signature of Electron's prebuilt
+        // executable, which does not match the bundle, and macOS reports a
+        // downloaded copy as damaged with no way to open it. The hardened runtime
+        // is only needed for notarization, and its library validation rejects
+        // ad hoc frameworks, so it stays off until a Developer ID certificate is
+        // used.
+        identity: '-',
+        hardenedRuntime: false,
         extraResources: [
             {
                 from: 'scripts/build/macos/uninstall.sh',

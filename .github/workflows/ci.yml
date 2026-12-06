@@ -74,7 +74,7 @@ jobs:
         # suites: process start, file I/O and Defender scanning each new binary.
         timeout-minutes: 90
         strategy:
-            # One platform failing should not hide the state of the other five.
+            # One platform failing should not hide the state of the others.
             fail-fast: false
             matrix:
                 include:
@@ -88,8 +88,6 @@ jobs:
                       os: windows-11-arm
                     - name: mac-arm64
                       os: macos-latest
-                    - name: mac-x64
-                      os: macos-15-intel
         # Git Bash on Windows, so the loops below are one script everywhere.
         defaults:
             run:

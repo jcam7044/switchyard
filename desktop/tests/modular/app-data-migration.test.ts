@@ -24,14 +24,14 @@ afterEach(() => {
 describe('app data migration', () => {
     it('moves the previous directory when the destination does not exist', () => {
         const root = createRoot()
-        const previousRoot = path.join(root, 'NVIDIA Corporation')
-        const sharedRoot = path.join(root, 'Nvidia Corporation')
-        const source = path.join(previousRoot, 'Switchyard')
+        const previousRoot = path.join(root, 'Nvidia Corporation')
+        const sharedRoot = path.join(root, 'Switchyard')
+        const source = path.join(previousRoot, 'Personal AI Router')
         const destination = path.join(sharedRoot, 'Switchyard')
         fs.mkdirSync(path.join(source, 'logs'), { recursive: true })
         fs.writeFileSync(path.join(source, 'logs', 'app.log'), 'existing log')
 
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard')
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard')
 
         expect(fs.existsSync(source)).toBe(false)
         expect(fs.readFileSync(path.join(destination, 'logs', 'app.log'), 'utf8')).toBe(
@@ -41,9 +41,9 @@ describe('app data migration', () => {
 
     it('merges into backend data without overwriting destination files', () => {
         const root = createRoot()
-        const previousRoot = path.join(root, 'NVIDIA Corporation')
-        const sharedRoot = path.join(root, 'Nvidia Corporation')
-        const source = path.join(previousRoot, 'Switchyard')
+        const previousRoot = path.join(root, 'Nvidia Corporation')
+        const sharedRoot = path.join(root, 'Switchyard')
+        const source = path.join(previousRoot, 'Personal AI Router')
         const destination = path.join(sharedRoot, 'Switchyard')
         fs.mkdirSync(path.join(source, 'config'), { recursive: true })
         fs.mkdirSync(path.join(destination, 'config'), { recursive: true })
@@ -52,7 +52,7 @@ describe('app data migration', () => {
         fs.writeFileSync(path.join(source, 'config', 'shared.json'), 'previous conflict')
         fs.writeFileSync(path.join(destination, 'config', 'shared.json'), 'current conflict')
 
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard')
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard')
 
         expect(fs.readFileSync(path.join(destination, 'config', 'ui.json'), 'utf8')).toBe(
             'previous'
@@ -72,12 +72,12 @@ describe('app data migration', () => {
         const root = createRoot()
         const previousRoot = path.join(root, 'old-vendor')
         const sharedRoot = path.join(root, 'new-vendor')
-        const source = path.join(previousRoot, 'Switchyard')
+        const source = path.join(previousRoot, 'Personal AI Router')
         const destination = path.join(sharedRoot, 'Switchyard')
         fs.mkdirSync(path.join(source, 'logs'), { recursive: true })
         fs.writeFileSync(path.join(source, 'logs', 'app.log'), 'existing log')
 
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard')
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard')
 
         expect(fs.existsSync(sharedRoot)).toBe(true)
         expect(fs.existsSync(source)).toBe(false)
@@ -90,14 +90,16 @@ describe('app data migration', () => {
         const root = createRoot()
         const previousRoot = path.join(root, 'old-vendor')
         const sharedRoot = path.join(root, 'new-vendor')
-        const source = path.join(previousRoot, 'Switchyard')
+        const source = path.join(previousRoot, 'Personal AI Router')
         const destination = path.join(sharedRoot, 'Switchyard')
         fs.mkdirSync(path.join(source, 'bin'), { recursive: true })
         fs.mkdirSync(path.join(source, 'config'))
         fs.writeFileSync(path.join(source, 'bin', 'nvpair.cmd'), 'launcher')
         fs.writeFileSync(path.join(source, 'config', 'ui.json'), 'previous')
 
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard', ['bin'])
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard', [
+            'bin'
+        ])
 
         expect(fs.readFileSync(path.join(destination, 'config', 'ui.json'), 'utf8')).toBe(
             'previous'
@@ -111,15 +113,15 @@ describe('app data migration', () => {
 
     it('is a no-op after a successful migration', () => {
         const root = createRoot()
-        const previousRoot = path.join(root, 'NVIDIA Corporation')
-        const sharedRoot = path.join(root, 'Nvidia Corporation')
-        const source = path.join(previousRoot, 'Switchyard')
+        const previousRoot = path.join(root, 'Nvidia Corporation')
+        const sharedRoot = path.join(root, 'Switchyard')
+        const source = path.join(previousRoot, 'Personal AI Router')
         const destinationFile = path.join(sharedRoot, 'Switchyard', 'state.json')
         fs.mkdirSync(source, { recursive: true })
         fs.writeFileSync(path.join(source, 'state.json'), 'state')
 
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard')
-        migrateAppDataDirectory(previousRoot, 'Switchyard', sharedRoot, 'Switchyard')
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard')
+        migrateAppDataDirectory(previousRoot, 'Personal AI Router', sharedRoot, 'Switchyard')
 
         expect(fs.readFileSync(destinationFile, 'utf8')).toBe('state')
         expect(fs.existsSync(source)).toBe(false)
