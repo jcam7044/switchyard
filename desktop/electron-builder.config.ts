@@ -62,7 +62,7 @@ const vcRedistProvenancePath = '../.build/vc-redist/manifest.json'
 // and mac.executableName names the bundle, `Switchyard.app`: those are what
 // Finder, the Dock, Launchpad, Spotlight, and the menu bar show, and
 // CFBundleDisplayName alone is ignored there. Linux keeps the technical name so
-// its install dir stays `/opt/Switchyard`, which the packaged `/usr/bin/nvpair`
+// its install dir stays `/opt/Switchyard`, which the packaged `/usr/bin/switchyard`
 // wrapper embeds.
 const packagingProductName =
     osSegment === 'windows' || osSegment === 'mac' ? APP_DISPLAY_NAME : APP_EXECUTABLE_NAME

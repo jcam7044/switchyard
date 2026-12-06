@@ -95,7 +95,7 @@ On packaged builds the app generates an `nvpair` launcher on PATH that execs
 `resources/cli-bin/nvpair-tui` (`src/electron/nvpair-command.ts`): a `.cmd`
 under `<userData>\bin` on Windows, with that directory appended to the per-user
 PATH, and a shell script in `~/.local/bin` or `/usr/local/bin` otherwise. The
-Debian package installs the same wrapper at `/usr/bin/nvpair`. The desktop entry
+Debian package installs the same wrapper at `/usr/bin/switchyard`. The desktop entry
 launches the GUI directly from `/opt` and does not go through the wrapper.
 
 Because the TUI starts its own broker, do not run it alongside the desktop app —

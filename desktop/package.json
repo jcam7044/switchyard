@@ -1,5 +1,5 @@
 {
-    "name": "nvpair",
+    "name": "switchyard",
     "version": "1.1.13",
     "description": "Switchyard: route OpenAI-compatible requests across your own machines",
     "engines": {
