@@ -1,6 +1,6 @@
 {
     "name": "switchyard",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "description": "Switchyard: route OpenAI-compatible requests across your own machines",
     "engines": {
         "node": ">=25.5.0"
