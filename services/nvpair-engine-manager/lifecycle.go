@@ -191,7 +191,10 @@ func (e *Executor) doStart(ctx context.Context, st *engineState, engine string, 
 	}
 	presence := e.reconcilePresence(ctx, engine, st, pathInstalled, port, true)
 	if presence.Identified {
-		if opts.RequireOwned {
+		// A server the user runs themselves (its stop may leave it running) is
+		// never owned by Switchyard: one already answering on the port is the
+		// server the user pointed it at, so it is adopted like any other start.
+		if opts.RequireOwned && !userRunServer(rt) {
 			return refuse(fmt.Errorf("cannot apply launch settings: another process already owns the server port"))
 		}
 		slog.Info("adopting already-running external engine", "engine", engine, "port", port)
@@ -1233,4 +1236,10 @@ func fileExists(p string) bool {
 	}
 	_, err := os.Stat(p)
 	return err == nil
+}
+
+// userRunServer reports an engine whose server the user runs and Switchyard
+// only attaches to, such as the OpenAI-compatible engine.
+func userRunServer(rt Runtime) bool {
+	return rt.Stop != nil && rt.Stop.MayLeaveRunning
 }

@@ -23,6 +23,7 @@ import (
 
 	"nvpair-shared/enginekey"
 	"nvpair-shared/engines"
+	settings "nvpair-shared/enginesettings"
 )
 
 // openAIServer stands in for a user's own OpenAI-compatible server: it answers
@@ -269,4 +270,32 @@ func TestOpenAIEngine_KeyFileLivesBesideTheScripts(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, filepath.Join(state.installDir, enginekey.FileName), enginekey.Path(ex.baseDir, engines.NameOpenAI), "the desktop app writes the key where the engine manager reads it")
+}
+
+// A user-run server keeps running while its port is changed in Settings. The
+// new port already answering is the server the user pointed Switchyard at, so
+// Switchyard attaches to it instead of refusing because it did not start it.
+func TestOpenAIEngine_ChangingThePortAttachesToTheServerAlreadyThere(t *testing.T) {
+	first := openAIServer(t, "old-model")
+	second := openAIServer(t, "new-model")
+	ex := openAIExecutor(t, portOf(t, first.URL))
+	ex.overrideDir = t.TempDir()
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+	require.NoError(t, ex.Start(context.Background(), engines.NameOpenAI))
+	state, err := ex.state(engines.NameOpenAI)
+	require.NoError(t, err)
+	before := ex.launchStateLocked(engines.NameOpenAI, state)
+	newPort := portOf(t, second.URL)
+	text := strings.ReplaceAll(before.LaunchText, strconv.Itoa(before.ServerPort), strconv.Itoa(newPort))
+
+	_, err = ex.ConfigureLaunch(t.Context(), settings.Configure{
+		Engine:   engines.NameOpenAI,
+		Settings: settings.Config{ServerPort: newPort, LaunchText: text},
+	}, func() error { return nil })
+
+	require.NoError(t, err, "a server already on the new port is the one the user chose")
+	st, err := ex.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.True(t, st.Running, "%+v", st)
+	assert.Equal(t, []string{"new-model"}, ex.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI])
 }
