@@ -48,7 +48,7 @@ jobs:
         runs-on: ${{ matrix.os }}
         timeout-minutes: 60
         strategy:
-            # One platform failing should not hide the state of the other five.
+            # One platform failing should not hide the state of the others.
             fail-fast: false
             matrix:
                 include:
@@ -67,9 +67,6 @@ jobs:
                     - name: mac-arm64
                       os: macos-latest
                       script: build:mac:arm64
-                    - name: mac-x64
-                      os: macos-15-intel
-                      script: build:mac:x64
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 

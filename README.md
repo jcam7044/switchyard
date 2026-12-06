@@ -35,7 +35,7 @@ configured client, model source, engine, and node is local.
 | | |
 | --- | --- |
 | **Operating systems** | Windows 11; Linux; macOS |
-| **Architectures** | x64 and arm64 on all three. Windows on ARM is experimental. |
+| **Architectures** | x64 and arm64 on Windows and Linux; Apple Silicon only on macOS. Windows on ARM is experimental. |
 | **Installers** | Windows `.exe`; Linux `.deb`; macOS `.dmg`. On other Linux distributions, [build from source](docs/building.mdx). |
 | **Mixing nodes** | Windows, Linux, and macOS nodes can all be paired with each other |
 | **Inference engines** | Ollama, LM Studio, llama.cpp, and vLLM (Linux with an NVIDIA GPU, or Apple Silicon macOS) |
@@ -74,7 +74,7 @@ Release downloads include:
 
 - a Windows installer;
 - a Debian package for Linux; and
-- a macOS disk image.
+- a macOS disk image for Apple Silicon Macs.
 
 **On Windows and macOS,** double-click the download and follow the installer's
 usual prompts — on macOS that means dragging **Switchyard** to your

@@ -47,9 +47,9 @@ jobs:
       fail-fast: true
       matrix:
         # `feed` marks the build whose latest*.yml the updater reads for
-        # that platform. Two builds of one platform write the same file
-        # name, so only one of them may publish it: Windows on Arm and
-        # Intel Macs are offered their installers on the release page.
+        # that platform. Both Windows builds write the same file name, so
+        # only one of them may publish it: the Windows on Arm installer is
+        # offered on the release page.
         include:
           - name: linux-x64
             os: ubuntu-latest
@@ -71,10 +71,6 @@ jobs:
             os: macos-latest
             script: build:mac:arm64
             feed: true
-          - name: mac-x64
-            os: macos-15-intel
-            script: build:mac:x64
-            feed: false
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 

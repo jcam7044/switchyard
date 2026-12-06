@@ -170,7 +170,8 @@ On Windows, run the underlying npm and `go test` commands directly.
 
 ## Platform Support
 
-Windows, Linux, and macOS, on x64 and arm64.
+Windows and Linux on x64 and arm64, and macOS on Apple Silicon. Intel Macs are
+not tested or released, though the source still builds for them.
 
 ## Where to Read Next
 

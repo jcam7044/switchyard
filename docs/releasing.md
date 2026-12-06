@@ -34,9 +34,9 @@ and GitHub Actions enabled for it.
    ```
 
    The **Release** workflow checks that the tag matches `desktop/package.json`,
-   builds Linux, Windows and macOS installers for x64 and arm64, and creates a
-   **draft** release with them and with release notes generated from the merged
-   pull requests.
+   builds Linux and Windows installers for x64 and arm64 and a macOS installer
+   for Apple Silicon, and creates a **draft** release with them and with release
+   notes generated from the merged pull requests.
 
 3. Open the draft on the releases page, check the notes and the files, and
    select **Publish release**. Installed copies find the update at their next
@@ -57,8 +57,10 @@ version rather than deleting it.
 
 Only one build per platform can publish the updater's file for that platform,
 so the feed carries Linux x64 and arm64, Windows x64 and Apple Silicon macOS.
-Windows on Arm installs the x64 update; Intel Macs see the new version and
-download it from the release page like other Macs.
+Windows on Arm installs the x64 update.
+
+Version 1.2.0 was the last with an installer for Intel Macs. A copy of it on an
+Intel Mac may still report newer versions, but they do not run there.
 
 ## Installs that predate the update feed
 
