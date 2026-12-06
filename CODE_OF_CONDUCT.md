@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Overview
 
-Define the code of conduct followed and enforced for NVIDIA Personal AI Router (PAIR).
+Define the code of conduct followed and enforced for Switchyard.
 
 ### Intended audience
 
@@ -68,8 +68,9 @@ further defined and clarified by project maintainers.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by contacting GitHub_Conduct@nvidia.com. All complaints will be reviewed and
-investigated and will result in a response that is deemed necessary and appropriate
+reported privately to the project maintainer,
+[@jcam7044](https://github.com/jcam7044), at the contact address on their
+GitHub profile. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate
 to the circumstances. The project team is obligated to maintain confidentiality with
 regard to the reporter of an incident. Further details of specific enforcement policies
 may be posted separately.

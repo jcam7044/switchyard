@@ -1,0 +1,15 @@
+Switchyard
+Copyright (c) 2026 Jason Cameron
+
+This product is a modified version of NVIDIA Personal AI Router
+(https://github.com/NVIDIA/Personal-AI-Router),
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES,
+licensed under the Apache License, Version 2.0.
+
+Files carrying an NVIDIA copyright line originate from that project; many have
+been modified for Switchyard. Changes made after the fork are
+Copyright (c) 2026 Jason Cameron and are recorded in this repository's git
+history. Files added for Switchyard carry Jason Cameron's copyright line.
+
+Switchyard is not affiliated with, endorsed by, or supported by NVIDIA.
+NVIDIA is a trademark of NVIDIA Corporation.

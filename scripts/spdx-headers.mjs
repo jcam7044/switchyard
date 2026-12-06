@@ -29,7 +29,11 @@ import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const COPYRIGHT_HOLDER = 'NVIDIA CORPORATION & AFFILIATES. All rights reserved.'
+// Files from upstream NVIDIA Personal AI Router keep NVIDIA's line; files added
+// for Switchyard carry the fork's, which --fix inserts. See NOTICE.
+const UPSTREAM_COPYRIGHT_HOLDER = 'NVIDIA CORPORATION & AFFILIATES. All rights reserved.'
+const COPYRIGHT_HOLDER = 'Jason Cameron'
+const ACCEPTED_COPYRIGHT_HOLDERS = new Set([UPSTREAM_COPYRIGHT_HOLDER, COPYRIGHT_HOLDER])
 const LICENSE_IDENTIFIER = 'Apache-2.0'
 
 // A header may sit below a shebang, an XML prologue, or YAML frontmatter, so the
@@ -146,6 +150,7 @@ const SKIPPED_EXTENSIONS = new Map([
 // Matched on the file name alone, in any directory.
 const SKIPPED_FILENAMES = new Map([
     ['LICENSE', 'the license text itself'],
+    ['NOTICE', 'the Apache-2.0 attribution notice, plain text by convention'],
     ['THIRD_PARTY_NOTICES.md', 'reproduces third-party license texts, so it carries no NVIDIA header'],
 ])
 
@@ -209,7 +214,7 @@ function inspect(text) {
     // Strip a block-comment terminator the tag regex swept up on a one-line header.
     const notice = copyright[1].replace(/\s*(-->|\*\/)\s*$/, '').trim()
     const parsed = notice.match(COPYRIGHT_TEXT)
-    if (parsed === null || parsed[1] !== COPYRIGHT_HOLDER) {
+    if (parsed === null || !ACCEPTED_COPYRIGHT_HOLDERS.has(parsed[1])) {
         return { state: 'review', detail: `nonstandard copyright line: ${notice}` }
     }
     return { state: 'ok' }

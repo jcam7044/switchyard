@@ -5,8 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # Security
 
-NVIDIA is dedicated to the security and trust of its software products and
-services, including Switchyard.
+Switchyard takes the security of the clusters it builds seriously. This
+document describes what it protects, what it does not, and how to report a
+vulnerability privately.
 
 **Do not report security vulnerabilities through public GitHub issues or pull requests.**
 See below for the appropriate disclosure procedure.

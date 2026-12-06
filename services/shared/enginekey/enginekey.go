@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-FileCopyrightText: Copyright (c) 2026 Jason Cameron
 // SPDX-License-Identifier: Apache-2.0
 
 // Package enginekey reads the API key a user-run engine's server requires.

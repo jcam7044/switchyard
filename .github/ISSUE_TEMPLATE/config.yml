@@ -4,8 +4,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://www.nvidia.com/en-us/security/report-vulnerability/
-    about: Report vulnerabilities privately to NVIDIA PSIRT. Do not open a public issue.
+    url: https://github.com/jcam7044/switchyard/security/advisories/new
+    about: Report vulnerabilities privately through GitHub. Do not open a public issue.
   - name: Support policy
-    url: https://github.com/NVIDIA/Personal-AI-Router/blob/main/SUPPORT.md
+    url: https://github.com/jcam7044/switchyard/blob/main/SUPPORT.md
     about: Review support scope and the correct public channel before filing.

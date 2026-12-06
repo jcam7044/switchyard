@@ -5,8 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # Governance
 
-Switchyard is developed through pull-request review.
-Project maintainers review proposed changes and merge them after acceptance.
+Switchyard is maintained by [@jcam7044](https://github.com/jcam7044) and
+developed through pull-request review. The maintainer reviews proposed changes
+and merges them after acceptance. It is an independent fork of NVIDIA Personal
+AI Router; NVIDIA has no role in its governance.
 
 ## How Changes Are Accepted
 

@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
 > Changes from upstream include a renamed app and an **OpenAI-compatible**
 > engine that routes to inference servers you run yourself; see
 > [OpenAI-compatible engines](docs/openai-compatible-engine.mdx). The git
-> history records every change made since the fork.
+> history records every change made since the fork; see [NOTICE](NOTICE).
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/security-policy-green.svg)](SECURITY.md)
@@ -312,20 +312,12 @@ Have a feature request or a workflow you want Switchyard to support? Open an
 [issue](https://github.com/jcam7044/switchyard/issues) and tell us how you
 would use it.
 
-## Development Team
+## Credits
 
-NVIDIA team members working on Switchyard:
-
-| Name | GitHub | Role |
-| --- | --- | --- |
-| Noah Tervalon (Terve) | [@Noah-Tervalon-Nvidia](https://github.com/Noah-Tervalon-Nvidia) | Switchyard Developer - Community Lead |
-| Chris Kelsey | [@ckelseynv](https://github.com/ckelseynv) | Switchyard Developer - UI/UX Lead |
-| Sherief Farouk | [@sherief-nv](https://github.com/sherief-nv) | Switchyard Developer - Scheduling, Team Lead |
-| Preston Goode | [@nv-pgoode](https://github.com/nv-pgoode) | Switchyard Developer - Engine Management Lead |
-| Kaylee Lubick | [@kjlubick](https://github.com/kjlubick) | Switchyard Developer - Security Lead |
-| Lucas Brodzinski | [@LB-NV](https://github.com/lb-nv) | Switchyard Technical Program Manager |
-| Ambrish Dantrey | [@adantrey](https://github.com/adantrey) | Switchyard Engineering Manager |
-| Seth Schneider | [@NV-sschneider](https://github.com/NV-sschneider) | Switchyard Product Manager |
+Switchyard is built on NVIDIA Personal AI Router, created by NVIDIA and its
+contributors. The original project, its team and its history are at
+[NVIDIA/Personal-AI-Router](https://github.com/NVIDIA/Personal-AI-Router).
+NVIDIA does not develop, maintain or support Switchyard.
 
 ## Contributing and governance
 
