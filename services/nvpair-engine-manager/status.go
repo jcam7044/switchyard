@@ -270,7 +270,7 @@ func (e *Executor) refreshPassiveStatus(engine string, st *engineState, key stat
 				refusedConfirmed = e.waitUnavailableContext(ctx, ready, key.port, presenceRefusalWindow)
 			}
 		case listenerProbeReachable:
-			identified = e.probe(ctx, ready, key.port)
+			identified = e.probe(ctx, engine, ready, key.port)
 		}
 	}
 	if ctx.Err() != nil {
@@ -418,7 +418,7 @@ func (e *Executor) reconcilePresence(ctx context.Context, engine string, st *eng
 		return presenceResult{Occupied: true}
 	}
 
-	identified := e.probe(ctx, ready, port)
+	identified := e.probe(ctx, engine, ready, port)
 	if !identified {
 		if running && adopted {
 			st.mu.Lock()

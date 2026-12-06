@@ -269,3 +269,35 @@ func TestExternalServer_FollowsReportedPortAndRunningState(t *testing.T) {
 
 	assert.Empty(t, b.regCache.Snapshot(), "an engine turned off is not advertised while its server still answers")
 }
+
+// TestCheckEngineHealth_SendsTheUserRunServersAPIKey covers a user-run server
+// that requires a key: without the key its health check fails and the engine
+// is never advertised, so the broker's check must carry the key the user saved.
+func TestCheckEngineHealth_SendsTheUserRunServersAPIKey(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer sk-home-lab" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer backend.Close()
+	_, portText, err := net.SplitHostPort(backend.Listener.Addr().String())
+	require.NoError(t, err)
+	port, err := strconv.Atoi(portText)
+	require.NoError(t, err)
+	profile, ok := engineProxyProfileFor("openai")
+	require.True(t, ok)
+	key := ""
+	previous := engineAPIKey
+	engineAPIKey = func(engine string) string {
+		assert.Equal(t, "openai", engine)
+		return key
+	}
+	t.Cleanup(func() { engineAPIKey = previous })
+
+	assert.False(t, checkEngineHealth(profile, backend.Client(), port), "without the key the server answers 401")
+
+	key = "sk-home-lab"
+	assert.True(t, checkEngineHealth(profile, backend.Client(), port), "with the saved key the server is healthy")
+}

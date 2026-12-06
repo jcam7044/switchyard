@@ -15,6 +15,8 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strconv"
+
+	"nvpair-shared/enginekey"
 )
 
 const engineIdentityProbeHeader = "X-NVPAIR-Engine-Identity-Probe"
@@ -167,6 +169,7 @@ func (f *facade) newLocalReverseProxy(target *url.URL) *httputil.ReverseProxy {
 			req.URL.Scheme = target.Scheme
 			req.URL.Host = target.Host
 			req.Host = target.Host
+			f.authorizeLocalBackend(req)
 		},
 		Transport: f.host.plainHTTPTransport(),
 		ErrorHandler: func(ew http.ResponseWriter, _ *http.Request, err error) {
@@ -198,4 +201,17 @@ func writeIngressError(w http.ResponseWriter, status int, code, msg string) {
 		body = []byte(`{"error":"ingress error"}`)
 	}
 	_, _ = w.Write(body)
+}
+
+// engineAPIKey returns the API key the user set for an engine's server on this
+// machine. A variable so tests can supply a key without the real data
+// directory.
+var engineAPIKey = enginekey.ReadDefault
+
+// authorizeLocalBackend adds this machine's API key for the engine's server to
+// a request bound for that server, replacing any Authorization header the
+// client sent: the key belongs to the server, and a client talks to Switchyard
+// without one. With no key set the request is unchanged.
+func (f *facade) authorizeLocalBackend(req *http.Request) {
+	enginekey.Authorize(req, engineAPIKey(f.profile.Name))
 }

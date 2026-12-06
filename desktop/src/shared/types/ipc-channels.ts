@@ -159,6 +159,12 @@ export interface IpcChannelMap {
      */
     'app:wipe-data': { request: void; response: void }
 
+    // -- API key for a user-run engine's server (stays on this machine) --
+    /** Whether a key is saved for the engine. The key itself never reaches the renderer. */
+    'engine-key:status': { request: string; response: boolean }
+    'engine-key:save': { request: { engine: string; key: string }; response: void }
+    'engine-key:clear': { request: string; response: void }
+
     // -- Auto-update (electron-updater, packaged builds only) --
     'update:get-status': { request: void; response: UpdateStatus }
     'update:check': { request: void; response: void }

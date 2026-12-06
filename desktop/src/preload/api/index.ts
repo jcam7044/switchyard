@@ -48,6 +48,15 @@ export interface IWindowApi {
      * first-run; unpackaged builds quit only. Requires UI confirmation first.
      */
     wipeAppData(): Promise<void>
+    /**
+     * The API key a user-run engine's server on this machine requires. The
+     * renderer can save or clear it and learn whether one is set, never read it.
+     */
+    engineApiKey: {
+        isSet(engine: string): Promise<boolean>
+        save(engine: string, key: string): Promise<void>
+        clear(engine: string): Promise<void>
+    }
 }
 
 export const windowApi: IWindowApi = {
@@ -65,5 +74,11 @@ export const windowApi: IWindowApi = {
         invokeAndUnwrap<void>(ipcRenderer.invoke('settings:set-hide-dock-icon', { enabled })),
     getWipePlan: () =>
         invokeAndUnwrap<{ willRelaunch: boolean }>(ipcRenderer.invoke('app:get-wipe-plan')),
-    wipeAppData: () => invokeAndUnwrap<void>(ipcRenderer.invoke('app:wipe-data'))
+    wipeAppData: () => invokeAndUnwrap<void>(ipcRenderer.invoke('app:wipe-data')),
+    engineApiKey: {
+        isSet: engine => invokeAndUnwrap<boolean>(ipcRenderer.invoke('engine-key:status', engine)),
+        save: (engine, key) =>
+            invokeAndUnwrap<void>(ipcRenderer.invoke('engine-key:save', { engine, key })),
+        clear: engine => invokeAndUnwrap<void>(ipcRenderer.invoke('engine-key:clear', engine))
+    }
 }

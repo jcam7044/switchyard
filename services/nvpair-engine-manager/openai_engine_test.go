@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"nvpair-shared/enginekey"
 	"nvpair-shared/engines"
 )
 
@@ -28,7 +29,18 @@ import (
 // the model list and nothing else.
 func openAIServer(t *testing.T, models ...string) *httptest.Server {
 	t.Helper()
+	return openAIServerWithKey(t, "", models...)
+}
+
+// openAIServerWithKey is openAIServer for a server that requires an API key:
+// with a non-empty key it answers 401 to any request without that bearer token.
+func openAIServerWithKey(t *testing.T, key string, models ...string) *httptest.Server {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if key != "" && r.Header.Get("Authorization") != "Bearer "+key {
+			http.Error(w, `{"error":"invalid api key"}`, http.StatusUnauthorized)
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/v1/models" {
 			http.NotFound(w, r)
 			return
@@ -225,4 +237,36 @@ func TestOpenAIEngine_IsNotRunningBeforeTheUserTurnsItOn(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, st.Installed)
 	assert.False(t, st.Running, "a server answering on the port is not a request to route to it (%+v)", st)
+}
+
+// TestOpenAIEngine_SendsTheAPIKeyItsServerRequires covers a server that
+// rejects requests without a key: until the user saves the key, Switchyard
+// cannot confirm the server and does not attach to it; once the key file is
+// written, the probes and the model list carry it and the engine runs.
+func TestOpenAIEngine_SendsTheAPIKeyItsServerRequires(t *testing.T) {
+	srv := openAIServerWithKey(t, "sk-home-lab", "keyed-model")
+	ex := openAIExecutor(t, portOf(t, srv.URL))
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+	state, err := ex.state(engines.NameOpenAI)
+	require.NoError(t, err)
+	state.plat.Runtime.Ready.TimeoutS = 1
+
+	require.Error(t, ex.Start(context.Background(), engines.NameOpenAI), "a server answering 401 is not ready")
+
+	require.NoError(t, os.WriteFile(enginekey.Path(ex.baseDir, engines.NameOpenAI), []byte("sk-home-lab\n"), 0o600))
+	require.NoError(t, ex.Start(context.Background(), engines.NameOpenAI))
+
+	st, err := ex.Status(engines.NameOpenAI)
+	require.NoError(t, err)
+	assert.True(t, st.Running, "with the key saved the server is attached (%+v)", st)
+	assert.Equal(t, []string{"keyed-model"}, ex.ModelsResult(context.Background()).ByEngine[engines.NameOpenAI], "the model list request carries the key")
+}
+
+func TestOpenAIEngine_KeyFileLivesBesideTheScripts(t *testing.T) {
+	ex := openAIExecutor(t, 0)
+	require.NoError(t, ex.Install(context.Background(), engines.NameOpenAI))
+	state, err := ex.state(engines.NameOpenAI)
+	require.NoError(t, err)
+
+	assert.Equal(t, filepath.Join(state.installDir, enginekey.FileName), enginekey.Path(ex.baseDir, engines.NameOpenAI), "the desktop app writes the key where the engine manager reads it")
 }

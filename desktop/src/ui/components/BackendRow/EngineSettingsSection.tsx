@@ -32,6 +32,7 @@ import { usePendingActionsStore } from '@/ui/stores/pending-actions.store'
 import { ConfirmModal } from '@/ui/components/ConfirmModal'
 import getErrorString from '@/shared/utils/get-error-string'
 import { engineManagerName } from '@/shared/utils/engines'
+import { EngineApiKeyField } from '@/ui/components/BackendRow/EngineApiKeyField'
 
 interface Draft {
     serverPort: string
@@ -244,6 +245,7 @@ export function EngineSettingsSection({
                         must be changed on the device running the engine.
                     </Text>
                 )}
+                {engineType === 'openai' && isLocalNode && <EngineApiKeyField engine={engine} />}
                 <Flex gap="3">
                     <FormField slotLabel="Server port">
                         <TextInput

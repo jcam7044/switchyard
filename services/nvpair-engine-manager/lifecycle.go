@@ -383,7 +383,7 @@ func (e *Executor) bringUpProcess(ctx context.Context, st *engineState, engine s
 		case <-readyCtx.Done():
 		}
 	}()
-	readyErr := e.waitReady(readyCtx, rt.Ready, port, began)
+	readyErr := e.waitReady(readyCtx, engine, rt.Ready, port, began)
 	select {
 	case <-proc.done:
 		readyErr = fmt.Errorf("process exited before readiness; check the launch options")
@@ -466,7 +466,7 @@ func (e *Executor) bringUpCommand(ctx context.Context, st *engineState, engine s
 		// official stop command before Start releases the lifecycle lock.
 		started = true
 	}
-	if err := e.waitReady(ctx, rt.Ready, port, time.Now()); err != nil {
+	if err := e.waitReady(ctx, engine, rt.Ready, port, time.Now()); err != nil {
 		werr := fmt.Errorf("engine %q did not become ready: %w", engine, err)
 		e.reportStartFailedUnlessShuttingDown(ctx, engine, werr)
 		e.emitState(engine)
@@ -1044,7 +1044,7 @@ func (e *Executor) runHealth(ctx context.Context, st *engineState, engine string
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			ok := e.probe(ctx, h, port)
+			ok := e.probe(ctx, engine, h, port)
 			st.mu.Lock()
 			// Bail if stopped or if a newer start superseded this loop —
 			// a stale loop must never write health for a later run.
@@ -1075,7 +1075,7 @@ func (e *Executor) runHealth(ctx context.Context, st *engineState, engine string
 
 // waitReady polls the readiness probe until it passes or the manifest's
 // allowance, counted from began, runs out.
-func (e *Executor) waitReady(ctx context.Context, p *Probe, port int, began time.Time) error {
+func (e *Executor) waitReady(ctx context.Context, engine string, p *Probe, port int, began time.Time) error {
 	if p == nil {
 		return nil
 	}
@@ -1085,7 +1085,7 @@ func (e *Executor) waitReady(ctx context.Context, p *Probe, port int, began time
 	}
 	deadline := began.Add(timeout)
 	for {
-		if e.probe(ctx, p, port) {
+		if e.probe(ctx, engine, p, port) {
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -1099,7 +1099,9 @@ func (e *Executor) waitReady(ctx context.Context, p *Probe, port int, began time
 	}
 }
 
-func (e *Executor) probe(ctx context.Context, p *Probe, port int) bool {
+// probe runs one readiness or health probe against engine's server, sending
+// the server's API key when the user has set one.
+func (e *Executor) probe(ctx context.Context, engine string, p *Probe, port int) bool {
 	if p == nil {
 		return true
 	}
@@ -1116,6 +1118,7 @@ func (e *Executor) probe(ctx context.Context, p *Probe, port int) bool {
 			return false
 		}
 		req.Header.Set(engineIdentityProbeHeader, "1")
+		e.authorize(req, engine)
 		resp, err := e.client.Do(req)
 		if err != nil {
 			return false

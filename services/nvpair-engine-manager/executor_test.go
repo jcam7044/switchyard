@@ -84,7 +84,7 @@ func TestWaitReady_CountsTheAllowanceFromWhenTheStartBegan(t *testing.T) {
 	began := time.Now().Add(-61 * time.Second)
 
 	finished := time.Now()
-	err := e.waitReady(t.Context(), probe, 1, began)
+	err := e.waitReady(t.Context(), "test", probe, 1, began)
 
 	require.Error(t, err)
 	assert.Less(t, time.Since(finished), 10*time.Second, "the allowance had already run out")

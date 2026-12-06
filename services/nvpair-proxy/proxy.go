@@ -853,6 +853,10 @@ type candidate struct {
 	id       string
 	url      *url.URL
 	peerUUID string
+	// localBackend marks this node's own engine server. Only requests to it
+	// carry the server's API key; a peer adds its own key at its ingress, and
+	// a manual node is someone else's server.
+	localBackend bool
 }
 
 // candidateTransport returns the reverse-proxy / model-list transport for a
@@ -1025,6 +1029,9 @@ func (f *facade) serveModelList(w http.ResponseWriter, r *http.Request, matchedR
 		upstream.Header.Del("Content-Length")
 		if upstream.Header.Get("Accept") == "" {
 			upstream.Header.Set("Accept", "application/json")
+		}
+		if cand.localBackend {
+			f.authorizeLocalBackend(upstream)
 		}
 
 		// A cluster-peer candidate is queried over mTLS to its promoted proxy;
@@ -1786,6 +1793,9 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				req.URL.Scheme = cand.url.Scheme
 				req.URL.Host = cand.url.Host
 				req.Host = cand.url.Host
+				if cand.localBackend {
+					f.authorizeLocalBackend(req)
+				}
 			},
 			// A remote cluster peer is dialed over mTLS (per-peer pinned config);
 			// self/manual candidates use the plain transport. See candidateTransport.
@@ -2111,8 +2121,10 @@ func (f *facade) resolveCandidates(model string) []candidate {
 		// TCP-probed), falling back to the first candidate; nil only when the
 		// node advertises no usable address.
 		var u *url.URL
+		localBackend := false
 		if n.Local {
 			u, _ = f.localBackendTarget()
+			localBackend = true
 		} else {
 			u = f.targetURL(n)
 		}
@@ -2134,6 +2146,7 @@ func (f *facade) resolveCandidates(model string) []candidate {
 				return
 			}
 			u = lb
+			localBackend = true
 		case p.mesh.HasPin(n.ClusterUUID):
 			// Reach this peer's proxy over mTLS using its current pin. Relay-fed
 			// remote records have already passed pinned-and-trusted admission;
@@ -2172,6 +2185,7 @@ func (f *facade) resolveCandidates(model string) []candidate {
 			id:                  n.ID,
 			url:                 u,
 			peerUUID:            peerUUID,
+			localBackend:        localBackend,
 		})
 	}
 

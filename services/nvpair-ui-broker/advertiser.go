@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"nvpair-shared/enginekey"
 	"nvpair-shared/httpcon"
 	"nvpair-shared/noderec"
 )
@@ -299,8 +300,20 @@ func (b *Broker) lmstudioProxyListenPort() int {
 // port, by probing the path its own liveness convention uses. The port is
 // resolved per poll (see localEnginePort) rather than hardcoded, so the proxy
 // is never mistaken for the engine it fronts.
+// engineAPIKey returns the API key the user set for a user-run engine's
+// server on this machine. A variable so tests can supply a key without
+// writing to the real data directory.
+var engineAPIKey = enginekey.ReadDefault
+
 func checkEngineHealth(profile engineProxyProfile, client *http.Client, port int) bool {
-	resp, err := client.Get(fmt.Sprintf("http://localhost:%d%s", port, profile.HealthProbePath))
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("http://localhost:%d%s", port, profile.HealthProbePath), nil)
+	if err != nil {
+		return false
+	}
+	if profile.ExternalServer {
+		enginekey.Authorize(req, engineAPIKey(profile.Name))
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return false
 	}

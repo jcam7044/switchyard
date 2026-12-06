@@ -39,7 +39,7 @@ func TestProbeHTTP_ReusesConnections(t *testing.T) {
 			probe := &Probe{HTTP: "http://127.0.0.1:{port}/api/version"}
 			const rounds = 32
 			for i := range rounds {
-				require.Equal(t, i%2 == 0, ex.probe(context.Background(), probe, 1), "poll (%v)", i)
+				require.Equal(t, i%2 == 0, ex.probe(context.Background(), "test", probe, 1), "poll (%v)", i)
 			}
 			require.Equal(t, int32(1), connections.Count(), "connection count after %d polls", rounds)
 		})
@@ -63,7 +63,7 @@ func TestProbeHTTP_MatchesJSONIdentity(t *testing.T) {
 				HTTP:      "http://127.0.0.1:{port}/props",
 				JSONMatch: &ProbeJSONMatch{Field: "service.role", Value: "router"},
 			}
-			require.Equal(t, want, ex.probe(context.Background(), probe, 1))
+			require.Equal(t, want, ex.probe(context.Background(), "test", probe, 1))
 		})
 	}
 
@@ -80,7 +80,7 @@ func TestProbeHTTP_BoundsBodyDrain(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusAccepted, Body: body, Header: make(http.Header)}, nil
 	})}}
 	probe := &Probe{HTTP: "http://127.0.0.1:{port}/", Status: http.StatusAccepted}
-	require.True(t, ex.probe(context.Background(), probe, 1), "body drain changed the configured HTTP status health result")
+	require.True(t, ex.probe(context.Background(), "test", probe, 1), "body drain changed the configured HTTP status health result")
 	require.NotEqual(t, 0, body.read, "body read")
 	require.LessOrEqual(t, body.read, 1<<20, "body read")
 	require.True(t, body.closed, "body read")
@@ -95,7 +95,7 @@ func TestProbeHTTP_RejectsOversizedJSONIdentityBody(t *testing.T) {
 		HTTP:      "http://127.0.0.1:{port}/",
 		JSONMatch: &ProbeJSONMatch{Field: "role", Value: "router"},
 	}
-	require.False(t, ex.probe(context.Background(), probe, 1), "oversized JSON identity body passed the probe")
+	require.False(t, ex.probe(context.Background(), "test", probe, 1), "oversized JSON identity body passed the probe")
 	require.NotZero(t, body.read, "body must be read")
 	require.LessOrEqual(t, body.read, 2*maxProbeJSONBytes+1, "body read must be bounded")
 	require.True(t, body.closed, "body must be closed")
@@ -111,7 +111,7 @@ func TestProbeHTTPBodyDrain_HonorsDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	require.True(t, ex.probe(ctx, probe, 1), "body drain changed the HTTP status health result")
+	require.True(t, ex.probe(ctx, "test", probe, 1), "body drain changed the HTTP status health result")
 	require.True(t, body.attempted, "stalled body did not drain and close within deadline (%v)", body)
 	require.True(t, body.closed, "stalled body did not drain and close within deadline (%v)", body)
 	require.LessOrEqual(t, time.Since(start), time.Second, "stalled body did not drain and close within deadline (%v)", body)

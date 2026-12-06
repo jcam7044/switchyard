@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"nvpair-shared/enginekey"
 	settings "nvpair-shared/enginesettings"
 	"os"
 	"path/filepath"
@@ -473,3 +474,11 @@ func startFailedID(engine string) string { return "engine-manager:start-failed:"
 func unhealthyID(engine string) string { return "engine-manager:unhealthy:" + engine }
 
 func exitedID(engine string) string { return "engine-manager:exited:" + engine }
+
+// authorize adds the API key the user set for engine's server, if any, to a
+// request this engine manager sends that server. The key is read on every
+// call so a key saved in Settings takes effect on the next probe, without a
+// restart.
+func (e *Executor) authorize(req *http.Request, engine string) {
+	enginekey.Authorize(req, enginekey.Read(e.baseDir, engine))
+}

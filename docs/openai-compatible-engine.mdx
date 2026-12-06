@@ -36,7 +36,9 @@ Install Switchyard on every machine that runs a server, then on each node:
    two scripts, `start` and `stop`, into Switchyard's engine directory
    (`engine-bin/openai` under the Switchyard data directory). It installs nothing else.
 2. Under **Settings**, set the **Server port** to the port your server listens on.
-3. Start the engine.
+3. If the server requires an API key, enter it under **Settings** in
+   **Server API key** and select **Save key**.
+4. Start the engine.
 
 If your server is already answering `/v1/models` on that port, Switchyard attaches to
 it and never runs the `start` script. This is the usual setup when the server
@@ -55,6 +57,23 @@ leaves the server running, the server keeps serving its own clients; Switchyard 
 stops sending it requests.
 
 Selecting **Install** again keeps scripts you have edited.
+
+## API keys
+
+Each node stores only the key for its own server, in
+`engine-bin/openai/api-key` under the Switchyard data directory, readable by
+your user alone. Switchyard sends it as `Authorization: Bearer <key>` on every
+request to that server: readiness and health checks, model listing, and
+inference. Any client's own `Authorization` header is replaced.
+
+The key never leaves the machine. When another node routes a request here, it
+arrives at this node's cluster port, and this node adds its own key before
+passing the request to its server. So any node can act as the router without
+holding the other nodes' keys. Manually added nodes are not your servers and
+receive the client's own header unchanged.
+
+Settings shows only whether a key is saved, never the key itself. Select
+**Remove** to stop sending one.
 
 ## Clients
 
