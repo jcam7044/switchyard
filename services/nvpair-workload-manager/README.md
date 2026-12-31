@@ -91,6 +91,8 @@ Defined in [`workload.go`](workload.go):
 | `seq` | Producer's event counter, from 1. Part of the dedup key, so a workload that returns to a placement it already had is not mistaken for a redelivery |
 | `performance` | Time to first output, generation time, and output tokens of a completed, streamed response; optional |
 | `failedOn` | Nodes that failed the request, including ones it failed over from; optional |
+| `alias` | Model alias the client requested; `model` is the one used. Optional |
+| `fallbackFrom` | Failures of the alias's other models, as `{model, nodeId}`; optional |
 
 Optional and nullable fields use pointers so a peer's payload round-trips without
 inventing zero values.

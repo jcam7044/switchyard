@@ -220,6 +220,9 @@ Errors originating on the peer are cleared by that peer.
 | `cluster:invite-status`     | `{ inviteId }`                   | `Invite`                  |
 | `cluster:respond-to-invite` | `{ inviteId, accept, pin? }`     | `Invite`                  |
 | `cluster:cancel-invite`     | `{ inviteId }`                   | `Invite`                  |
+| `cluster:get-model-aliases` | `void`                           | `ModelAlias[]`            |
+| `cluster:set-model-alias`   | `{ name, models, previousName? }` | `null`                    |
+| `cluster:remove-model-alias` | `{ name }`                       | `null`                    |
 | `cluster:abandon-if-solo`   | `void`                           | `null`                    |
 | `engines:get-initial`       | `void`                           | `EngineInitialState`      |
 | `engines:get-settings`      | `EngineSettingsTarget`           | `EngineSettingsSnapshot`  |

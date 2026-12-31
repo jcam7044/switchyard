@@ -145,6 +145,15 @@ function WorkloadItemCard({ workload }: { workload: Workload }) {
                         {formatModelDisplayName(workload.model, workload.engine)}
                     </Text>
                 </Flex>
+                {workload.alias && (
+                    <Text
+                        kind="body/regular/sm"
+                        className="text-subtle-color min-w-0 truncate"
+                        title={workload.alias}
+                    >
+                        Requested as {workload.alias}
+                    </Text>
+                )}
 
                 {(requestedFromNodeText || executionNodeText) && (
                     <Stack gap="0" className="mt-1">

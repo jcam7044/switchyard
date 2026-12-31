@@ -9,6 +9,7 @@ import type {
     ClusterNode,
     Invite
 } from '@/shared/types/cluster'
+import type { ModelAlias, ModelAliasEdit } from '@/shared/types/model-aliases'
 import type { NodeItem } from '@/shared/types/nodes'
 import type { ServiceError } from '@/shared/types/errors'
 import type { NodeItemMetrics } from '@/shared/types/metrics'
@@ -72,6 +73,15 @@ export interface IClusterApi {
     onPendingInvitesChanged(callback: (invites: Invite[]) => void): () => void
 }
 
+export interface IModelAliasesApi {
+    getAll(): Promise<ModelAlias[]>
+    /** Add or edit an alias. Rejects with a message to show the user. */
+    set(edit: ModelAliasEdit): Promise<void>
+    remove(name: string): Promise<void>
+    /** The aliases changed, here or on a paired node. */
+    onChanged(callback: (aliases: ModelAlias[]) => void): () => void
+}
+
 export interface IDiscoveryApi {
     /** List nodes discovered on the network that are available to invite. */
     getNodes(): Promise<AvailableNode[]>
@@ -117,6 +127,7 @@ export interface IPairApi {
     connection: IConnectionApi
     nodes: INodesApi
     cluster: IClusterApi
+    modelAliases: IModelAliasesApi
     discovery: IDiscoveryApi
     engines: IEngineApi
     workloads: IWorkloadsApi
@@ -163,6 +174,16 @@ export function createPairApi(transport: ServiceTransport): IPairApi {
             onInviteReceived: cb => transport.subscribePush('cluster:invite-received', cb),
             onPendingInvitesChanged: cb =>
                 transport.subscribePush('cluster:pending-invites-changed', cb)
+        },
+        modelAliases: {
+            getAll: () => transport.invoke('cluster:get-model-aliases'),
+            set: async edit => {
+                await transport.invoke('cluster:set-model-alias', edit)
+            },
+            remove: async name => {
+                await transport.invoke('cluster:remove-model-alias', { name })
+            },
+            onChanged: cb => transport.subscribePush('cluster:model-aliases-changed', cb)
         },
         discovery: {
             getNodes: () => transport.invoke('discovery:get-nodes'),

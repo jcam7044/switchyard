@@ -128,6 +128,9 @@ type engineProfile struct {
 	// MeasuresGeneration records speed and node failures on this engine's
 	// workloads. Only the user's own OpenAI-compatible servers are measured.
 	MeasuresGeneration bool
+
+	// SupportsAliases lets a request name one of the cluster's model aliases.
+	SupportsAliases bool
 }
 
 // ollamaBaseRoutes is the engine-specific surface that Ollama exposes before
@@ -238,6 +241,7 @@ func buildProfiles() []engineProfile {
 			ModelNaming:           exactID,
 			ReservedPersistedPort: 8101,
 			MeasuresGeneration:    true,
+			SupportsAliases:       true,
 		},
 	}
 }

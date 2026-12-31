@@ -68,7 +68,8 @@ func TestLifecycleMethods_MapNotificationsToWorkloadStates(t *testing.T) {
 // know would be lost there.
 func TestParseLifecycle_PreservesMeasurementsForPeers(t *testing.T) {
 	w, err := parseLifecycle(json.RawMessage(`{"workloadInfo":{"id":"1","model":"m","engine":"openai","state":"completed","originatedFrom":"node-a",` +
-		`"performance":{"firstTokenMs":300,"generationMs":2000,"outputTokens":80,"outputTokensEstimated":true},"failedOn":["node-b"]}}`))
+		`"performance":{"firstTokenMs":300,"generationMs":2000,"outputTokens":80,"outputTokensEstimated":true},"failedOn":["node-b"],` +
+		`"alias":"coder","fallbackFrom":[{"model":"m2","nodeId":"node-c"}]}}`))
 	require.NoError(t, err)
 
 	encoded, err := json.Marshal(w)
@@ -78,4 +79,6 @@ func TestParseLifecycle_PreservesMeasurementsForPeers(t *testing.T) {
 	require.NoError(t, json.Unmarshal(encoded, &got))
 	assert.Equal(t, map[string]any{"firstTokenMs": 300.0, "generationMs": 2000.0, "outputTokens": 80.0, "outputTokensEstimated": true}, got["performance"])
 	assert.Equal(t, []any{"node-b"}, got["failedOn"])
+	assert.Equal(t, "coder", got["alias"])
+	assert.Equal(t, []any{map[string]any{"model": "m2", "nodeId": "node-c"}}, got["fallbackFrom"])
 }

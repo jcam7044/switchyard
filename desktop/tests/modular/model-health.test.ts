@@ -96,6 +96,28 @@ describe('modelHealthForNode', () => {
         })
     })
 
+    it('counts an alias fallback against the model and node that failed', () => {
+        const fellBack = request({
+            model: 'model-b',
+            alias: 'coder',
+            scheduledOn: 'node-b',
+            fallbackFrom: [{ model: 'model-a', nodeId: 'node-a' }]
+        })
+
+        const onFailedNode = modelHealthForNode([fellBack], 'node-a', NOW)
+        expect([...onFailedNode.keys()]).toEqual(['model-a'])
+        expect(onFailedNode.get('model-a')).toMatchObject({
+            requests: 1,
+            failures: 1,
+            tokensPerSecond: null
+        })
+        expect(modelHealthForNode([fellBack], 'node-b', NOW).get('model-b')).toMatchObject({
+            requests: 1,
+            failures: 0,
+            tokensPerSecond: 40
+        })
+    })
+
     it('ignores requests that say nothing about the server', () => {
         const requests = [
             request({ state: 'cancelled' }),
@@ -169,10 +191,12 @@ describe('workload measurements from the broker', () => {
         scheduledOn: 'node-b',
         createdAt: 100,
         performance: { firstTokenMs: 300, generationMs: 2000, outputTokens: 80 },
-        failedOn: ['node-a']
+        failedOn: ['node-a'],
+        alias: 'coder',
+        fallbackFrom: [{ model: 'model-b', nodeId: 'node-c' }]
     }
 
-    it('keeps the speed and the nodes that failed', () => {
+    it('keeps the speed, the alias and the nodes that failed', () => {
         expect(parseWorkloadsInitial({ workloads: [wire] })[0]).toMatchObject({
             performance: {
                 firstTokenMs: 300,
@@ -180,7 +204,9 @@ describe('workload measurements from the broker', () => {
                 outputTokens: 80,
                 outputTokensEstimated: false
             },
-            failedOn: ['node-a']
+            failedOn: ['node-a'],
+            alias: 'coder',
+            fallbackFrom: [{ model: 'model-b', nodeId: 'node-c' }]
         })
     })
 

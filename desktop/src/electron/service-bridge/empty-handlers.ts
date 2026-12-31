@@ -28,7 +28,13 @@ import {
 } from './modular-state'
 
 import type { JsonObject, JsonValue } from './json-rpc-subprocess'
-import { emptyInvite, parseClusterNodes, parseInvite, parseNodeIdentity } from './cluster-json'
+import {
+    emptyInvite,
+    parseClusterNodes,
+    parseInvite,
+    parseModelAliases,
+    parseNodeIdentity
+} from './cluster-json'
 
 type BridgeHandler<C extends WsInvokeChannel> = (
     payload?: WsInvokeRequest<C>
@@ -600,6 +606,24 @@ async function handleClusterGetInitial(): Promise<ClusterInitialSnapshot> {
     }
 }
 
+async function handleSetModelAlias(
+    payload?: WsInvokeRequest<'cluster:set-model-alias'>
+): Promise<null> {
+    if (!payload) throw new Error('A model alias is required')
+    const params: JsonObject = { name: payload.name, models: payload.models }
+    if (payload.previousName) params.previousName = payload.previousName
+    await callCluster('cluster:set-model-alias', params)
+    return null
+}
+
+async function handleRemoveModelAlias(
+    payload?: WsInvokeRequest<'cluster:remove-model-alias'>
+): Promise<null> {
+    if (!payload) throw new Error('A model alias is required')
+    await callCluster('cluster:remove-model-alias', { name: payload.name })
+    return null
+}
+
 async function handleErrorsGetInitial(): Promise<ServiceError[]> {
     const supervisor = getModularSupervisor()
     if (supervisor.hasProcess('broker')) {
@@ -802,6 +826,10 @@ const EMPTY_SERVICE_BRIDGE_HANDLERS: BridgeHandlerMap = {
     'cluster:respond-to-invite': payload => handleClusterRespondToInvite(payload),
     'cluster:cancel-invite': payload => handleClusterCancelInvite(payload),
     'cluster:abandon-if-solo': () => handleClusterAbandonIfSolo(),
+    'cluster:get-model-aliases': async () =>
+        parseModelAliases(await callCluster('cluster:get-model-aliases')),
+    'cluster:set-model-alias': payload => handleSetModelAlias(payload),
+    'cluster:remove-model-alias': payload => handleRemoveModelAlias(payload),
 
     'engines:get-initial': () => getModularBridgeState().getEngineInitialState(),
     'engines:get-settings': async payload =>

@@ -44,6 +44,7 @@
 - ⚠️ nvpair-proxy → node/selected
 - ⚠️ nvpair-proxy → node/set-local-backend
 - ⚠️ nvpair-proxy → node/set-local-models
+- ⚠️ nvpair-proxy → node/set-model-aliases
 - ⚠️ nvpair-ui-broker → discovery:unsubscribe
 - ⚠️ nvpair-ui-broker → engine:configure-launch
 - ⚠️ nvpair-ui-broker → engine:restart
@@ -64,16 +65,20 @@
 | `cluster:invite-canceled` | notification (we consume) | ✅ yes |
 | `cluster:invite-expired` | notification (we consume) | ✅ yes |
 | `cluster:invite-received` | notification (we consume) | ✅ yes |
+| `cluster:model-aliases-changed` | notification (we consume) | ✅ yes |
 | `cluster:trust-changed` | notification (we consume) | ➖ ignored |
 | `nodes:changed` | notification (we consume) | ✅ yes |
 | `cluster:cancel-invite` | request (we call) | ✅ yes |
 | `cluster:create` | request (we call) | ✅ yes |
+| `cluster:get-model-aliases` | request (we call) | ✅ yes |
 | `cluster:get-node-id` | request (we call) | ✅ yes |
 | `cluster:invite-node` | request (we call) | ✅ yes |
 | `cluster:invite-status` | request (we call) | ✅ yes |
 | `cluster:leave` | request (we call) | ✅ yes |
+| `cluster:remove-model-alias` | request (we call) | ✅ yes |
 | `cluster:respond-to-invite` | request (we call) | ✅ yes |
 | `cluster:set-identity` | request (we call) | ✅ yes |
+| `cluster:set-model-alias` | request (we call) | ✅ yes |
 | `nodes:get-initial` | request (we call) | ✅ yes |
 | `nodes:remove` | request (we call) | ✅ yes |
 
@@ -229,6 +234,7 @@
 | `node/selected` | request (we call) | ⚠️ not called |
 | `node/set-local-backend` | request (we call) | ⚠️ not called |
 | `node/set-local-models` | request (we call) | ⚠️ not called |
+| `node/set-model-aliases` | request (we call) | ⚠️ not called |
 | `node/set-priority` | request (we call) | ✅ yes |
 | `nodes/list` | request (we call) | ✅ yes |
 

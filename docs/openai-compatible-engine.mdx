@@ -41,6 +41,34 @@ them, and the results are shared with the rest of the cluster. Every node that
 receives or displays requests needs a version of Switchyard with this feature.
 These numbers do not affect which node a request goes to.
 
+## Model aliases
+
+An alias is a name of your own, such as `coder`, that stands for one or more
+models. Point your apps at the alias, and you can change the model behind it
+without changing the apps.
+
+Add, edit and remove aliases under **Settings** > **Model aliases**. List the
+models in order of preference, by the exact IDs the servers report. For each
+request to an alias, Switchyard:
+
+1. uses the first model in the list that a running node serves, choosing among
+   that model's nodes as usual;
+2. moves on to the next model when none of the nodes serving it can answer.
+   Invalid requests are not retried with another model.
+
+Available aliases appear in `GET /v1/models` along with the real models. Exact
+model IDs keep working, and a model that a server really lists always wins over
+an alias of the same name. Jobs show the model that was used and the alias that
+was requested. Responses are passed on unchanged, so their `model` field usually
+names the real model.
+
+Aliases apply only to this engine, and only to requests sent to a node's proxy.
+They are shared with every paired node: an edit reaches running nodes right
+away and the others when they return. If two nodes edit the same alias, the
+latest edit wins. A node keeps its aliases when it leaves the cluster, and they
+work on an unpaired node too. Every node that receives requests needs a version
+of Switchyard with this feature.
+
 ## What the server must provide
 
 - `GET /v1/models` that returns `200` and an OpenAI model list
@@ -102,4 +130,5 @@ Settings shows only whether a key is saved, never the key itself. Select
 ## Clients
 
 Point OpenAI clients at Switchyard's proxy for this engine, `http://127.0.0.1:8100/v1`
-by default, on any node. Use a model ID exactly as the server lists it.
+by default, on any node. Use a model ID exactly as the server lists it, or a
+[model alias](#model-aliases).

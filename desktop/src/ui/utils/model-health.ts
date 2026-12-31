@@ -23,6 +23,13 @@ export interface ModelHealth extends Speed {
     failures: number
 }
 
+/** What one request showed about one model on one node. */
+interface NodeRequest {
+    completedAt: number
+    failed: boolean
+    performance?: WorkloadPerformance
+}
+
 function median(values: number[]): number | null {
     if (values.length === 0) return null
     const sorted = [...values].sort((a, b) => a - b)
@@ -52,31 +59,36 @@ export function modelHealthForNode(
     nodeId: string,
     now: number
 ): Map<string, ModelHealth> {
-    const byModel = new Map<string, Workload[]>()
+    const byModel = new Map<string, NodeRequest[]>()
+    const add = (model: string, request: NodeRequest) => {
+        const list = byModel.get(model)
+        if (list) list.push(request)
+        else byModel.set(model, [request])
+    }
     for (const workload of workloads) {
         if (workload.engine !== 'openai' || workload.completedAt === null) continue
         if (now - workload.completedAt > MAX_AGE_MS) continue
+        const { completedAt } = workload
         const failed = workload.failedOn?.includes(nodeId) ?? false
         const served = workload.state === 'completed' && workload.scheduledOn === nodeId
-        if (!failed && !served) continue
-        const list = byModel.get(workload.model)
-        if (list) list.push(workload)
-        else byModel.set(workload.model, [workload])
+        if (failed || served) {
+            // A request that failed here and was answered elsewhere was timed there.
+            const performance = workload.scheduledOn === nodeId ? workload.performance : undefined
+            add(workload.model, { completedAt, failed, performance })
+        }
+        for (const failure of workload.fallbackFrom ?? []) {
+            if (failure.nodeId === nodeId) add(failure.model, { completedAt, failed: true })
+        }
     }
 
     const health = new Map<string, ModelHealth>()
     for (const [model, all] of byModel) {
-        const recent = all
-            .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))
-            .slice(0, MAX_REQUESTS)
-        // A request that failed here and was answered elsewhere was timed there.
-        const timed = recent.flatMap(w =>
-            w.performance && w.scheduledOn === nodeId ? [w.performance] : []
-        )
+        const recent = all.sort((a, b) => b.completedAt - a.completedAt).slice(0, MAX_REQUESTS)
+        const timed = recent.flatMap(r => (r.performance ? [r.performance] : []))
         const withSpeed = timed.filter(hasSpeed)
         health.set(model, {
             requests: recent.length,
-            failures: recent.filter(w => w.failedOn?.includes(nodeId)).length,
+            failures: recent.filter(r => r.failed).length,
             tokensPerSecond: median(withSpeed.map(tokensPerSecond)),
             speedEstimated: withSpeed.some(p => p.outputTokensEstimated),
             firstTokenMs: median(timed.map(p => p.firstTokenMs))

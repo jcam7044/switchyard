@@ -33,10 +33,19 @@ export interface Workload {
     /** Speed of a completed, streamed response. Measured for OpenAI-compatible servers only. */
     performance?: WorkloadPerformance
     /**
-     * Nodes that failed this request. A request that failed over completes on
+     * Nodes where `model` failed this request. A request that failed over completes on
      * another node, so `state` alone would hide the failure.
      */
     failedOn?: string[]
+    /** The model alias the client requested; `model` is the one used for it. */
+    alias?: string
+    /** Failures of the alias's other models, tried before or after `model`. */
+    fallbackFrom?: ModelFailure[]
+}
+
+export interface ModelFailure {
+    model: string
+    nodeId: string
 }
 
 export interface WorkloadPerformance {

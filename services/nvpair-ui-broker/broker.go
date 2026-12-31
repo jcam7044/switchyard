@@ -379,6 +379,9 @@ type Broker struct {
 	priorityGeneration uint64
 	priorityApplyMu    sync.Mutex
 
+	// aliasApplyMu serializes model alias deliveries to the proxy.
+	aliasApplyMu sync.Mutex
+
 	// schedulerFeedMu serializes scheduler initialization with live discovery
 	// and workload fanout. A restarted scheduler receives its active workload
 	// baseline before its discovery baseline, then only newer live events.
@@ -1331,6 +1334,7 @@ func (b *Broker) spawnClusterManager() (supervisedHandle, error) {
 	// scanner spawns first and mints its own node-id before cluster-manager
 	// writes identity.json, so on a fresh host its uuid= can start out diverged.
 	go b.convergeScannerIdentity()
+	go b.syncModelAliases(context.Background())
 	slog.Info("cluster-manager started", "path", b.clusterMgrPath, "pid", cm.cmd.Process.Pid)
 	return cm, nil
 }
@@ -2056,6 +2060,31 @@ func (b *Broker) replayProxyStateAfterSpawn() {
 	ctx, cancel := b.proxyBringUpContext()
 	defer cancel()
 	b.repushPriority(ctx)
+	b.syncModelAliases(ctx)
+}
+
+// syncModelAliases gives every live proxy the cluster manager's current model
+// aliases. It runs when either process starts and on every change. Each run
+// reads the aliases again under the lock, so the last delivery is the newest.
+// While the manager is down, a proxy keeps the aliases it already has.
+func (b *Broker) syncModelAliases(ctx context.Context) {
+	b.aliasApplyMu.Lock()
+	defer b.aliasApplyMu.Unlock()
+	cm := b.getClusterMgr()
+	targets := b.livePriorityTargets()
+	if cm == nil || len(targets) == 0 {
+		return
+	}
+	aliases, rpcErr, err := cm.Call(ctx, "cluster:get-model-aliases", nil)
+	if err != nil || rpcErr != nil {
+		slog.Warn("could not read model aliases", "err", err, "rpcErr", rpcErr)
+		return
+	}
+	for _, target := range targets {
+		if _, rpcErr, err := target.proxy.Call(ctx, "node/set-model-aliases", aliases); err != nil || rpcErr != nil {
+			slog.Warn("could not deliver model aliases to the proxy", "err", err, "rpcErr", rpcErr)
+		}
+	}
 }
 
 // repushPriority re-sends the cached ranking after a proxy (re)spawns, because
@@ -2930,6 +2959,10 @@ func (b *Broker) forwardClusterManagerNotification(method string, params json.Ra
 			b.persistClusterIdentity(id.ClusterID, id.ClusterFriendlyName)
 		}
 		b.applyClusterIdentityChange()
+	}
+	// Off the reader goroutine: the delivery waits on the manager's own reply.
+	if method == "cluster:model-aliases-changed" {
+		go b.syncModelAliases(context.Background())
 	}
 	// A pairing or removal changed the pin set. Withdraw stale proofs and
 	// measurements, then ask scanner to authenticate against current pins.

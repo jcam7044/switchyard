@@ -84,6 +84,8 @@ Tracks inference workloads cluster-wide as they are queued, executed, and retire
     outputTokensEstimated?: boolean
   }
   failedOn?: string[]     // Nodes that failed this request, each once. Optional/additive (§7.3).
+  alias?: string          // Model alias the client requested; `model` is the one used. Optional/additive (§7.3).
+  fallbackFrom?: { model: string; nodeId: string }[]  // Failures of the alias's other models. Optional/additive (§7.3).
 }
 ```
 

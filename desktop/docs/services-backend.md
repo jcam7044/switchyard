@@ -146,6 +146,7 @@ previews collected by services.
 | `cluster:invite-received`                            | Parse inbound invite                                                                                                            | `cluster:invite-received`                                 |
 | `cluster:invite-canceled` / `cluster:invite-expired` | Prune the canceled or timed-out inbound invite from the authoritative set                                                       | `cluster:pending-invites-changed`                         |
 | `cluster:identity-changed`                           | Persist local identity                                                                                                          | `connection:cluster-identity`                             |
+| `cluster:model-aliases-changed`                      | Push the full alias list to the renderer                                                                                        | `cluster:model-aliases-changed`                           |
 | `nodes:changed`                                      | Replace membership snapshot                                                                                                     | `nodes:changed`                                           |
 | `workloads:upsert` / `workloads:remove`              | Update workload catalog                                                                                                         | workload pushes                                           |
 

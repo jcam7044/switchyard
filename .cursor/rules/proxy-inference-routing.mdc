@@ -19,6 +19,11 @@ Empty and non-matching inventories are ineligible; an empty owner set returns a
 local `502` without contacting an engine. Ollama normalizes the implicit
 `:latest` tag; LM Studio and llama.cpp IDs match exactly.
 
+On the `openai` engine a request may name a model alias, an ordered list of
+models owned by `nvpair-cluster-manager`. The proxy tries the owners of each
+model in turn and rewrites the request's `model` for each attempt. An advertised
+model takes precedence over an alias of the same name.
+
 Within that eligible owner set, proxy target precedence is:
 
 1. explicit manual selection;

@@ -14,6 +14,7 @@ import { useEngineProgressStore } from '@/ui/stores/engine-progress.store'
 import { useEngineUpdateAvailableStore } from '@/ui/stores/engine-update-available.store'
 import { usePendingActionsStore } from '@/ui/stores/pending-actions.store'
 import { useDiscoveredNodesStore } from '@/ui/stores/discovered-nodes.store'
+import { useModelAliasesStore } from '@/ui/stores/model-aliases.store'
 import { useClusterInvitationsStore } from '@/ui/stores/cluster-invitations.store'
 import { useInferenceDemoStore } from '@/ui/stores/inference-demo.store'
 import { useServiceStatusStore } from '@/ui/stores/service-status.store'
@@ -65,6 +66,7 @@ async function initializeAllStores(): Promise<void> {
     await useNodesStore.getState().initialize()
     await useDiscoveredNodesStore.getState().initialize()
     await useClusterInvitationsStore.getState().initialize(clusterInitial)
+    await useModelAliasesStore.getState().initialize()
     useMetricsStore.getState().initialize()
 
     let engineInitial: EngineInitialState | undefined
@@ -111,6 +113,7 @@ function cleanupAllStores(): void {
     useNodesStore.getState().cleanup()
     useDiscoveredNodesStore.getState().cleanup()
     useClusterInvitationsStore.getState().cleanup()
+    useModelAliasesStore.getState().cleanup()
     useMetricsStore.getState().cleanup()
     useEngineStatusStore.getState().cleanup()
     useEngineModelsStore.getState().cleanup()
@@ -133,6 +136,7 @@ async function resyncAllStores(): Promise<void> {
     } else {
         await useClusterInvitationsStore.getState().refresh()
     }
+    await useModelAliasesStore.getState().refresh()
     await useWorkloadsStore.getState().refresh()
     useErrorsStore.getState().refresh()
     useMetricsStore.getState().clearAll()

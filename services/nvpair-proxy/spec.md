@@ -153,7 +153,7 @@ which takes one off and puts the other on.
 | Class | Addressed? | Examples |
 | --- | --- | --- |
 | Facade-scoped | yes | `ready`, `error`, `node/*`, `errors:*`, `set-port`, `discovery:subscribe`, `discovery:nodes` |
-| Process-scoped | no | `log/set-level`, `node/set-priority`, `workload:*`, `discovery:node-activity` |
+| Process-scoped | no | `log/set-level`, `node/set-priority`, `node/set-model-aliases`, `workload:*`, `discovery:node-activity` |
 | Bootstrap | names its engine in the payload | `facade/enable` |
 
 `facade/enable` is unaddressed because it runs *before* the facade it names
@@ -467,7 +467,7 @@ a placement it already used — `queued` on A, cleared, `queued` on A again, whi
 this loop produces routinely — would otherwise be indistinguishable from a
 redelivery and dropped by every peer.
 
-Workloads on the `openai` engine also carry two measurements. They are reported
+Workloads on the `openai` engine also carry measurements and alias details. They are reported
 only; node selection does not read them. No generated text is kept or logged.
 
 - `performance` is set on a completed response that was sent as an event stream:
@@ -481,6 +481,9 @@ only; node selection does not read them. No generated text is kept or logged.
   its answer. A request that failed over is `completed` on another node, so
   `state` alone hides this. Other 4xx statuses and a requester that left are not
   node failures.
+- `alias` is the alias the client requested, when it requested one; `model` is
+  always the model in use. `failedOn` covers `model` only, and `fallbackFrom`
+  lists failures of the alias's other models as `{model, nodeId}`.
 
 A job admitted but not yet dispatched has no execution node. Consumers must
 treat an absent `scheduledOn` as "not placed" rather than assuming a node.
@@ -560,6 +563,19 @@ a manual entry and its discovered record — is tried once. Order is §5 step 2'
 an eligible `node/select` pin, then the scheduler's list, then every remaining
 owner by stable id, so an owner the scheduler has not ranked stays routable as a
 last resort.
+
+#### Model aliases
+
+`node/set-model-aliases` (process-scoped, `{aliases: [{name, models}]}` →
+`{count}`) replaces the alias list. Only engines whose profile sets
+`SupportsAliases` (`openai`) use it.
+
+A name that some node advertises is always that model. Otherwise, a request for
+an alias gets the owners of each of its models in turn, each group in the usual
+order, so load never outranks the user's order. Failover crosses from one model
+to the next, with enough attempts to reach the last one. Each attempt sends the
+client's body with only the `model` value replaced. The model list (§5.10) adds
+every alias with at least one listed model.
 
 ### 5.10 Model-list aggregation
 

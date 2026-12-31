@@ -159,6 +159,18 @@ as a JSON-RPC `error`. See [Errors](#errors).
 //   (default 5m): the receiver expires it, clears the PIN prompt, and notifies the inviter
 //   (pairing phase "expire"); both push cluster:invite-expired (see below).
 
+// --- model aliases (shared by every member; also work unclustered) ---
+{"jsonrpc":"2.0","id":11,"method":"cluster:get-model-aliases"}
+//   -> {"aliases":[{"name":"coder","models":["model-a","model-b"]}]}   (sorted by name; models in order of preference)
+
+{"jsonrpc":"2.0","id":12,"method":"cluster:set-model-alias","params":{"name":"coder","models":["model-a"],"previousName":"code"}}
+//   -> the resulting list. previousName is the alias being edited; omit it to add one.
+//   A different previousName renames. Invalid, or a name already in use -> error -32602
+//   whose message can be shown to the user.
+
+{"jsonrpc":"2.0","id":13,"method":"cluster:remove-model-alias","params":{"name":"coder"}}
+//   -> the resulting list
+
 // --- logging ---
 {"jsonrpc":"2.0","id":9,"method":"log/set-level","params":{"level":"debug"}}
 ```
@@ -203,6 +215,9 @@ No `id`; never carry an error; handle them off your read loop.
 // The local clusterId originated here — i.e. after cluster:create, or after this node joined on accept.
 // Persist {clusterId, clusterFriendlyName} to nvpair-node-settings. NOT emitted for changes you drove via set-identity.
 {"jsonrpc":"2.0","method":"cluster:identity-changed","params":{"clusterId":"...","clusterFriendlyName":"..."}}
+
+// The model aliases changed, from an edit here or on a peer. Carries the full list.
+{"jsonrpc":"2.0","method":"cluster:model-aliases-changed","params":{"aliases":[{"name":"coder","models":["model-a"]}]}}
 
 // (PROPOSED, spec §4) Full membership snapshot on every change, so you can avoid polling nodes:get-initial.
 {"jsonrpc":"2.0","method":"nodes:changed","params":{"nodes":[ <ClusterNode>, ... ]}}

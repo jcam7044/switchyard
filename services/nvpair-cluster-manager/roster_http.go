@@ -304,6 +304,7 @@ func (m *Manager) reconcileOnce(ctx context.Context, client *http.Client, body [
 		log.Printf("roster: reconciled with peer %s; membership changed", peerUUID)
 		m.emitNodesChanged()
 	}
+	m.exchangeModelAliases(ctx, client, addr, peerUUID)
 	return reconcileAccepted, false, true
 }
 

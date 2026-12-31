@@ -48,6 +48,7 @@ import type {
     ClusterNode,
     Invite
 } from '@/shared/types/cluster'
+import type { ModelAlias, ModelAliasEdit } from '@/shared/types/model-aliases'
 
 // -----------------------------------------------------------------------------
 // Invoke channels — (request, response) pairs
@@ -95,6 +96,11 @@ export interface WsInvokeChannelMap {
     // Dissolve a cluster that was auto-created solely to back an invite, when
     // that pairing failed and no peer joined (no-op otherwise).
     'cluster:abandon-if-solo': { request: void; response: null }
+
+    // Model aliases, stored by nvpair-cluster-manager and synced between paired nodes
+    'cluster:get-model-aliases': { request: void; response: ModelAlias[] }
+    'cluster:set-model-alias': { request: ModelAliasEdit; response: null }
+    'cluster:remove-model-alias': { request: { name: string }; response: null }
 
     // Engines
     'engines:get-initial': { request: void; response: EngineInitialState }
@@ -155,6 +161,8 @@ export interface WsPushChannelMap {
     // re-emitted by Electron main on every add/prune (arrival, paired, decline,
     // status-poll terminal state, or client TTL expiry).
     'cluster:pending-invites-changed': Invite[]
+    // Every model alias, after an edit here or on a paired node.
+    'cluster:model-aliases-changed': ModelAlias[]
 
     // Discovery
     'discovery:nodes-changed': AvailableNode[]

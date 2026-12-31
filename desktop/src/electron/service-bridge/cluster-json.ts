@@ -16,6 +16,7 @@ import type {
     InviteState,
     MembershipState
 } from '@/shared/types/cluster'
+import type { ModelAlias } from '@/shared/types/model-aliases'
 import type { JsonObject, JsonValue } from './json-rpc-subprocess'
 
 function objectValue(value: JsonValue | undefined): JsonObject | null {
@@ -137,4 +138,14 @@ export function parseNodeIdentity(value: JsonValue | undefined): ClusterNodeIden
         certFingerprint: stringValue(obj?.certFingerprint),
         clusterId: stringValue(obj?.clusterId)
     }
+}
+
+/** Parse the `{ aliases }` list from cluster-manager. */
+export function parseModelAliases(value: JsonValue | undefined): ModelAlias[] {
+    return arrayValue(objectValue(value)?.aliases).flatMap(entry => {
+        const alias = objectValue(entry)
+        const name = stringValue(alias?.name)
+        const models = arrayValue(alias?.models).map(stringValue).filter(Boolean)
+        return name ? [{ name, models }] : []
+    })
 }

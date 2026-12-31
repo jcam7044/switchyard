@@ -437,6 +437,16 @@ function parseWorkload(value: JsonValue | undefined): Workload | null {
     }
     const failedOn = stringArrayValue(obj.failedOn)
     if (failedOn.length > 0) workload.failedOn = failedOn
+    const alias = stringValue(obj.alias)
+    if (alias) workload.alias = alias
+    if (Array.isArray(obj.fallbackFrom)) {
+        workload.fallbackFrom = obj.fallbackFrom.flatMap(entry => {
+            const failure = objectValue(entry)
+            const model = stringValue(failure?.model)
+            const nodeId = stringValue(failure?.nodeId)
+            return model && nodeId ? [{ model, nodeId }] : []
+        })
+    }
     return workload
 }
 

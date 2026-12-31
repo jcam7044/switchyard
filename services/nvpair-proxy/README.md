@@ -199,6 +199,13 @@ One limit is outside the proxy's control: current Chromium-based browsers gate a
   node at the first byte of response body rather than at its headers. `spec.md`
   §5.1–§5.4 is normative for the bounds, the commit point, and the statuses.
 
+### Model aliases
+
+On the `openai` engine a request may name an alias, a list of models in order of
+preference that the broker supplies with `node/set-model-aliases`. The proxy uses
+the first model with an available node and falls back down the list. Refer to
+[Model aliases](spec.md#model-aliases).
+
 ### IPC Transport
 
 By default the proxy communicates over **stdin/stdout** using newline-delimited

@@ -706,6 +706,12 @@ restarted app immediately shows cluster-wide in-flight jobs. The renderer store
 subscribes before fetching the baseline so a transition during init is never
 dropped.
 
+## Model aliases
+
+**Settings** > **Model aliases** edits the list `nvpair-cluster-manager` shares
+between paired nodes. The proxy resolves aliases; the desktop only edits and
+displays them, and shows the service's own validation messages.
+
 ## Cluster identity and membership
 
 `nvpair-cluster-manager` owns:
