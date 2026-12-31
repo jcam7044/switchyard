@@ -225,11 +225,13 @@ async function click(text: string) {
     await act(() => button(text).click())
 }
 
+// The card hides an engine that is off, so Engine settings is where one is
+// installed or turned on. Send the commands its controls send.
 async function turnOn() {
     await render('stopped')
-    const control = host.querySelector<HTMLInputElement>('[aria-label="Start vLLM"]')
-    if (!control) throw new Error('Missing Start vLLM switch')
-    await act(() => control.click())
+    await act(() => {
+        window.pairApi.engines.toggle('vllm', nodeId)
+    })
 }
 
 function cachedModel(name: string, downloaded = true): ModelItem {
@@ -286,7 +288,9 @@ it('opens model selection after an explicit turn-on reaches the waiting state', 
 
 it('offers model selection after a fresh install enables vLLM', async () => {
     await render('not-installed')
-    await click('vLLM')
+    await act(() => {
+        window.pairApi.engines.install('vllm', nodeId)
+    })
     expect(commands.install).toHaveBeenCalledExactlyOnceWith('vllm', nodeId)
     await reportStatus('installing')
     await reportStatus('stopped')

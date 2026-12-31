@@ -465,7 +465,7 @@ function routeRemoteEngineCommand(payload: WsInvokeRequest<'engine:command'>): v
             )
             break
         case 'update':
-            if (!getModularBridgeState().canCheckEngineUpdate(nodeId, payload.engineType)) {
+            if (!getModularBridgeState().canUpdateEngine(nodeId, payload.engineType)) {
                 refuseRemote(
                     'Updating requires a connected, paired node with this engine installed.'
                 )

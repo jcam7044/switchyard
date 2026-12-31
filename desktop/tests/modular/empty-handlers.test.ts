@@ -13,7 +13,7 @@ type BridgeState = ReturnType<typeof getModularBridgeState>
 const mocks = vi.hoisted(() => ({
     state: {
         getSelfId: vi.fn<BridgeState['getSelfId']>(),
-        canCheckEngineUpdate: vi.fn<BridgeState['canCheckEngineUpdate']>(),
+        canUpdateEngine: vi.fn<BridgeState['canUpdateEngine']>(),
         beginLocalEngineOp: vi.fn<BridgeState['beginLocalEngineOp']>(),
         clearPendingEngineOp: vi.fn<BridgeState['clearPendingEngineOp']>()
     },
@@ -113,14 +113,14 @@ describe('remote engine update command', () => {
     it('routes the update to the selected peer and engine', async () => {
         mocks.supervisor.sendProcess.mockClear()
         mocks.state.getSelfId.mockReturnValue('self')
-        mocks.state.canCheckEngineUpdate.mockReturnValue(true)
+        mocks.state.canUpdateEngine.mockReturnValue(true)
         await handleServiceBridgeInvoke('engine:command', {
             command: 'update',
             engineType: 'lm-studio',
             nodeId: 'peer'
         })
 
-        expect(mocks.state.canCheckEngineUpdate).toHaveBeenCalledWith('peer', 'lm-studio')
+        expect(mocks.state.canUpdateEngine).toHaveBeenCalledWith('peer', 'lm-studio')
         expect(mocks.supervisor.installOrUpdateEngineRemote).toHaveBeenCalledWith(
             'peer',
             'lmstudio',
@@ -133,7 +133,7 @@ describe('remote engine update command', () => {
     it('declines a peer whose engine is unavailable', async () => {
         mocks.supervisor.installOrUpdateEngineRemote.mockClear()
         mocks.state.getSelfId.mockReturnValue('self')
-        mocks.state.canCheckEngineUpdate.mockReturnValue(false)
+        mocks.state.canUpdateEngine.mockReturnValue(false)
         await handleServiceBridgeInvoke('engine:command', {
             command: 'update',
             engineType: 'lm-studio',

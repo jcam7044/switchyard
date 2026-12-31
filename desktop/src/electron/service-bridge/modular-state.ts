@@ -90,6 +90,11 @@ function engineManagerFacts(obj: JsonObject): EngineManagerFacts {
     }
 }
 
+/** Whether the user has the engine on: serving, or enabled and waiting for a model. */
+function isEngineOn(facts: EngineManagerFacts): boolean {
+    return facts.installed && (facts.running || facts.awaitingModel)
+}
+
 /**
  * The process status an engine-manager `EngineStatus` reports. `starting` covers
  * a start in flight whoever began it (install-then-start, a settings restart, a
@@ -1177,13 +1182,22 @@ class ModularBridgeState {
         }
     }
 
+    /** The engine's facts on this node or a paired peer; undefined for any other node. */
+    private knownEngineFacts(nodeId: string, engine: EngineType): EngineManagerFacts | undefined {
+        if (!this.selfId) return undefined
+        if (nodeId === this.selfId) return this.engineManagerFacts.get(engine)
+        if (!this.clusterPeerIds.has(nodeId)) return undefined
+        return this.remoteEngineFacts.get(this.remoteOpKey(nodeId, engine))
+    }
+
+    canUpdateEngine(nodeId: string, engine: EngineType): boolean {
+        return this.knownEngineFacts(nodeId, engine)?.installed === true
+    }
+
+    /** Only an engine that is on is checked, so nobody is told about one they do not use. */
     canCheckEngineUpdate(nodeId: string, engine: EngineType): boolean {
-        if (!this.selfId) return false
-        if (nodeId === this.selfId) return this.localEngineList?.has(engine) ?? false
-        return (
-            this.clusterPeerIds.has(nodeId) &&
-            this.remoteEngineFacts.get(this.remoteOpKey(nodeId, engine))?.installed === true
-        )
+        const facts = this.knownEngineFacts(nodeId, engine)
+        return facts !== undefined && isEngineOn(facts)
     }
 
     setEngineUpdateRefresher(refresh?: (engineType?: EngineType, nodeId?: string) => void): void {
@@ -1536,12 +1550,12 @@ class ModularBridgeState {
         facts: EngineManagerFacts
     ): void {
         if (!nodeId) return
+        if (!isEngineOn(facts) && !facts.starting) this.clearEngineUpdate(nodeId, engineType)
         // Enabling vLLM can leave it awaiting a model without a serving process.
         const lifecycleChanged =
             !facts.starting &&
             (facts.running !== previous?.running || facts.awaitingModel !== previous?.awaitingModel)
         if (facts.installed !== previous?.installed || lifecycleChanged) {
-            if (!facts.installed) this.clearEngineUpdate(nodeId, engineType)
             this.refreshEngineUpdates?.(engineType, nodeId)
         }
     }

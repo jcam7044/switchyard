@@ -192,7 +192,8 @@ first.
 
 The desktop app checks local engines at startup and paired engines when it
 first receives the peer's engine list. It checks again every six hours and
-when an engine starts or stops. If the release service is unreachable, the
+when an engine starts. Only engines that are on are checked, and turning an
+engine off removes its update notice. If the release service is unreachable, the
 engine continues normally and Switchyard keeps any previously reported offer for
 that installation.
 

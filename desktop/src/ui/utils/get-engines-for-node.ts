@@ -34,6 +34,21 @@ export function getEnginesForNode(
         .filter(s => s.processStatus !== 'unsupported')
 }
 
+/**
+ * Whether a node card shows an engine. The OpenAI-compatible engine always
+ * shows. The others show only while on or changing state; Engine settings lists
+ * them all, which is where one is installed or turned on.
+ */
+export function isEngineShownOnCard(
+    { engineType, processStatus }: Pick<EngineStatusData, 'engineType' | 'processStatus'>,
+    commandPending: boolean
+): boolean {
+    // Wait for a service report before showing an engine control.
+    if (processStatus === 'initializing') return false
+    if (engineType === 'openai' || commandPending) return true
+    return processStatus !== 'stopped' && processStatus !== 'not-installed'
+}
+
 function engineDisplayName(engineType: string): string {
     if (isEngineType(engineType)) {
         return EngineDisplayNames[engineType]

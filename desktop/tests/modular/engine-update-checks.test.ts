@@ -29,7 +29,9 @@ describe('engine update checks', () => {
         vi.clearAllMocks()
         state.setClusterPeerIds(new Set())
         state.setSelfId('local')
-        state.applyEngineManagerList({ engines: [{ engine: 'ollama', installed: true }] })
+        state.applyEngineManagerList({
+            engines: [{ engine: 'ollama', installed: true, running: true }]
+        })
         check.mockReset().mockResolvedValue({ updateAvailable: available })
     })
     afterEach(() => {
@@ -64,13 +66,13 @@ describe('engine update checks', () => {
         expect(patches).toEqual(['1.2.0', null])
     })
 
-    it('checks only the engine that started or stopped, once per transition', async () => {
+    it('checks an engine once when it starts and never while it is off', async () => {
         const stopped = { engine: 'lmstudio', installed: true, running: false }
         const running = { ...stopped, running: true }
-        state.applyEngineManagerList({ engines: [stopped, { engine: 'ollama', installed: true }] })
+        state.applyEngineManagerList({ engines: [stopped] })
         checks = watchEngineUpdates(check)
-        await vi.advanceTimersByTimeAsync(0)
-        check.mockClear()
+        await vi.advanceTimersByTimeAsync(sixHours)
+        expect(check).not.toHaveBeenCalled()
 
         state.applyEngineManagerStatus({ ...stopped, starting: true })
         expect(check).not.toHaveBeenCalled()
@@ -80,15 +82,23 @@ describe('engine update checks', () => {
         expect(check.mock.calls).toEqual([['local', 'lm-studio']])
 
         state.applyEngineManagerStatus(stopped)
-        await vi.advanceTimersByTimeAsync(0)
-        state.applyEngineManagerStatus(stopped)
-        expect(check.mock.calls).toEqual([
-            ['local', 'lm-studio'],
-            ['local', 'lm-studio']
-        ])
+        await vi.advanceTimersByTimeAsync(sixHours)
+        expect(check.mock.calls).toEqual([['local', 'lm-studio']])
     })
 
-    it('checks vLLM when enabled or stopped without loading a model', async () => {
+    it('withdraws the offer when the engine is turned off, but not while it restarts', async () => {
+        checks = watchEngineUpdates(check)
+        await vi.advanceTimersByTimeAsync(0)
+
+        state.applyEngineManagerStatus({ engine: 'ollama', installed: true, starting: true })
+        expect(state.getEngineInitialState().updateAvailable).toHaveLength(1)
+
+        state.applyEngineManagerStatus({ engine: 'ollama', installed: true })
+        expect(state.getEngineInitialState().updateAvailable).toEqual([])
+        expect(state.canUpdateEngine('local', 'ollama')).toBe(true)
+    })
+
+    it('checks vLLM when it is enabled without a model loaded', async () => {
         const stopped = { engine: 'vllm', installed: true, running: false, awaiting_model: false }
         state.applyEngineManagerList({ engines: [stopped] })
         checks = watchEngineUpdates(check)
@@ -100,10 +110,8 @@ describe('engine update checks', () => {
         expect(check.mock.calls).toEqual([['local', 'vllm']])
 
         state.applyEngineManagerStatus(stopped)
-        expect(check.mock.calls).toEqual([
-            ['local', 'vllm'],
-            ['local', 'vllm']
-        ])
+        await vi.advanceTimersByTimeAsync(0)
+        expect(check.mock.calls).toEqual([['local', 'vllm']])
     })
 
     it('publishes a completed start and keeps the previous offer when its update check fails', async () => {
@@ -112,13 +120,13 @@ describe('engine update checks', () => {
         const offline = Promise.withResolvers<JsonValue>()
         check.mockClear().mockReturnValueOnce(offline.promise)
 
-        state.applyEngineManagerStatus({ engine: 'ollama', installed: true, running: true })
+        state.applyEngineManagerStatus({ engine: 'ollama', installed: true, awaiting_model: true })
         expect(check.mock.calls).toEqual([['local', 'ollama']])
         expect(state.getEngineInitialState().statuses).toContainEqual(
             expect.objectContaining({
                 nodeId: 'local',
                 engineType: 'ollama',
-                processStatus: 'running'
+                processStatus: 'awaiting-model'
             })
         )
 
@@ -130,12 +138,13 @@ describe('engine update checks', () => {
         ])
     })
 
-    it('checks each supported engine and keeps its offers independent of other engines', async () => {
+    it('checks each engine that is on and keeps its offers independent of other engines', async () => {
         state.applyEngineManagerList({
             engines: [
-                { engine: 'ollama', installed: true },
-                { engine: 'lmstudio', installed: false },
-                { engine: 'llamacpp', installed: true }
+                { engine: 'ollama', installed: true, running: true },
+                { engine: 'lmstudio', installed: true, running: true },
+                { engine: 'llamacpp', installed: true, running: true },
+                { engine: 'vllm', installed: true, running: false }
             ]
         })
         const lmStudio = {
@@ -170,11 +179,11 @@ describe('engine update checks', () => {
         ])
     })
 
-    it('checks installed engines on paired peers and keeps offers scoped to their nodes', async () => {
+    it('checks engines that are on for paired peers and keeps offers scoped to their nodes', async () => {
         state.setClusterPeerIds(new Set(['peer']))
         checks = watchEngineUpdates(check)
-        const installed = { engine: 'ollama', installed: true, running: false }
-        const inventory = { engines: [installed, { engine: 'vllm', installed: false }] }
+        const running = { engine: 'ollama', installed: true, running: true }
+        const inventory = { engines: [running, { engine: 'vllm', installed: true }] }
         state.applyRemoteEngineFacts('stranger', inventory)
         state.applyRemoteEngineFacts('peer', inventory)
         state.applyRemoteEngineFacts('peer', inventory)
@@ -189,14 +198,8 @@ describe('engine update checks', () => {
         expect(state.getEngineInitialState().updateAvailable).toEqual([localOffer, peerOffer])
 
         check.mockClear().mockRejectedValue(new Error('offline'))
-        state.applyRemoteEngineStatusResult('peer', 'ollama', { ...installed, running: true })
-        await vi.advanceTimersByTimeAsync(0)
-        state.applyRemoteEngineFacts('peer', inventory)
-        await vi.advanceTimersByTimeAsync(0)
-        expect(check.mock.calls).toEqual([
-            ['peer', 'ollama'],
-            ['peer', 'ollama']
-        ])
+        await checks.refresh('ollama', 'peer')
+        expect(check.mock.calls).toEqual([['peer', 'ollama']])
         expect(state.getEngineInitialState().updateAvailable).toEqual([localOffer, peerOffer])
 
         check.mockClear()
@@ -219,7 +222,9 @@ describe('engine update checks', () => {
             node === 'peer' ? pending.promise : { updateAvailable: null }
         )
         checks = watchEngineUpdates(check)
-        state.applyRemoteEngineFacts('peer', { engines: [{ engine: 'ollama', installed: true }] })
+        state.applyRemoteEngineFacts('peer', {
+            engines: [{ engine: 'ollama', installed: true, running: true }]
+        })
         expect(check).toHaveBeenCalledWith('peer', 'ollama')
         state.setClusterPeerIds(new Set())
         pending.resolve({ updateAvailable: available })
