@@ -82,6 +82,18 @@ type Workload struct {
 	// producer. It exists so dedup can tell a new event from a redelivery even
 	// when the two carry the same state and placement — see keyLifecycle.
 	Seq int64 `json:"seq,omitempty"`
+	// Performance and FailedOn are the proxy's measurements of the request,
+	// passed through so every node can show them. Optional/additive.
+	Performance *Performance `json:"performance,omitempty"`
+	FailedOn    []string     `json:"failedOn,omitempty"`
+}
+
+// Performance is how fast the serving node generated a streamed response.
+type Performance struct {
+	FirstTokenMs          int64 `json:"firstTokenMs"`
+	GenerationMs          int64 `json:"generationMs"`
+	OutputTokens          int64 `json:"outputTokens"`
+	OutputTokensEstimated bool  `json:"outputTokensEstimated,omitempty"`
 }
 
 // lifecycleParams / removeParams are the params envelopes for the two kinds

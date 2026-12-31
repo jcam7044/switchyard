@@ -9,6 +9,7 @@ import { useNodesStore } from '@/ui/stores/nodes.store'
 import { WORKLOAD_COLOR_MAP } from '@/ui/constants/colors'
 import { formatModelDisplayName } from '@/ui/utils/format-model-display-name'
 import { getWorkloadColorBar } from '@/ui/utils/colors'
+import { workloadSpeedLabels } from '@/ui/utils/model-health'
 import { workloadNodeLabel } from '@/ui/utils/workload-labels'
 import EngineIcon from '@/ui/components/EngineIcon'
 
@@ -109,6 +110,8 @@ function WorkloadItemCard({ workload }: { workload: Workload }) {
         )
     }, [workload.state, workload.createdAt, workload.startedAt, workload.completedAt])
 
+    const speed = workloadSpeedLabels(workload)
+
     const className = useMemo(() => {
         let result = `h-auto dir-ltr max-w-full min-w-0 pair-paper workload-card workload-card-${workload.state}`
 
@@ -170,6 +173,11 @@ function WorkloadItemCard({ workload }: { workload: Workload }) {
                 <Flex align="center" gap="2">
                     {subtext}
                 </Flex>
+                {speed.length > 0 && (
+                    <Text kind="body/regular/sm" className="text-subtle-color">
+                        {speed.join(' · ')}
+                    </Text>
+                )}
                 {workload.error && workload.state === 'failed' && (
                     <Text
                         kind="body/regular/sm"

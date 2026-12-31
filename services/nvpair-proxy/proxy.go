@@ -208,6 +208,13 @@ type Workload struct {
 	// broadcast retry resends an identical frame, sequence included, so a true
 	// redelivery is still suppressed.
 	Seq int64 `json:"seq"`
+	// Performance is set on a completed, streamed response from an engine that
+	// is measured; see engineProfile.MeasuresGeneration.
+	Performance *Performance `json:"performance,omitempty"`
+	// FailedOn lists the nodes that failed this request, each once. A request
+	// that failed over completes on another node, so the state alone would hide
+	// the failure; a request rejected as invalid is failed by no node.
+	FailedOn []string `json:"failedOn,omitempty"`
 }
 
 // workloadParams is the params envelope for a workload:* notification
@@ -1481,6 +1488,25 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// post-loop assignment does not always run — see finalize below.
 	var committedSC *statusCapture
 
+	// meter times the committed response. Like committedSC, it is assigned at
+	// the commit point.
+	var meter *generationMeter
+
+	// noteNodeFailure records a node that failed this request. A requester that
+	// has gone proves nothing about the node, so it is not counted.
+	noteNodeFailure := func(nodeID string) {
+		if wl == nil || !f.profile.MeasuresGeneration || nodeID == "" || r.Context().Err() != nil {
+			return
+		}
+		wlMu.Lock()
+		defer wlMu.Unlock()
+		if terminated || slices.Contains(wl.FailedOn, nodeID) {
+			return
+		}
+		// A new slice, because emitted snapshots share the old one.
+		wl.FailedOn = append(slices.Clone(wl.FailedOn), nodeID)
+	}
+
 	// finalize reports this request's outcome, and it is deferred because a
 	// mid-copy error is never returned to us: ReverseProxy converts one into
 	// panic(http.ErrAbortHandler) whenever it detects a real server, and that
@@ -1540,6 +1566,11 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			Error:    reportErr,
 		})
 
+		if aborted != nil && committedSC != nil && committedSC.wroteErr == nil {
+			// The client was still reading, so the node broke off its answer.
+			noteNodeFailure(servedNodeID)
+		}
+
 		// Terminal workload transition pairs with the workload:started emitted
 		// at forward time above. Cancellation, an upstream/transport error, a
 		// failed client write (dead/half-open client), or any non-2xx status is
@@ -1574,6 +1605,13 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				emitTerminal("failed", msg)
 			default:
+				if aborted == nil {
+					wlMu.Lock()
+					if !terminated {
+						wl.Performance = meter.performance()
+					}
+					wlMu.Unlock()
+				}
 				emitTerminal("completed", "")
 			}
 		}
@@ -1786,6 +1824,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			attemptReq.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 		}
 		retry := false
+		upstreamStatus := 0
 		sc := &statusCapture{ResponseWriter: w, status: http.StatusOK, idle: idleClientWriteTimeout}
 
 		proxy := &httputil.ReverseProxy{
@@ -1804,6 +1843,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			// have arrived but before the body streams. That's both the retry
 			// decision point and, on commit, the time-to-first-byte boundary.
 			ModifyResponse: func(resp *http.Response) error {
+				upstreamStatus = resp.StatusCode
 				if !last && shouldRetry(resp.StatusCode) {
 					// Abort before streaming: ReverseProxy closes resp.Body and
 					// calls ErrorHandler with our sentinel, then we try next.
@@ -1868,6 +1908,11 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				// lost claim leaves the body untouched for ReverseProxy to close.
 				if peeked != nil {
 					resp.Body = peeked
+				}
+				if isInf && f.profile.MeasuresGeneration {
+					if meter = newGenerationMeter(resp, attemptStart); meter != nil {
+						resp.Body = meter
+					}
 				}
 				// Committing to this candidate — body stream is about to begin.
 				ttfbMs = time.Since(start).Milliseconds()
@@ -1993,7 +2038,13 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		//
 		// A requester that gave up leaves it untouched too. The attempt measured
 		// the client's patience, not the node, which may still be generating.
-		if noContent := retry || respondedWithError; noContent {
+		noContent := retry || respondedWithError
+		// Below 400 with no content covers a node that could not be reached, one
+		// that went silent after its headers, and one that left mid-attempt.
+		if isNodeFailure(upstreamStatus) || (noContent && upstreamStatus < http.StatusBadRequest) {
+			noteNodeFailure(cand.id)
+		}
+		if noContent {
 			if time.Since(attemptStart) >= firstBodyTimeout && r.Context().Err() == nil {
 				p.noteNoFirstByte(cand.id, time.Now())
 			}

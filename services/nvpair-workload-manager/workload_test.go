@@ -63,3 +63,19 @@ func TestLifecycleMethods_MapNotificationsToWorkloadStates(t *testing.T) {
 	assert.False(t, isLifecycleMethod(MethodRemove), "workloads:remove is not a lifecycle method")
 	assert.False(t, isLifecycleMethod("bogus:method"), "unknown method should not be a lifecycle method")
 }
+
+// The manager re-encodes a workload to send it to peers, so a field it does not
+// know would be lost there.
+func TestParseLifecycle_PreservesMeasurementsForPeers(t *testing.T) {
+	w, err := parseLifecycle(json.RawMessage(`{"workloadInfo":{"id":"1","model":"m","engine":"openai","state":"completed","originatedFrom":"node-a",` +
+		`"performance":{"firstTokenMs":300,"generationMs":2000,"outputTokens":80,"outputTokensEstimated":true},"failedOn":["node-b"]}}`))
+	require.NoError(t, err)
+
+	encoded, err := json.Marshal(w)
+	require.NoError(t, err)
+
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(encoded, &got))
+	assert.Equal(t, map[string]any{"firstTokenMs": 300.0, "generationMs": 2000.0, "outputTokens": 80.0, "outputTokensEstimated": true}, got["performance"])
+	assert.Equal(t, []any{"node-b"}, got["failedOn"])
+}

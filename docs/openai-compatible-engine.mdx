@@ -17,6 +17,30 @@ the requested model.
 Switchyard does not download, load, eject or delete models for this engine. The server
 decides what it serves; Switchyard only discovers and routes.
 
+While the engine is running, the node's card lists the model IDs its server reports.
+A server that also lists models it has not loaded yet shows those too.
+
+## Speed and failures
+
+Next to each model, the card shows how it has performed on that node over its
+last 20 requests in the past 24 hours:
+
+- **Tokens per second** and **time to first token** are typical (median) values
+  for streamed responses. Time to first token includes waiting in the server's
+  queue and reading the prompt. A `~` means the server did not report token
+  usage, so Switchyard counted output events instead.
+- **Failures** are requests the server could not answer: server errors, failed
+  connections, and answers that broke off. A request that another node then
+  answered still counts against the node that failed it. Requests you cancel,
+  requests the server rejects as invalid, and busy (`429`) responses do not count.
+
+Each completed job in the job list also shows its own speed, when it was streamed.
+
+Only requests sent through Switchyard are measured, on the node that receives
+them, and the results are shared with the rest of the cluster. Every node that
+receives or displays requests needs a version of Switchyard with this feature.
+These numbers do not affect which node a request goes to.
+
 ## What the server must provide
 
 - `GET /v1/models` that returns `200` and an OpenAI model list

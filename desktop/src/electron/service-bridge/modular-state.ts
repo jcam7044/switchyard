@@ -421,6 +421,17 @@ function parseWorkload(value: JsonValue | undefined): Workload | null {
     }
     const scheduledOn = nullableStringValue(obj.scheduledOn)
     if (scheduledOn) workload.scheduledOn = scheduledOn
+    const performance = objectValue(obj.performance)
+    if (performance) {
+        workload.performance = {
+            firstTokenMs: numberValue(performance.firstTokenMs),
+            generationMs: numberValue(performance.generationMs),
+            outputTokens: numberValue(performance.outputTokens),
+            outputTokensEstimated: performance.outputTokensEstimated === true
+        }
+    }
+    const failedOn = stringArrayValue(obj.failedOn)
+    if (failedOn.length > 0) workload.failedOn = failedOn
     return workload
 }
 
@@ -1392,13 +1403,18 @@ class ModularBridgeState {
      * only when the key is absent, rather than clearing or overwriting: a live
      * `workloads:upsert` that already landed at that key (the realtime stream is
      * at least as fresh as this durable snapshot) is preserved, and the baseline
-     * only fills in jobs the stream has not delivered yet. No push is emitted —
+     * only fills in jobs the stream has not delivered yet. Request ids restart
+     * with the proxy, so several baseline jobs can share a key; the baseline is
+     * ordered by createdAt and the newest of them wins. No push is emitted —
      * the caller (renderer / CLI) receives the seeded snapshot as the invoke
      * response and observes subsequent changes on the push stream.
      */
     seedWorkloads(workloads: Workload[]): WsInvokeResponse<'workloads:get-initial'> {
+        const baseline = new Map<string, Workload>()
         for (const workload of workloads) {
-            const key = workloadKey(workload.originatedFrom, workload.id)
+            baseline.set(workloadKey(workload.originatedFrom, workload.id), workload)
+        }
+        for (const [key, workload] of baseline) {
             if (!this.workloads.has(key)) this.workloads.set(key, workload)
         }
         return this.getWorkloads()

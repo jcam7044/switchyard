@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Workload, WorkloadPerformance } from '@/shared/types/workloads'
+
+/** Older requests say little about how a server behaves now. */
+const MAX_AGE_MS = 24 * 60 * 60 * 1000
+const MAX_REQUESTS = 20
+// Shorter answers are over too quickly to give a meaningful rate.
+const MIN_TOKENS_FOR_SPEED = 8
+const MIN_GENERATION_MS_FOR_SPEED = 50
+
+interface Speed {
+    /** Null when nothing could be timed. */
+    tokensPerSecond: number | null
+    /** Whether any tokens were counted rather than reported by the server. */
+    speedEstimated: boolean
+    firstTokenMs: number | null
+}
+
+export interface ModelHealth extends Speed {
+    requests: number
+    failures: number
+}
+
+function median(values: number[]): number | null {
+    if (values.length === 0) return null
+    const sorted = [...values].sort((a, b) => a - b)
+    const middle = Math.floor(sorted.length / 2)
+    return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+function hasSpeed(performance: WorkloadPerformance): boolean {
+    return (
+        performance.outputTokens >= MIN_TOKENS_FOR_SPEED &&
+        performance.generationMs >= MIN_GENERATION_MS_FOR_SPEED
+    )
+}
+
+/** The first token arrives as the generation clock starts, so it is not counted. */
+function tokensPerSecond(performance: WorkloadPerformance): number {
+    return ((performance.outputTokens - 1) * 1000) / performance.generationMs
+}
+
+/**
+ * Recent speed and failures of each model on a node's OpenAI-compatible server,
+ * keyed by model ID. Cancelled and invalid requests are left out because
+ * neither says anything about the server.
+ */
+export function modelHealthForNode(
+    workloads: Iterable<Workload>,
+    nodeId: string,
+    now: number
+): Map<string, ModelHealth> {
+    const byModel = new Map<string, Workload[]>()
+    for (const workload of workloads) {
+        if (workload.engine !== 'openai' || workload.completedAt === null) continue
+        if (now - workload.completedAt > MAX_AGE_MS) continue
+        const failed = workload.failedOn?.includes(nodeId) ?? false
+        const served = workload.state === 'completed' && workload.scheduledOn === nodeId
+        if (!failed && !served) continue
+        const list = byModel.get(workload.model)
+        if (list) list.push(workload)
+        else byModel.set(workload.model, [workload])
+    }
+
+    const health = new Map<string, ModelHealth>()
+    for (const [model, all] of byModel) {
+        const recent = all
+            .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))
+            .slice(0, MAX_REQUESTS)
+        // A request that failed here and was answered elsewhere was timed there.
+        const timed = recent.flatMap(w =>
+            w.performance && w.scheduledOn === nodeId ? [w.performance] : []
+        )
+        const withSpeed = timed.filter(hasSpeed)
+        health.set(model, {
+            requests: recent.length,
+            failures: recent.filter(w => w.failedOn?.includes(nodeId)).length,
+            tokensPerSecond: median(withSpeed.map(tokensPerSecond)),
+            speedEstimated: withSpeed.some(p => p.outputTokensEstimated),
+            firstTokenMs: median(timed.map(p => p.firstTokenMs))
+        })
+    }
+    return health
+}
+
+/** Speed as short labels, such as `42 tok/s` and `0.3 s to first token`. */
+export function speedLabels(speed: Speed): string[] {
+    const labels: string[] = []
+    if (speed.tokensPerSecond !== null) {
+        const rate = speed.tokensPerSecond
+        const shown = rate < 10 ? rate.toFixed(1) : Math.round(rate).toString()
+        labels.push(`${speed.speedEstimated ? '~' : ''}${shown} tok/s`)
+    }
+    if (speed.firstTokenMs !== null) {
+        const seconds = speed.firstTokenMs / 1000
+        labels.push(`${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s to first token`)
+    }
+    return labels
+}
+
+/** One job's speed labels; empty when it was not measured. */
+export function workloadSpeedLabels({ performance }: Pick<Workload, 'performance'>): string[] {
+    if (!performance) return []
+    return speedLabels({
+        tokensPerSecond: hasSpeed(performance) ? tokensPerSecond(performance) : null,
+        speedEstimated: performance.outputTokensEstimated,
+        firstTokenMs: performance.firstTokenMs
+    })
+}
+
+export function modelFailureLabel(health: ModelHealth): string {
+    const requests = `${health.requests} recent request${health.requests === 1 ? '' : 's'}`
+    return health.failures === 0
+        ? `No failures in ${requests}`
+        : `${health.failures} of ${requests} failed`
+}

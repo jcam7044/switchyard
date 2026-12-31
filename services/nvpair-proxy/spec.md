@@ -467,6 +467,21 @@ a placement it already used — `queued` on A, cleared, `queued` on A again, whi
 this loop produces routinely — would otherwise be indistinguishable from a
 redelivery and dropped by every peer.
 
+Workloads on the `openai` engine also carry two measurements. They are reported
+only; node selection does not read them. No generated text is kept or logged.
+
+- `performance` is set on a completed response that was sent as an event stream:
+  `firstTokenMs` (dispatch to the serving node until its first output),
+  `generationMs` (first output to last), `outputTokens`, and
+  `outputTokensEstimated` when the server sent no `usage` and output events were
+  counted instead. Keepalive comments and empty role events are not output. A
+  buffered or compressed response is not timed.
+- `failedOn` lists each node that failed the request, once: a 5xx or 408, a
+  connection failure, no content, leaving discovery mid-attempt, or breaking off
+  its answer. A request that failed over is `completed` on another node, so
+  `state` alone hides this. Other 4xx statuses and a requester that left are not
+  node failures.
+
 A job admitted but not yet dispatched has no execution node. Consumers must
 treat an absent `scheduledOn` as "not placed" rather than assuming a node.
 
