@@ -165,7 +165,7 @@ as a JSON-RPC `error`. See [Errors](#errors).
 
 {"jsonrpc":"2.0","id":12,"method":"cluster:set-model-alias","params":{"name":"coder","models":["model-a"],"previousName":"code"}}
 //   -> the resulting list. previousName is the alias being edited; omit it to add one.
-//   A different previousName renames. Invalid, or a name already in use -> error -32602
+//   A different previousName renames. Invalid, or a name already in use (ignoring case) -> error -32602
 //   whose message can be shown to the user.
 
 {"jsonrpc":"2.0","id":13,"method":"cluster:remove-model-alias","params":{"name":"coder"}}

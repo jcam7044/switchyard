@@ -89,6 +89,47 @@ func TestSetModelAlias_RefusesToOverwriteAnotherAlias(t *testing.T) {
 	assert.Equal(t, before, aliasesOf(m))
 }
 
+func TestSetModelAlias_RefusesANameThatDiffersOnlyInCapitals(t *testing.T) {
+	m, call := aliasManager(t, t.TempDir())
+	require.Nil(t, call("cluster:set-model-alias", aliasParams("Coder", "", "qwen")).Error)
+	require.Nil(t, call("cluster:set-model-alias", aliasParams("fast", "", "nemo")).Error)
+	before := aliasesOf(m)
+
+	added := call("cluster:set-model-alias", aliasParams("coder", "", "nemo"))
+	renamed := call("cluster:set-model-alias", aliasParams("CODER", "fast", "nemo"))
+
+	require.NotNil(t, added.Error)
+	assert.Contains(t, added.Error.Message, "Coder", "the message names the existing alias")
+	assert.NotNil(t, renamed.Error)
+	assert.Equal(t, before, aliasesOf(m))
+}
+
+func TestSetModelAlias_ChangesTheCapitalsOfTheAliasBeingEdited(t *testing.T) {
+	m, call := aliasManager(t, t.TempDir())
+	require.Nil(t, call("cluster:set-model-alias", aliasParams("Coder", "", "qwen")).Error)
+
+	require.Nil(t, call("cluster:set-model-alias", aliasParams("coder", "Coder", "qwen")).Error)
+
+	assert.Equal(t, []modelalias.Alias{{Name: "coder", Models: []string{"qwen"}}}, aliasesOf(m))
+}
+
+// Two machines that were apart can each add a different capitalization.
+func TestSetModelAlias_EditsAnAliasThatAlreadyHasANearDuplicate(t *testing.T) {
+	m, call := aliasManager(t, t.TempDir())
+	for _, name := range []string{"Coder", "coder"} {
+		_, err := m.mergeModelAliases([]aliasEntry{{
+			Alias: modelalias.Alias{Name: name, Models: []string{"qwen"}}, Revision: 1, UpdatedBy: "peer",
+		}})
+		require.NoError(t, err)
+	}
+
+	require.Nil(t, call("cluster:set-model-alias", aliasParams("coder", "coder", "nemo")).Error)
+
+	assert.Equal(t, []modelalias.Alias{
+		{Name: "Coder", Models: []string{"qwen"}}, {Name: "coder", Models: []string{"nemo"}},
+	}, aliasesOf(m))
+}
+
 func TestSetModelAlias_RejectsInvalidAliases(t *testing.T) {
 	test := func(name string, params map[string]any) {
 		t.Run(name, func(t *testing.T) {

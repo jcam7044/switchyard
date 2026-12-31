@@ -139,6 +139,35 @@ func TestHandleHTTP_PrefersARealModelOverAnAliasOfTheSameName(t *testing.T) {
 	assert.Empty(t, terminalWorkload(t, events).Alias)
 }
 
+func TestHandleHTTP_IgnoresCapitalsInAnAlias(t *testing.T) {
+	server := newModelServer(t)
+	f, _ := openAIProxy(t, "openai", nodeForModel(t, "node-a", server.url, "qwen"))
+	setAlias(t, f, "Coder", "qwen")
+	rec := httptest.NewRecorder()
+
+	f.handleHTTP(rec, chatRequest("coder"))
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, []string{`{"model":"qwen","messages":[]}`}, server.received())
+}
+
+func TestHandleHTTP_RequiresExactCapitalsForARealModel(t *testing.T) {
+	f, _ := openAIProxy(t, "openai", nodeForModel(t, "node-a", newModelServer(t).url, "qwen"))
+	rec := httptest.NewRecorder()
+
+	f.handleHTTP(rec, chatRequest("Qwen"))
+
+	assert.Equal(t, http.StatusBadGateway, rec.Code)
+}
+
+func TestFindAlias_PrefersExactCapitals(t *testing.T) {
+	aliases := map[string][]string{"Coder": {"qwen"}, "coder": {"nemo"}}
+
+	assert.Equal(t, []string{"nemo"}, findAlias(aliases, "coder"))
+	assert.Equal(t, []string{"qwen"}, findAlias(aliases, "CODER"), "the first by name, so every node agrees")
+	assert.Nil(t, findAlias(aliases, "fast"))
+}
+
 func TestHandleHTTP_RejectsAnAliasWhenNoneOfItsModelsIsAvailable(t *testing.T) {
 	f, _ := openAIProxy(t, "openai", nodeForModel(t, "node-a", newModelServer(t).url, "other"))
 	setAlias(t, f, "coder", "qwen", "nemo")

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -37,7 +38,7 @@ func (f *facade) aliasModels(name string) []string {
 		return nil
 	}
 	f.host.aliasMu.RLock()
-	models := f.host.modelAliases[name]
+	models := findAlias(f.host.modelAliases, name)
 	f.host.aliasMu.RUnlock()
 	if models == nil || slices.ContainsFunc(f.discovery.Nodes(), func(n Node) bool {
 		return nodeAdvertisesModel(f.profile, n, name)
@@ -45,6 +46,20 @@ func (f *facade) aliasModels(name string) []string {
 		return nil
 	}
 	return models
+}
+
+// findAlias looks up an alias ignoring case. An exact match comes first, because
+// members that were apart can each have added a different capitalization.
+func findAlias(aliases map[string][]string, name string) []string {
+	if models, ok := aliases[name]; ok {
+		return models
+	}
+	for _, alias := range slices.Sorted(maps.Keys(aliases)) {
+		if strings.EqualFold(alias, name) {
+			return aliases[alias]
+		}
+	}
+	return nil
 }
 
 // resolveRequested returns the candidates for a requested model or alias. For

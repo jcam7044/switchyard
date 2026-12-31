@@ -192,8 +192,8 @@ func (m *Manager) handleSetModelAlias(msg *Message) {
 		return
 	}
 	m.editModelAliases(msg, func(next map[string]aliasEntry) error {
-		if old, known := next[alias.Name]; known && !old.Deleted && alias.Name != params.PreviousName {
-			return fmt.Errorf("an alias named %s already exists", alias.Name)
+		if taken := conflictingAlias(next, alias.Name, params.PreviousName); taken != "" {
+			return fmt.Errorf("an alias named %s already exists", taken)
 		}
 		if old, known := next[params.PreviousName]; known && !old.Deleted && params.PreviousName != alias.Name {
 			next[params.PreviousName] = m.aliasTombstoneLocked(params.PreviousName)
@@ -212,6 +212,22 @@ func (m *Manager) handleSetModelAlias(msg *Message) {
 		}
 		return nil
 	})
+}
+
+// conflictingAlias returns the alias that already uses name, ignoring case, or
+// "" when name is free. The alias being edited never conflicts with itself, and
+// keeping its name is always allowed: two members that were apart can each have
+// added a different capitalization, and both must stay editable.
+func conflictingAlias(entries map[string]aliasEntry, name, previousName string) string {
+	if current, known := entries[name]; known && !current.Deleted && name == previousName {
+		return ""
+	}
+	for _, entry := range sortedAliasEntries(entries) {
+		if !entry.Deleted && entry.Name != previousName && strings.EqualFold(entry.Name, name) {
+			return entry.Name
+		}
+	}
+	return ""
 }
 
 func (m *Manager) handleRemoveModelAlias(msg *Message) {

@@ -570,7 +570,8 @@ last resort.
 `{count}`) replaces the alias list. Only engines whose profile sets
 `SupportsAliases` (`openai`) use it.
 
-A name that some node advertises is always that model. Otherwise, a request for
+A name that some node advertises is always that model. Otherwise aliases match
+ignoring case, with an exact match first. A request for
 an alias gets the owners of each of its models in turn, each group in the usual
 order, so load never outranks the user's order. Failover crosses from one model
 to the next, with enough attempts to reach the last one. Each attempt sends the

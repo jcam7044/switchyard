@@ -531,6 +531,9 @@ it (its spec §5.9) and the Broker delivers it there.
 - **Edits.** `revision` is the edit time in milliseconds, raised above the
   entry's previous revision when a clock is behind. Removing or renaming leaves a
   `deleted` entry, so a peer that was offline cannot bring the alias back.
+  A name that matches another alias ignoring case is refused. Entries are still
+  keyed by exact name, so peers that were apart can bring in both; each stays
+  editable.
 - **Exchange: `POST /v1/cluster/model-aliases`** (mTLS, pinned members only).
   Body and reply are the full `{entries}`. It runs after each accepted roster
   reconcile and immediately after a local edit. A peer without the route answers

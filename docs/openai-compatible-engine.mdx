@@ -58,7 +58,8 @@ request to an alias, Switchyard:
 
 Available aliases appear in `GET /v1/models` along with the real models. Exact
 model IDs keep working, and a model that a server really lists always wins over
-an alias of the same name. Jobs show the model that was used and the alias that
+an alias of the same name. Capitals do not matter in an alias, so `Coder` and
+`coder` are the same one; model IDs must match exactly. Jobs show the model that was used and the alias that
 was requested. Responses are passed on unchanged, so their `model` field usually
 names the real model.
 
