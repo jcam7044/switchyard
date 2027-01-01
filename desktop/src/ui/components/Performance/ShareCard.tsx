@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Ref } from 'react'
-import { APP_DISPLAY_NAME } from '@/shared/constants/app'
+import {
+    CARD_FILL,
+    CARD_HEIGHT as HEIGHT,
+    CARD_INK,
+    CARD_WIDTH as WIDTH,
+    CardBackdrop,
+    CardBrand
+} from '@/ui/components/ShareCardArt'
 import { CHART_INK } from '@/ui/constants/chart'
 import { formatSpeed } from '@/ui/utils/model-health'
 import {
@@ -12,18 +19,12 @@ import {
 } from '@/ui/utils/performance-report'
 import { headlineStats } from './headline-stats'
 import { PerformanceChartSvg, type ChartNode } from './PerformanceChartSvg'
+import { shorten } from '@/ui/utils/shorten'
 
-// The shape social sites show without cropping.
-const WIDTH = 1200
-const HEIGHT = 675
 const EDGE = 48
 const CHART_WIDTH = 640
 const TABLE_X = EDGE + CHART_WIDTH + 32
 const MAX_MODELS = 5
-
-function shorten(text: string, length: number): string {
-    return text.length > length ? `${text.slice(0, length - 1)}…` : text
-}
 
 /**
  * The image people post. It is one SVG with its colors and sizes as attributes,
@@ -58,27 +59,30 @@ export function ShareCard({
             fontFamily="system-ui, sans-serif"
             fill={CHART_INK.primary}
         >
-            <rect width={WIDTH} height={HEIGHT} fill={CHART_INK.page} />
+            <CardBackdrop />
             <text x={EDGE} y={72} fontSize={32} fontWeight={700}>
                 My local AI cluster
             </text>
             <text x={EDGE} y={104} fontSize={18} fill={CHART_INK.secondary}>
                 {shorten(hardware.join(' · '), 105)}
             </text>
-            <text x={WIDTH - EDGE} y={72} fontSize={22} fontWeight={600} textAnchor="end">
-                {APP_DISPLAY_NAME}
-            </text>
 
             {stats.map((stat, index) => (
                 <g key={stat.label} transform={`translate(${EDGE + index * (tileWidth + 16)} 132)`}>
-                    <rect width={tileWidth} height={124} rx={8} fill={CHART_INK.surface} />
+                    <rect
+                        width={tileWidth}
+                        height={124}
+                        rx={14}
+                        fill={CARD_INK.solidPanel}
+                        stroke={CARD_INK.panelEdge}
+                    />
                     <text x={16} y={32} fontSize={15} fill={CHART_INK.secondary}>
                         {stat.label}
                     </text>
-                    <text x={16} y={76} fontSize={36} fontWeight={700}>
+                    <text x={16} y={76} fontSize={36} fontWeight={800} fill={CARD_FILL.number}>
                         {stat.value}
                         {stat.unit && (
-                            <tspan fontSize={18} fontWeight={400} dx={6}>
+                            <tspan fontSize={18} fontWeight={400} dx={6} fill={CHART_INK.primary}>
                                 {stat.unit}
                             </tspan>
                         )}
@@ -93,9 +97,10 @@ export function ShareCard({
                 x={EDGE}
                 y={276}
                 width={CHART_WIDTH}
-                height={340}
-                rx={8}
-                fill={CHART_INK.surface}
+                height={312}
+                rx={14}
+                fill={CARD_INK.solidPanel}
+                stroke={CARD_INK.panelEdge}
             />
             <text x={EDGE + 16} y={306} fontSize={17} fontWeight={600}>
                 Typical speed (tok/s)
@@ -116,16 +121,17 @@ export function ShareCard({
                 x={EDGE + 8}
                 y={342}
                 width={CHART_WIDTH - 16}
-                height={264}
+                height={236}
             />
 
             <rect
                 x={TABLE_X - 16}
                 y={276}
                 width={WIDTH - EDGE - TABLE_X + 16}
-                height={340}
-                rx={8}
-                fill={CHART_INK.surface}
+                height={312}
+                rx={14}
+                fill={CARD_INK.solidPanel}
+                stroke={CARD_INK.panelEdge}
             />
             <text x={TABLE_X} y={306} fontSize={17} fontWeight={600}>
                 Best speed by model (tok/s)
@@ -133,7 +139,7 @@ export function ShareCard({
             {models.map((model, index) => (
                 <g
                     key={`${model.nodeId}/${model.model}`}
-                    transform={`translate(0 ${344 + index * 54})`}
+                    transform={`translate(0 ${342 + index * 50})`}
                 >
                     <text x={TABLE_X} fontSize={16}>
                         {shorten(model.model, 36)}
@@ -153,7 +159,14 @@ export function ShareCard({
                 </g>
             ))}
 
-            <text x={EDGE} y={650} fontSize={14} fill={CHART_INK.secondary}>
+            <CardBrand x={EDGE} y={610} />
+            <text
+                x={WIDTH - EDGE}
+                y={640}
+                fontSize={15}
+                textAnchor="end"
+                fill={CHART_INK.secondary}
+            >
                 {PERFORMANCE_RANGES[range].label} · {date}
             </text>
         </svg>

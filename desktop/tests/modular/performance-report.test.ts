@@ -183,33 +183,59 @@ describe('workloads:get-history', () => {
 })
 
 describe('clusterHardwareLabels', () => {
-    it('groups matching GPUs and adds up their memory', () => {
-        const node = (id: string, gpuNames: string[]): NodeItem => ({
-            id,
-            name: id,
-            status: 'active',
-            ipAddress: '',
-            port: 0,
-            allIpAddresses: [],
-            os: 'Linux',
-            topology: {
-                cpu: { model: '', cores: 0, threads: 0 },
-                gpus: gpuNames.map((name, index) => ({
-                    id: `${id}-${index}`,
-                    name,
-                    vramTotal: 24 * 1024 ** 3
-                })),
-                ram: 0,
-                storage: []
-            }
-        })
+    const node = (id: string, gpus: [name: string, vramGb: number][]): NodeItem => ({
+        id,
+        name: id,
+        status: 'active',
+        ipAddress: '',
+        port: 0,
+        allIpAddresses: [],
+        os: 'Linux',
+        topology: {
+            cpu: { model: '', cores: 0, threads: 0 },
+            gpus: gpus.map(([name, vramGb], index) => ({
+                id: `${id}-${index}`,
+                name,
+                vramTotal: vramGb * 1024 ** 3
+            })),
+            ram: 0,
+            storage: []
+        }
+    })
 
+    it('groups matching GPUs and adds up their memory', () => {
         expect(
             clusterHardwareLabels([
-                node('node-a', ['NVIDIA GeForce RTX 3090', 'NVIDIA GeForce RTX 3090']),
-                node('node-b', ['NVIDIA GeForce RTX 4090']),
+                node('node-a', [
+                    ['NVIDIA GeForce RTX 3090', 24],
+                    ['NVIDIA GeForce RTX 3090', 24]
+                ]),
+                node('node-b', [['NVIDIA GeForce RTX 4090', 24]]),
                 node('node-c', [])
             ])
         ).toEqual(['3 nodes', '2× RTX 3090', 'RTX 4090', '72 GB VRAM'])
+    })
+
+    it('reads PCI names and leaves out a memory total it cannot know', () => {
+        expect(
+            clusterHardwareLabels([
+                node('no-driver', [
+                    ['GB206 [GeForce RTX 5060 Ti]', 0],
+                    ['GB206 [GeForce RTX 5060 Ti]', 0],
+                    ['Raphael', 0]
+                ]),
+                node('healthy', [
+                    ['NVIDIA GeForce RTX 5060 Ti', 16],
+                    ['NVIDIA GeForce RTX 3060', 12]
+                ])
+            ])
+        ).toEqual(['2 nodes', '3× RTX 5060 Ti', 'RTX 3060'])
+    })
+
+    it('still shows a GPU known only by its chip name when it is the only one', () => {
+        expect(clusterHardwareLabels([node('node-a', [['Raphael', 0]])])).toEqual([
+            '1 node',
+            'Raphael'
+        ])
     })
 })
