@@ -149,10 +149,13 @@ describe('benchmark run', () => {
     it('counts output events when the server reports no usage', async () => {
         answer = (_request, response) => {
             response.writeHead(200, { 'Content-Type': 'text/event-stream' })
-            let sent = 0
+            let ticks = 0
+            // 40 events in 4 ticks, because a Windows timer can take 15 ms or more.
             const timer = setInterval(() => {
-                send(response, { choices: [{ delta: { content: 'x' } }] })
-                if (++sent < 40) return
+                for (let sent = 0; sent < 10; sent++) {
+                    send(response, { choices: [{ delta: { content: 'x' } }] })
+                }
+                if (++ticks < 4) return
                 clearInterval(timer)
                 response.end()
             }, 1)
