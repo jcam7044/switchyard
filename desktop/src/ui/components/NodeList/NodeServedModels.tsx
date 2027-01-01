@@ -3,6 +3,7 @@
 
 import { useMemo } from 'react'
 import { Flex, Stack, Text } from '@nvidia/foundations-react-core'
+import type { ModelDetails } from '@/shared/types/engines'
 import { EngineDisplayNames } from '@/shared/constants/engines'
 import { useEngineModelsStore } from '@/ui/stores/engine-models.store'
 import { useEngineStatusStore } from '@/ui/stores/engine-status.store'
@@ -13,11 +14,22 @@ import {
     speedLabels,
     type ModelHealth
 } from '@/ui/utils/model-health'
+import { modelDetailLabels } from '@/ui/utils/model-details'
 import { servedModelNames } from '@/ui/utils/served-model-names'
 
 const HEALTH_TITLE =
     'Typical speed and failures over the last 20 requests in the past 24 hours. ' +
     'Speed is measured on streamed responses.'
+
+function ModelDetailsText({ details }: { details: ModelDetails | undefined }) {
+    const labels = modelDetailLabels(details)
+    if (labels.length === 0) return null
+    return (
+        <Text kind="body/regular/sm" className="text-subtle-color">
+            {labels.join(' · ')}
+        </Text>
+    )
+}
 
 function ModelHealthText({ health }: { health: ModelHealth | undefined }) {
     if (!health) {
@@ -43,8 +55,8 @@ function ModelHealthText({ health }: { health: ModelHealth | undefined }) {
 }
 
 /**
- * The models a node's OpenAI-compatible server lists, with each one's recent
- * speed and failures; nothing when it lists none.
+ * The models a node's OpenAI-compatible server lists, with each one's details,
+ * recent speed and failures; nothing when it lists none.
  */
 export default function NodeServedModels({ nodeId }: { nodeId: string }) {
     const processStatus = useEngineStatusStore(
@@ -74,6 +86,9 @@ export default function NodeServedModels({ nodeId }: { nodeId: string }) {
                     >
                         {name}
                     </Text>
+                    <ModelDetailsText
+                        details={engineModels?.models.find(model => model.name === name)?.details}
+                    />
                     <ModelHealthText health={healthByModel.get(name)} />
                 </Flex>
             ))}

@@ -260,6 +260,13 @@ func TestDirectoryNode_EqualsDistinguishesRecordChanges(t *testing.T) {
 	test("model attribution changes", DirectoryNode{ModelsByEngine: map[string][]string{"ollama": {"model-a"}}}, DirectoryNode{ModelsByEngine: map[string][]string{"lmstudio": {"model-a"}}})
 	test("loaded models change", DirectoryNode{LoadedByEngine: map[string][]string{"ollama": {"model-a"}}}, DirectoryNode{LoadedByEngine: map[string][]string{"ollama": {"model-b"}}})
 	test("downloaded models change", DirectoryNode{DownloadedByEngine: map[string][]string{"vllm": {"model-a"}}}, DirectoryNode{DownloadedByEngine: map[string][]string{"vllm": {"model-b"}}})
+	loaded, unloaded := true, false
+	withDetails := func(details ModelDetails) DirectoryNode {
+		return DirectoryNode{DetailsByEngine: map[string]map[string]ModelDetails{"openai": {"model-a": details}}}
+	}
+	test("context length changes", withDetails(ModelDetails{ContextLength: 4096}), withDetails(ModelDetails{ContextLength: 8192}))
+	test("loaded status changes", withDetails(ModelDetails{Loaded: &loaded}), withDetails(ModelDetails{Loaded: &unloaded}))
+	test("image support becomes known", withDetails(ModelDetails{}), withDetails(ModelDetails{ImageInput: &unloaded}))
 	test("timestamp changes", DirectoryNode{LastSeen: 1}, DirectoryNode{LastSeen: 2})
 	test("GPU name changes", DirectoryNode{GPUs: []GPUInfo{{Name: "GPU A"}}}, DirectoryNode{GPUs: []GPUInfo{{Name: "GPU B"}}})
 	test("GPU capacity changes", DirectoryNode{GPUs: []GPUInfo{{VramBytes: 1024}}}, DirectoryNode{GPUs: []GPUInfo{{VramBytes: 2048}}})

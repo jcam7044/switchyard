@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"nvpair-shared/noderec"
 )
 
 // modelsTimeout bounds the whole engine:models sweep so one hung engine can't
@@ -59,6 +61,10 @@ type ModelsResult struct {
 	ByEngine           map[string][]string `json:"modelsByEngine,omitempty"`
 	LoadedByEngine     map[string][]string `json:"loadedByEngine,omitempty"`
 	DownloadedByEngine map[string][]string `json:"downloadedByEngine,omitempty"`
+	// DetailsByEngine holds what a server says about its models beyond their
+	// names, by engine and then model. Only an engine whose list_models sets
+	// result.details has an entry, and only models with something reported.
+	DetailsByEngine map[string]map[string]noderec.ModelDetails `json:"detailsByEngine,omitempty"`
 	// RequestableByEngine is loader capability independent of ON/OFF intent.
 	// Only the broker uses it to restore local routes on an enable event.
 	// It is neither residency nor an advertised routing inventory.
@@ -79,6 +85,7 @@ func (e *Executor) Models(ctx context.Context) []string {
 type engineModels struct {
 	advertised, loaded, downloaded, requestable         []string
 	advertisedOK, loadedOK, downloadedOK, requestableOK bool
+	details                                             map[string]noderec.ModelDetails
 	statusErr                                           error
 }
 
@@ -179,7 +186,7 @@ func (e *Executor) modelsResult(ctx context.Context) (ModelsResult, error) {
 			}
 			var r engineModels
 			if listSpec != nil {
-				r.advertised, r.advertisedOK = e.queryModelList(ctx, name, "list_models", listSpec)
+				r.advertised, r.details, r.advertisedOK = e.queryModelDetails(ctx, name, "list_models", listSpec)
 			}
 			if loadedSpec != nil {
 				// A successful query — even an empty result — records the key so a
@@ -203,6 +210,12 @@ func (e *Executor) modelsResult(ctx context.Context) (ModelsResult, error) {
 					res.Models = append(res.Models, m)
 				}
 			}
+		}
+		if r.advertisedOK && len(r.details) > 0 {
+			if res.DetailsByEngine == nil {
+				res.DetailsByEngine = make(map[string]map[string]noderec.ModelDetails)
+			}
+			res.DetailsByEngine[name] = r.details
 		}
 		if r.loadedOK {
 			res.LoadedByEngine = withModels(res.LoadedByEngine, name, r.loaded)
@@ -267,16 +280,27 @@ func (e *Executor) loadedOnlyEngineModels(ctx context.Context, name string, st E
 // queryModelList runs one model-list action and extracts its names. ok is
 // false when the action failed or its response was not a valid list.
 func (e *Executor) queryModelList(ctx context.Context, name, action string, spec *ActionResult) ([]string, bool) {
+	models, _, ok := e.queryModelDetails(ctx, name, action, spec)
+	return models, ok
+}
+
+// queryModelDetails is queryModelList plus the details the same response gives
+// for each model, when spec asks for them.
+func (e *Executor) queryModelDetails(ctx context.Context, name, action string, spec *ActionResult) ([]string, map[string]noderec.ModelDetails, bool) {
 	raw, err := e.Action(ctx, name, action, nil)
 	if err != nil {
 		slog.Debug("engine:models action failed", "engine", name, "action", action, "err", err)
-		return nil, false
+		return nil, nil, false
 	}
 	models, ok := extractStringsResult(raw, spec)
 	if !ok {
 		slog.Debug("engine:models action returned an invalid inventory", "engine", name, "action", action)
 	}
-	return models, ok
+	var details map[string]noderec.ModelDetails
+	if ok && spec.Details {
+		details = extractModelDetails(raw, spec)
+	}
+	return models, details, ok
 }
 
 // withModels records one engine's list in a per-engine map, creating the map on

@@ -9,6 +9,7 @@ import type {
     EngineStatusData,
     EngineType,
     EngineUpdateAvailable,
+    ModelDetails,
     ModelItem
 } from '@/shared/types/engines'
 import type { LogEntry, LogPage } from '@/shared/types/log'
@@ -193,6 +194,9 @@ interface ModularNode extends NodeHardware {
     // a missing key means it was not read. Mirrors
     // noderec.DirectoryNode.DownloadedByEngine.
     downloadedByEngine: Record<string, string[]>
+    // What each server says about its models, by engine and then model, carried
+    // on `AvailableNode.detailsByEngine`.
+    detailsByEngine: DetailsByEngine
     engines: Record<ProxyEngine, EnginePresence>
     lastSeen: number
 }
@@ -311,6 +315,47 @@ function parseModelsByEngine(value: JsonValue | undefined): Record<string, strin
         out[engine] = stringArrayValue(list)
     }
     return out
+}
+
+/** Per-engine, per-model details; `undefined` marks a model with none. */
+type DetailsByEngine = Record<string, Record<string, ModelDetails | undefined> | undefined>
+
+/** Parse `detailsByEngine`, leaving out whatever the server did not report. */
+function parseDetailsByEngine(value: JsonValue | undefined): DetailsByEngine {
+    const out: DetailsByEngine = {}
+    for (const [engine, models] of Object.entries(objectValue(value) ?? {})) {
+        const byModel: Record<string, ModelDetails | undefined> = {}
+        for (const [model, entry] of Object.entries(objectValue(models) ?? {})) {
+            const reported = objectValue(entry)
+            if (!reported) continue
+            const details: ModelDetails = {}
+            if (typeof reported.contextLength === 'number') {
+                details.contextLength = reported.contextLength
+            }
+            if (typeof reported.imageInput === 'boolean') details.imageInput = reported.imageInput
+            if (typeof reported.loaded === 'boolean') details.loaded = reported.loaded
+            byModel[model] = details
+        }
+        out[engine] = byModel
+    }
+    return out
+}
+
+function sameDetailsByEngine(left: DetailsByEngine, right: DetailsByEngine): boolean {
+    const engines = Object.keys(left)
+    if (engines.length !== Object.keys(right).length) return false
+    return engines.every(engine => {
+        const before = left[engine] ?? {}
+        const after = right[engine]
+        const models = Object.keys(before)
+        if (!after || models.length !== Object.keys(after).length) return false
+        return models.every(
+            model =>
+                before[model]?.contextLength === after[model]?.contextLength &&
+                before[model]?.imageInput === after[model]?.imageInput &&
+                before[model]?.loaded === after[model]?.loaded
+        )
+    })
 }
 
 /**
@@ -499,6 +544,14 @@ function loadedNamesForEngine(node: ModularNode | undefined, engineType: EngineT
     return new Set(node?.loadedByEngine[engineManagerName(engineType)] ?? [])
 }
 
+function detailsForModel(
+    node: ModularNode | undefined,
+    engineType: EngineType,
+    model: string
+): ModelDetails | undefined {
+    return node?.detailsByEngine[engineManagerName(engineType)]?.[model]
+}
+
 function sameStringList(left: string[], right: string[]): boolean {
     if (left.length !== right.length) return false
     for (let index = 0; index < left.length; index += 1) {
@@ -641,7 +694,7 @@ function sameHardwareInventory(left: NodeHardware, right: NodeHardware): boolean
     )
 }
 
-function modelItem(name: string, loaded = false): ModelItem {
+function modelItem(name: string, loaded = false, details?: ModelDetails): ModelItem {
     return {
         name,
         size: 0,
@@ -654,7 +707,8 @@ function modelItem(name: string, loaded = false): ModelItem {
         sizeVram: null,
         expiresAt: null,
         expiry: '10m',
-        capabilities: []
+        capabilities: [],
+        ...(details ? { details } : {})
     }
 }
 
@@ -799,6 +853,7 @@ function parseProxyNode(params: JsonValue | undefined, engine: ProxyEngine): Mod
         // broker-enriched value is preserved across the proxy merge (see mergeNode).
         loadedByEngine: {},
         downloadedByEngine: {},
+        detailsByEngine: {},
         nodeInfoPort: 0,
         nodeInfoUp: false,
         // A proxy `node/*` event carries no broker ranking; its `Addresses` are
@@ -904,6 +959,7 @@ function parseBrokerNode(params: JsonValue | undefined): ModularNode | null {
         // Broker `AvailableNode.downloadedByEngine`: what a vLLM peer has
         // downloaded, reported even while it is stopped. `omitempty` on the wire.
         downloadedByEngine: parseModelsByEngine(obj.downloadedByEngine),
+        detailsByEngine: parseDetailsByEngine(obj.detailsByEngine),
         engines: emptyEngines(),
         lastSeen: normalizeLastSeen(numberValue(obj.lastSeen) || numberValue(obj.last_seen))
     }
@@ -958,6 +1014,7 @@ function sameNode(left: ModularNode, right: ModularNode): boolean {
         // unchanged) must still count as a node change so the loaded dot updates.
         sameModelsByEngine(left.loadedByEngine, right.loadedByEngine) &&
         sameModelsByEngine(left.downloadedByEngine, right.downloadedByEngine) &&
+        sameDetailsByEngine(left.detailsByEngine, right.detailsByEngine) &&
         sameEngines(left.engines, right.engines)
     )
 }
@@ -2060,8 +2117,11 @@ class ModularBridgeState {
         // refresh (pull/lifecycle) preserves residency instead of resetting every
         // row to idle. The loaded set is seeded by discovery self-enrichment and
         // kept fresh by {@link applyLocalModelSnapshot}.
-        const loaded = loadedNamesForEngine(nodeId ? this.nodes.get(nodeId) : undefined, engineType)
-        const items = modelNames.map(name => modelItem(name, loaded.has(name)))
+        const node = nodeId ? this.nodes.get(nodeId) : undefined
+        const loaded = loadedNamesForEngine(node, engineType)
+        const items = modelNames.map(name =>
+            modelItem(name, loaded.has(name), detailsForModel(node, engineType, name))
+        )
         this.localManagerModels.set(engineType, items)
         if (!nodeId) return
         emitBridgePush('engines:state-changed', {
@@ -2098,7 +2158,8 @@ class ModularBridgeState {
         const next: ModularNode = {
             ...node,
             loadedByEngine,
-            downloadedByEngine: { ...node.downloadedByEngine, ...downloadedByEngine }
+            downloadedByEngine: { ...node.downloadedByEngine, ...downloadedByEngine },
+            detailsByEngine: parseDetailsByEngine(models.detailsByEngine)
         }
         this.nodes.set(nodeId, next)
         for (const engine of PROXY_ENGINES) {
@@ -2207,7 +2268,7 @@ class ModularBridgeState {
             engineType: engine,
             nodeId: node.id,
             models: this.modelsForEngine(node, engine).map(name =>
-                modelItem(name, loaded.has(name))
+                modelItem(name, loaded.has(name), detailsForModel(node, engine, name))
             ),
             // An engine whose list is read from disk is listed while stopped, so
             // an empty list reads as "nothing downloaded". That is true only when
@@ -2251,7 +2312,8 @@ class ModularBridgeState {
                     nodeId,
                     models: cached.map(item => ({
                         ...item,
-                        status: loaded.has(item.name) ? 'loaded' : 'idle'
+                        status: loaded.has(item.name) ? 'loaded' : 'idle',
+                        details: detailsForModel(node, engine, item.name)
                     })),
                     inventoryKnown: true
                 }
@@ -2908,6 +2970,7 @@ class ModularBridgeState {
             modelsByEngine: existing.modelsByEngine,
             loadedByEngine: existing.loadedByEngine,
             downloadedByEngine: existing.downloadedByEngine,
+            detailsByEngine: existing.detailsByEngine,
             engines: setEngine(existing.engines, engine, next.engines[engine]),
             lastSeen: Math.max(existing.lastSeen, next.lastSeen)
         }

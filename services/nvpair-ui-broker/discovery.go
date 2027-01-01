@@ -78,6 +78,10 @@ type EnrichedNode struct {
 	// engine-manager /v1/models downloadedByEngine field. Carried through to
 	// AvailableNode so a remote node's model manager keeps its rows.
 	DownloadedByEngine map[string][]string `json:"downloadedByEngine,omitempty"`
+	// DetailsByEngine holds what a server says about its models (context length,
+	// image support, loaded status), by engine and then model, from the same
+	// endpoint. A missing entry or field means it was not reported.
+	DetailsByEngine map[string]map[string]noderec.ModelDetails `json:"detailsByEngine,omitempty"`
 }
 
 // directoryToEnriched preserves scanner provenance in the client-facing store.
@@ -113,6 +117,7 @@ func directoryToEnriched(n noderec.DirectoryNode) EnrichedNode {
 		ModelsByEngine:       n.ModelsByEngine,
 		LoadedByEngine:       n.LoadedByEngine,
 		DownloadedByEngine:   n.DownloadedByEngine,
+		DetailsByEngine:      n.DetailsByEngine,
 	}
 }
 
@@ -458,6 +463,7 @@ func (sn storedNode) toAvailable(includeHardware bool) AvailableNode {
 		ModelsByEngine:       n.ModelsByEngine,
 		LoadedByEngine:       n.LoadedByEngine,
 		DownloadedByEngine:   n.DownloadedByEngine,
+		DetailsByEngine:      n.DetailsByEngine,
 		Info:                 info,
 	}
 }

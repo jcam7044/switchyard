@@ -13,11 +13,13 @@ import {
     Text,
     TextInput
 } from '@nvidia/foundations-react-core'
+import type { ModelDetails } from '@/shared/types/engines'
 import type { ModelAlias } from '@/shared/types/model-aliases'
 import getErrorString from '@/shared/utils/get-error-string'
 import { DialogHeader } from '@/ui/components/DialogHeader'
 import { InlineErrorBanner } from '@/ui/components/InlineErrorBanner'
 import { addModel, moveModelUp } from '@/ui/utils/model-alias-draft'
+import { ModelDetailText } from './ModelDetailText'
 
 /** Adds an alias, or edits `alias` when given. Mount it only while it is open. */
 export function ModelAliasModal({
@@ -26,7 +28,7 @@ export function ModelAliasModal({
     onClose
 }: {
     alias?: ModelAlias
-    servedModels: string[]
+    servedModels: ReadonlyMap<string, ModelDetails>
     onClose: () => void
 }) {
     const [name, setName] = useState(alias?.name ?? '')
@@ -34,7 +36,7 @@ export function ModelAliasModal({
     const [typedModel, setTypedModel] = useState('')
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const suggestions = servedModels.filter(model => !models.includes(model))
+    const suggestions = [...servedModels.keys()].filter(model => !models.includes(model))
     // A name typed but not yet added is still meant to be saved.
     const modelsToSave = addModel(models, typedModel)
 
@@ -93,6 +95,7 @@ export function ModelAliasModal({
                                 <Flex key={model} align="center" justify="between" gap="2">
                                     <Text kind="body/regular/sm" className="min-w-0 break-all">
                                         {index + 1}. {model}
+                                        <ModelDetailText details={servedModels.get(model)} />
                                     </Text>
                                     <Flex gap="1" className="shrink-0">
                                         <Button
@@ -124,17 +127,28 @@ export function ModelAliasModal({
                                         Available now:
                                     </Text>
                                     {suggestions.map(model => (
-                                        <Button
+                                        <Flex
                                             key={model}
-                                            kind="secondary"
-                                            size="small"
-                                            className="max-w-full"
-                                            aria-label={`Add ${model}`}
-                                            disabled={saving}
-                                            onClick={() => setModels(addModel(models, model))}
+                                            align="center"
+                                            wrap="wrap"
+                                            className="max-w-full gap-x-1"
                                         >
-                                            <span className="truncate">+ {model}</span>
-                                        </Button>
+                                            <Button
+                                                kind="secondary"
+                                                size="small"
+                                                className="max-w-full"
+                                                aria-label={`Add ${model}`}
+                                                disabled={saving}
+                                                onClick={() => setModels(addModel(models, model))}
+                                            >
+                                                <span className="truncate">+ {model}</span>
+                                            </Button>
+                                            <Text kind="body/regular/sm">
+                                                <ModelDetailText
+                                                    details={servedModels.get(model)}
+                                                />
+                                            </Text>
+                                        </Flex>
                                     ))}
                                 </Stack>
                             )}

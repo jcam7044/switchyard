@@ -659,6 +659,12 @@ safety-net timeout (`pending-actions.store.ts`). Loaded state carries no
 `sizeVram`/`expiresAt` — the backend delivers the simpler `loadedByEngine`
 name-set, not structured details.
 
+`detailsByEngine` travels the same way for OpenAI-compatible servers: context
+length, image support, and whether the server says the model is loaded. It
+becomes `ModelItem.details`, shown on the node card and in the alias editor.
+Fields the server does not report stay absent. It does not affect
+`ModelItem.status` or routing.
+
 vLLM advertises only the model it is serving, so its `modelsByEngine` entry is
 that one name, for routing. Its whole downloaded list arrives as
 `downloadedByEngine`, read even while it is stopped, and `modelsForEngine`

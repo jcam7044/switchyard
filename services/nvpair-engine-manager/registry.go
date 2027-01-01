@@ -394,6 +394,10 @@ type ActionResult struct {
 	// model it loaded as "root" (its --model): peers and the proxy are told the
 	// id, and the loaded marker on the model list uses the root.
 	InventoryField string `json:"inventory_field,omitempty"`
+	// Details, valid only on list_models, also reads each element's context
+	// length, image support and loaded status where the server gives them, in the
+	// fields that OpenAI-compatible servers add to GET /v1/models.
+	Details bool `json:"details,omitempty"`
 }
 
 // ResultMatch is the optional row filter on an ActionResult. Exactly one of
@@ -1204,6 +1208,9 @@ func (a *Action) validate(name string) error {
 	}
 	if a.Result != nil && (strings.TrimSpace(a.Result.Array) == "" || strings.TrimSpace(a.Result.Field) == "") {
 		return fmt.Errorf("action %q: result.array and result.field are required when result is set", name)
+	}
+	if a.Result != nil && a.Result.Details && name != "list_models" {
+		return fmt.Errorf("action %q: result.details is valid only on list_models", name)
 	}
 	if a.Result != nil && a.Result.InventoryField != "" {
 		if name != "loaded_models" {

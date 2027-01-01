@@ -188,6 +188,7 @@ The single front door every Switchyard client talks to, and the supervisor of ev
   modelsByEngine?: { [engine: string]: string[] }
   loadedByEngine?: { [engine: string]: string[] }
   downloadedByEngine?: { [engine: string]: string[] }
+  detailsByEngine?: { [engine: string]: { [model: string]: { contextLength?: number; imageInput?: boolean; loaded?: boolean } } }
   info?: NodeInfo         // full hardware, validity, and elapsed sample age
 }
 ```

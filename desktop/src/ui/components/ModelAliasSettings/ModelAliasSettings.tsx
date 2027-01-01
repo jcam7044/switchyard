@@ -10,6 +10,7 @@ import { InlineErrorBanner } from '@/ui/components/InlineErrorBanner'
 import { useServedOpenAiModels } from '@/ui/hooks/useServedOpenAiModels'
 import { useModelAliasesStore } from '@/ui/stores/model-aliases.store'
 import { ModelAliasModal } from './ModelAliasModal'
+import { ModelDetailText } from './ModelDetailText'
 
 export default function ModelAliasSettings() {
     const aliases = useModelAliasesStore(state => state.aliases)
@@ -81,7 +82,8 @@ export default function ModelAliasSettings() {
                                 className="text-subtle-color break-all"
                             >
                                 {index + 1}. {model}
-                                {!servedModels.includes(model) && ' (not available now)'}
+                                {!servedModels.has(model) && ' (not available now)'}
+                                <ModelDetailText details={servedModels.get(model)} />
                             </Text>
                         ))}
                     </Stack>

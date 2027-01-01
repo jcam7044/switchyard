@@ -316,6 +316,13 @@ unknown, as is a non-empty unfiltered inventory with no usable names.
 extracted names; it also backs the node's `em` HTTP endpoint
 (`GET /v1/models`) that peers fetch during discovery enrichment.
 
+On `list_models`, `result` may set **`details: true`** to also read what an
+OpenAI-compatible server adds to each row: the context length (`meta.n_ctx`,
+`context_length`, `max_model_len`, or `max_context_length`, first found),
+whether `architecture.input_modalities` includes `image`, and whether
+`status.value` is `loaded`. They are surfaced as `engine:models`'s
+`detailsByEngine`. A field the server omits is left out, never guessed.
+
 `result` also takes an optional **`match`** row filter that keeps only array
 elements that pass the filter. Exactly one of `in` or `nonempty` is required:
 

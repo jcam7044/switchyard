@@ -20,6 +20,25 @@ decides what it serves; Switchyard only discovers and routes.
 While the engine is running, the node's card lists the model IDs its server reports.
 A server that also lists models it has not loaded yet shows those too.
 
+## Model details
+
+Next to each model, the card also shows what the server reports about it:
+
+- **Context length**, the most tokens a request can use, prompt and answer.
+- **Images** or **Text only**, for whether the model accepts images.
+- **Loaded** or **Not loaded**, for whether it is in memory now.
+
+The OpenAI API does not define these, so many servers report only some of them.
+Switchyard leaves out what a server does not report. It reads the context length
+from `meta.n_ctx`, `context_length`, `max_model_len` or `max_context_length`, image
+support from `architecture.input_modalities`, and loaded status from
+`status.value`, all in the `GET /v1/models` response.
+
+The alias editor shows the same details. When several nodes serve a model, it
+shows the smallest context length, and **Images** only if every node that
+reports image support accepts them. **Loaded** means at least one node has it
+loaded. These details do not affect which node or model a request goes to.
+
 ## Speed and failures
 
 Next to each model, the card shows how it has performed on that node over its

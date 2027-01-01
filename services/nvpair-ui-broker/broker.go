@@ -126,6 +126,10 @@ type AvailableNode struct {
 	// inventory was read and is empty; a missing key means it was not read.
 	// Omitted when no engine reports one.
 	DownloadedByEngine map[string][]string `json:"downloadedByEngine,omitempty"`
+	// DetailsByEngine holds what a server says about its models (context length,
+	// image support, loaded status), by engine and then model, from the same
+	// endpoint. A missing entry or field means it was not reported.
+	DetailsByEngine map[string]map[string]noderec.ModelDetails `json:"detailsByEngine,omitempty"`
 	// Info is the latest hardware observation for this record. Unverified
 	// records carry display-only public previews, never scheduling evidence.
 	Info *noderec.NodeInfo `json:"info,omitempty"`

@@ -106,6 +106,16 @@ export interface EngineModels {
     inventoryKnown: boolean
 }
 
+/** What an engine's server says about a model. An absent field was not reported. */
+export interface ModelDetails {
+    /** The most tokens a request may use, prompt and answer. */
+    contextLength?: number
+    /** Whether the model accepts images. */
+    imageInput?: boolean
+    /** Whether the model is in memory now. */
+    loaded?: boolean
+}
+
 export interface ModelItem {
     name: string
     size: number
@@ -135,4 +145,6 @@ export interface ModelItem {
      * `'vision'` to gate image attachment affordances.
      */
     capabilities: string[]
+    /** Reported by OpenAI-compatible servers only. */
+    details?: ModelDetails
 }

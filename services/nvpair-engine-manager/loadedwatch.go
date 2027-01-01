@@ -8,6 +8,8 @@ import (
 	"maps"
 	"slices"
 	"time"
+
+	"nvpair-shared/noderec"
 )
 
 // modelsChangedMethod is the push emitted whenever one of an engine's model
@@ -82,13 +84,14 @@ func (e *Executor) watchLoaded(ctx context.Context) {
 // could not read.
 type modelLists struct {
 	advertised, loaded, downloaded, requestable map[string][]string
+	details                                     map[string]map[string]noderec.ModelDetails
 	downloadedMissed                            map[string]bool
 }
 
 // sweepModels performs one poll: it fetches the current model result and
 // computes which engines changed relative to prev in any of the lists a consumer
 // shows — what is served (ByEngine), loaded (LoadedByEngine) or downloaded
-// (DownloadedByEngine). The loaded set alone misses a pull or delete, and for an
+// (DownloadedByEngine) — or in the details of its models (DetailsByEngine). The loaded set alone misses a pull or delete, and for an
 // engine with a separate disk inventory the downloaded list changes
 // on its own. It returns those engine names, the refreshed baseline to carry
 // into the next sweep, and the full result (the push payload). In each list an
@@ -116,6 +119,22 @@ func (e *Executor) sweepModels(ctx context.Context, prev modelLists) (changed []
 		loaded:      sweep(prev.loaded, res.LoadedByEngine),
 		downloaded:  sweep(prev.downloaded, res.DownloadedByEngine),
 		requestable: sweep(prev.requestable, res.RequestableByEngine),
+	}
+	// Details follow the advertised list: an engine that answered without any no
+	// longer reports them, while one that did not answer keeps its last-good set.
+	next.details = maps.Clone(prev.details)
+	for name := range res.ByEngine {
+		if noderec.EqualModelDetails(prev.details[name], res.DetailsByEngine[name]) {
+			continue
+		}
+		if next.details == nil {
+			next.details = map[string]map[string]noderec.ModelDetails{}
+		}
+		next.details[name] = res.DetailsByEngine[name]
+		if !seen[name] {
+			seen[name] = true
+			changed = append(changed, name)
+		}
 	}
 	// A push made while an engine's downloaded list could not be read carries
 	// no list for it, so a consumer drops its rows. When the list reads again,

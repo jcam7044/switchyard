@@ -19,6 +19,7 @@ type modelInventory struct {
 	byEngine           map[string][]string
 	loadedByEngine     map[string][]string
 	downloadedByEngine map[string][]string
+	detailsByEngine    map[string]map[string]noderec.ModelDetails
 	certificate        *x509.Certificate
 }
 
@@ -28,6 +29,7 @@ func (inv modelInventory) applyTo(node *noderec.DirectoryNode) {
 	node.ModelsByEngine = inv.byEngine
 	node.LoadedByEngine = inv.loadedByEngine
 	node.DownloadedByEngine = inv.downloadedByEngine
+	node.DetailsByEngine = inv.detailsByEngine
 }
 
 // hostKey identifies address memory for one record and service. Node-info uses

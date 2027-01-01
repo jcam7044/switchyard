@@ -790,6 +790,7 @@ func TestDiscoveryStore_CarriesEveryModelListFromTheScanner(t *testing.T) {
 		ModelsByEngine:       map[string][]string{"vllm": {"qwen-api"}},
 		LoadedByEngine:       map[string][]string{"vllm": {"Qwen/Qwen3.5-4B"}},
 		DownloadedByEngine:   map[string][]string{"vllm": {"Qwen/Qwen3.5-4B", "mistralai/Ministral-3-3B-Instruct-2512"}},
+		DetailsByEngine:      map[string]map[string]noderec.ModelDetails{"openai": {"qwen-api": {ContextLength: 8192}}},
 	}), sourceScanner)
 
 	snap := s.Snapshot()
@@ -798,6 +799,7 @@ func TestDiscoveryStore_CarriesEveryModelListFromTheScanner(t *testing.T) {
 	assert.Equal(t, map[string][]string{"vllm": {"qwen-api"}}, snap[0].ModelsByEngine)
 	assert.Equal(t, map[string][]string{"vllm": {"Qwen/Qwen3.5-4B"}}, snap[0].LoadedByEngine)
 	assert.Equal(t, map[string][]string{"vllm": {"Qwen/Qwen3.5-4B", "mistralai/Ministral-3-3B-Instruct-2512"}}, snap[0].DownloadedByEngine)
+	assert.Equal(t, map[string]map[string]noderec.ModelDetails{"openai": {"qwen-api": {ContextLength: 8192}}}, snap[0].DetailsByEngine)
 }
 
 func newManualTestBroker() *Broker {
