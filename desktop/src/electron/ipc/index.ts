@@ -8,6 +8,7 @@ import { registerAppDataIpc } from '@/electron/ipc/app-data.ipc'
 import { registerUpdateIpc } from '@/electron/ipc/update.ipc'
 import { registerBootstrapIpc } from '@/electron/ipc/bootstrap.ipc'
 import { registerServiceBridgeIpc } from '@/electron/ipc/service-bridge.ipc'
+import { registerBenchmarkIpc } from '@/electron/ipc/benchmark.ipc'
 import { registerInferenceDemoIpc } from '@/electron/ipc/inference-demo.ipc'
 import { registerEngineApiKeyIpc } from '@/electron/ipc/engine-api-key.ipc'
 
@@ -20,5 +21,6 @@ export function registerAllIpc(): void {
     registerBootstrapIpc()
     registerServiceBridgeIpc()
     registerInferenceDemoIpc()
+    registerBenchmarkIpc()
     registerEngineApiKeyIpc()
 }

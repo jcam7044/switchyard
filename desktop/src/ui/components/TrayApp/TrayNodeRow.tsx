@@ -18,7 +18,7 @@ import GpuRadialChartSvg from '@/ui/components/GpuRadialChartSvg'
 import NodeActive from '@/ui/components/NodeActive/NodeActive'
 import { hasFirstMetrics } from '@/ui/utils/has-first-metrics'
 import { buildRadialChartMetrics } from '@/ui/utils/build-radial-chart-metrics'
-import { hasInferenceReadyGpu } from '@/ui/utils/gpu-inference'
+import { hasInferenceReadyGpu } from '@/shared/utils/gpu-inference'
 
 const CHART_SIZE = 48
 

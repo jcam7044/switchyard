@@ -9,10 +9,12 @@
  */
 export const RELEASE_REPOSITORY = { owner: 'jcam7044', repo: 'switchyard' } as const
 
+/** Switchyard's GitHub page. */
+export const REPOSITORY_URL = `https://github.com/${RELEASE_REPOSITORY.owner}/${RELEASE_REPOSITORY.repo}`
+
 /** The GitHub release page for a version, where its installers are listed. */
 export function releasePageUrl(version: string): string {
-    const { owner, repo } = RELEASE_REPOSITORY
-    return `https://github.com/${owner}/${repo}/releases/tag/v${encodeURIComponent(version)}`
+    return `${REPOSITORY_URL}/releases/tag/v${encodeURIComponent(version)}`
 }
 
 /**

@@ -34,6 +34,7 @@ import { subscribeEngineUpdateNotifications } from '@/electron/updater/engine-up
 import { getModularBridgeState } from '@/electron/service-bridge/modular-state'
 import { ensureNvpairOnPath } from '@/electron/nvpair-command'
 import { isAppDataWipeScheduled } from '@/electron/app-data-wipe-orchestrator'
+import { stopBenchmark } from '@/electron/benchmark'
 import { destroyInferenceDemoSync, stopInferenceDemo } from '@/electron/inference-demo'
 import { startEventLoopMonitor } from '@/electron/event-loop-monitor'
 
@@ -372,6 +373,7 @@ if (!gotTheLock || exitRequested) {
         // Cancel any pending demo submissions before we start tearing down.
         // Requests already in flight are reaped by destroyInferenceDemoSync on exit.
         stopInferenceDemo()
+        stopBenchmark()
         destroyConnector()
             .catch(() => {})
             .finally(() => {
@@ -386,6 +388,7 @@ if (!gotTheLock || exitRequested) {
             log.info({ sublevel: 'lifecycle', message: `Received ${signal}` })
             destroyTray()
             stopInferenceDemo()
+            stopBenchmark()
             destroyConnector()
                 .catch(() => {})
                 .finally(() => {

@@ -16,6 +16,7 @@ import { usePendingActionsStore } from '@/ui/stores/pending-actions.store'
 import { useDiscoveredNodesStore } from '@/ui/stores/discovered-nodes.store'
 import { useModelAliasesStore } from '@/ui/stores/model-aliases.store'
 import { useClusterInvitationsStore } from '@/ui/stores/cluster-invitations.store'
+import { useBenchmarkStore } from '@/ui/stores/benchmark.store'
 import { useInferenceDemoStore } from '@/ui/stores/inference-demo.store'
 import { useServiceStatusStore } from '@/ui/stores/service-status.store'
 
@@ -28,6 +29,7 @@ export async function connectAndInitialize(): Promise<void> {
     // `cleanupAllStores` — those cycle with the cluster connection, and a
     // node-local demo must survive that cycle and remain stoppable.
     useInferenceDemoStore.getState().initialize()
+    useBenchmarkStore.getState().initialize()
 
     // Also `windowApi`-backed, and seeded before the watcher below so that
     // reading an already-connected service is not mistaken for a restart.

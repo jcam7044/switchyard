@@ -10,6 +10,7 @@ import WorkloadListView from '@/ui/components/Workloads/WorkloadListView'
 import WorkloadNodeConnections from '@/ui/components/Workloads/WorkloadNodeConnections'
 import ContentBar from './ContentBar'
 import NodeList from '@/ui/components/NodeList/NodeList'
+import Benchmark from '@/ui/components/Benchmark/Benchmark'
 import Performance from '@/ui/components/Performance/Performance'
 import Settings from '@/ui/components/Settings'
 import { useJobsFilterState } from '@/ui/hooks/useJobsFilterState'
@@ -45,6 +46,8 @@ export default function ClusterContent({
                 <Settings />
             ) : activeTab === 'performance' ? (
                 <Performance />
+            ) : activeTab === 'benchmark' ? (
+                <Benchmark />
             ) : (
                 <Flex className={ContentBaseClass}>
                     <WorkloadListView filter={filter} setFilter={handleSetFilter} />

@@ -8,7 +8,7 @@ import NodePerformance from '@/ui/components/NodeList/NodePerformance'
 import { nodeColor } from '@/ui/constants/chart'
 import { useOverviewNodes } from '@/ui/hooks/useOverviewNodes'
 import { usePerformanceReport } from '@/ui/hooks/usePerformanceReport'
-import { clusterHardwareLabels } from '@/ui/utils/cluster-hardware'
+import { clusterHardwareLabels } from '@/shared/utils/cluster-hardware'
 import { formatFirstToken, formatSpeed } from '@/ui/utils/model-health'
 import {
     PERFORMANCE_RANGES,

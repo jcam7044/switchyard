@@ -8,6 +8,7 @@ import { invokeAndUnwrap } from '@/preload/api/unwrap'
 import { ipcRenderer } from 'electron'
 import { PlatformDisplayName } from '@/shared/types/platform'
 import { platformDisplayName, currentPlatform } from '@/shared/utils/platform'
+import { benchmarkApi, type IBenchmarkApi } from '@/preload/api/benchmark.api'
 import { inferenceDemoApi, type IInferenceDemoApi } from '@/preload/api/inference-demo.api'
 
 export type { IWindowActionApi } from '@/preload/api/window.api'
@@ -32,6 +33,8 @@ export interface IWindowApi {
     update: IUpdateApi
     /** Node-local Inference Demo: synthetic load sent through Switchyard's proxies. */
     inferenceDemo: IInferenceDemoApi
+    /** Fixed speed test of chosen models, and its saved results. */
+    benchmark: IBenchmarkApi
     /** Whether first-run onboarding still needs to be completed or explicitly dismissed. */
     isFirstRun(): Promise<boolean>
     /** Persist that first-run onboarding completed or was explicitly dismissed. */
@@ -65,6 +68,7 @@ export const windowApi: IWindowApi = {
     service: serviceApi,
     update: updateApi,
     inferenceDemo: inferenceDemoApi,
+    benchmark: benchmarkApi,
     isFirstRun: () => invokeAndUnwrap<boolean>(ipcRenderer.invoke('settings:is-first-run')),
     completeFirstRun: () =>
         invokeAndUnwrap<void>(ipcRenderer.invoke('settings:complete-first-run')),

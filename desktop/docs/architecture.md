@@ -334,6 +334,18 @@ same method, so both front ends browse one implementation.
   shares `jsonrpc.WorkerFrameBytes`. See `docs/services-backend.md`;
 - model pulls still run through `nvpair-engine-manager`.
 
+## Benchmark
+
+The **Benchmark** tab times the same streamed chat requests for each chosen model.
+The user picks the numbers of parallel requests and the answer length. `src/electron/benchmark.ts` runs it in the main process as an ordinary client
+of the local OpenAI-compatible proxy, so the services still choose the node. Progress
+and results reach every window over `benchmark:state`, and results are saved in
+`configs/benchmarks.json` under the app's data directory. Prompts and answers are
+never logged or saved.
+
+Raise `BENCHMARK_VERSION` in `src/shared/types/benchmark.ts` whenever a prompt or a
+measurement changes: results are compared only within a version and answer length.
+
 ## Inference Demo
 
 The Inference Demo sends a fixed sixty-second burst of synthetic inference

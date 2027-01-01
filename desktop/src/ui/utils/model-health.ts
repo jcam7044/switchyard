@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Workload, WorkloadPerformance } from '@/shared/types/workloads'
+import { median } from '@/shared/utils/median'
 
 /** Older requests say little about how a server behaves now. */
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
@@ -28,13 +29,6 @@ interface NodeRequest {
     completedAt: number
     failed: boolean
     performance?: WorkloadPerformance
-}
-
-export function median(values: number[]): number | null {
-    if (values.length === 0) return null
-    const sorted = [...values].sort((a, b) => a - b)
-    const middle = Math.floor(sorted.length / 2)
-    return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
 function hasSpeed(performance: WorkloadPerformance): boolean {

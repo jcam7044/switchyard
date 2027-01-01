@@ -20,6 +20,7 @@ import {
     Search as LucideSearch,
     Settings,
     Square as LucideSquare,
+    Star as LucideStar,
     X,
     type LucideProps
 } from 'lucide-react'
@@ -50,6 +51,7 @@ export const Check = appIcon(LucideCheck)
 export const Close = appIcon(X)
 export const ContentCopy = appIcon(Copy)
 export const Square = appIcon(LucideSquare)
+export const Star = appIcon(LucideStar)
 export const Download = appIcon(LucideDownload)
 export const ExpandMore = appIcon(ChevronDown)
 export const FilterList = appIcon(Filter)
