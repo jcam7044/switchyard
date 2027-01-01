@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Workload, WorkloadPerformance } from '@/shared/types/workloads'
-import { median, tokensPerSecond } from '@/ui/utils/model-health'
+import { median } from '@/shared/utils/median'
+import { tokensPerSecond } from '@/ui/utils/model-health'
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS

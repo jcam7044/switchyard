@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { NodeItem } from '@/shared/types/nodes'
-import { isGpuInferenceReady } from '@/ui/utils/gpu-inference'
+import { isGpuInferenceReady } from '@/shared/utils/gpu-inference'
 
 /** A GPU name without the vendor words every card shares. */
 function shortGpuName(name: string): string {

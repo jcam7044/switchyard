@@ -6,7 +6,7 @@ import type { RadialMetric } from '@/ui/components/GpuRadialChartSvg'
 import type { NodeMetricsHistory } from '@/ui/stores/metrics.store'
 import { CHART_COLORS } from '@/ui/constants/colors'
 import { getGpuColor, getVramColor } from '@/ui/utils/colors'
-import { hasInferenceReadyGpu, isGpuInferenceReady } from '@/ui/utils/gpu-inference'
+import { hasInferenceReadyGpu, isGpuInferenceReady } from '@/shared/utils/gpu-inference'
 
 function getLatest(data: { timestamp: number; value: number }[]): number {
     return data.length === 0 ? 0 : (data[data.length - 1].value ?? 0)

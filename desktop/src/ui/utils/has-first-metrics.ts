@@ -3,7 +3,7 @@
 
 import type { NodeItem } from '@/shared/types/nodes'
 import type { NodeMetricsHistory } from '@/ui/stores/metrics.store'
-import { hasInferenceReadyGpu } from '@/ui/utils/gpu-inference'
+import { hasInferenceReadyGpu } from '@/shared/utils/gpu-inference'
 
 /**
  * Node chart / activity ring rendering gate.

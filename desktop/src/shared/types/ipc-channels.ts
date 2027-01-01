@@ -5,6 +5,7 @@ import type { WsInvokeResponse } from '@/shared/types/ws-channels'
 import type { ModularLogLevel } from '@/shared/constants/modular-runtime'
 import type { ServiceBridgeInvokeRequest } from './service-bridge'
 import type { UpdateStatus } from '@/shared/types/update'
+import type { BenchmarkState } from '@/shared/types/benchmark'
 import type { DemoState } from '@/shared/types/inference-demo'
 
 /**
@@ -139,6 +140,14 @@ export interface IpcChannelMap {
     /** Cancels future submissions only; in-flight work finishes naturally. */
     'demo:stop': { request: void; response: DemoState }
 
+    // -- Benchmark (fixed speed test of chosen models, run in main) --
+    'benchmark:get-state': { request: void; response: BenchmarkState }
+    /** Rejects if one is already running or the endpoint is not ready. */
+    'benchmark:start': { request: { models: string[] }; response: BenchmarkState }
+    /** Cancels the requests in progress. */
+    'benchmark:stop': { request: void; response: BenchmarkState }
+    'benchmark:remove': { request: { id: string }; response: BenchmarkState }
+
     // -- Settings (Electron-only preferences) --
     'settings:get-hide-dock-icon': { request: void; response: boolean }
     'settings:set-hide-dock-icon': { request: { enabled: boolean }; response: void }
@@ -187,6 +196,8 @@ export interface IpcChannelMap {
 export interface IpcPushChannelMap {
     /** Node-local Inference Demo progress. Broadcast to every window. */
     'demo:state': DemoState
+    /** Benchmark progress and saved results. Broadcast to every window. */
+    'benchmark:state': BenchmarkState
 }
 
 export type IpcPushChannelKey = keyof IpcPushChannelMap

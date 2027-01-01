@@ -11,7 +11,7 @@ import { getModularSupervisor } from '@/electron/service-bridge/modular-supervis
 import type { NodeItem } from '@/shared/types/nodes'
 import type { Workload } from '@/shared/types/workloads'
 import { axisLabelInterval } from '@/ui/utils/chart-buckets'
-import { clusterHardwareLabels } from '@/ui/utils/cluster-hardware'
+import { clusterHardwareLabels } from '@/shared/utils/cluster-hardware'
 import { buildPerformanceReport, mergeWorkloadHistory } from '@/ui/utils/performance-report'
 
 const MINUTE_MS = 60_000

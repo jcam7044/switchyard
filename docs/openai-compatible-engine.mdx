@@ -81,6 +81,30 @@ Requests are counted for every engine. Jobs are kept for seven days, up to 10,00
 replaced with **Node 1**, **Node 2** and so on unless you turn on
 **Show node names**. Model and GPU names are always included.
 
+## Benchmark tab
+
+**Benchmark** runs the same test on each model you choose, so you can compare
+models, settings and machines:
+
+1. a warm-up request, which is not counted;
+2. three 256-token answers, one at a time;
+3. three long prompts, to time how fast the model reads;
+4. 2, 4 and then 8 requests at once.
+
+It reports the median speed and time to first token of the single requests, the
+prompt-reading speed, and the combined speed at each number of requests. **Top
+combined speed** leaves out a step in which any request failed. Every prompt
+starts with unique text, so a prompt cache cannot make a result look faster.
+
+Requests go through Switchyard like any others, so requests sent at once can spread
+over every node that serves the model. They also appear in the job list and count
+in the **Performance** tab. Other work on your machines lowers the results.
+
+Runs are saved on the machine you started them from, up to 200, and each shows the
+change in speed since the model's previous run. **Share** makes an image with the
+model, its hardware and the results, without node names. **Stop** cancels the test
+and keeps the models already finished.
+
 ## Model aliases
 
 An alias is a name of your own, such as `coder`, that stands for one or more

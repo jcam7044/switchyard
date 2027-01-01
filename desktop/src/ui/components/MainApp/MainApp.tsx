@@ -19,6 +19,7 @@ import { AppMessageModal } from '@/ui/components/AppMessageModal'
 import { AppBar } from '@/ui/components/AppBar/AppBar'
 import ClusterContent from './Content'
 import EndPointModal from './EndPointModal'
+import { GitHubStarButton } from './GitHubStarButton'
 import ServiceStoppedNotice from './ServiceStoppedNotice'
 import { useServiceStatusStore } from '@/ui/stores/service-status.store'
 import { resolveShellView } from '@/ui/utils/shell-view'
@@ -106,7 +107,7 @@ function MainApp() {
     return (
         <Stack className="overflow-hidden bg-black h-full w-full">
             <div className="absolute top-0 right-0 w-full h-full app-bg"></div>
-            <AppBar title={APP_DISPLAY_NAME} />
+            <AppBar title={APP_DISPLAY_NAME} slotTitleRight={<GitHubStarButton />} />
             <ErrorModal />
 
             <Stack className="flex-1 min-h-0 min-w-0 grow px-4 relative">
