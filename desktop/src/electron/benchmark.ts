@@ -7,13 +7,14 @@ import { timeResponse, type TimedResponse } from '@/electron/benchmark-request'
 import { readBenchmarkResults, writeBenchmarkResults } from '@/electron/benchmark-store'
 import { getModularBridgeState } from '@/electron/service-bridge/modular-state'
 import {
+    BENCHMARK_ANSWER_TOKENS,
     BENCHMARK_LOADS,
-    BENCHMARK_OUTPUT_TOKENS,
     BENCHMARK_REPEATS,
     BENCHMARK_VERSION,
     IDLE_BENCHMARK_STATE,
     type BenchmarkLoad,
     type BenchmarkResult,
+    type BenchmarkSettings,
     type BenchmarkState
 } from '@/shared/types/benchmark'
 import { clusterHardwareLabels } from '@/shared/utils/cluster-hardware'
@@ -31,7 +32,6 @@ const WARM_UP_TOKENS = 16
 const LONG_PROMPT_OUTPUT_TOKENS = 16
 // A shorter answer is over too quickly to give a meaningful speed.
 const MIN_OUTPUT_TOKENS = 32
-const STEPS_PER_MODEL = 1 + BENCHMARK_REPEATS * 2 + BENCHMARK_LOADS.length
 
 const WRITING_PROMPT =
     'Write a detailed, continuous history of the railway, from the first wagonways to ' +
@@ -51,6 +51,10 @@ const LONG_PROMPT = [
 /** A unique opening keeps a server from answering with a prompt it has already read. */
 function uncached(prompt: string): string {
     return `Run ${randomUUID()}.\n${prompt}`
+}
+
+function stepsPerModel(settings: BenchmarkSettings): number {
+    return 1 + BENCHMARK_REPEATS * 2 + settings.loads.length
 }
 
 /** Results are read from disk the first time they are needed. */
@@ -111,13 +115,14 @@ function hardwareUsed(model: string, startedAt: number): string[] {
 async function benchmarkModel(
     port: number,
     model: string,
+    settings: BenchmarkSettings,
     stop: AbortSignal
 ): Promise<BenchmarkResult> {
     const startedAt = Date.now()
     const begin = (step: string) => patch({ current: { model, step } })
     const finishStep = () => patch({ completedSteps: currentState().completedSteps + 1 })
     const write = () =>
-        timeResponse(port, model, uncached(WRITING_PROMPT), BENCHMARK_OUTPUT_TOKENS, stop)
+        timeResponse(port, model, uncached(WRITING_PROMPT), settings.answerTokens, stop)
 
     begin('Warming up')
     await timeResponse(port, model, uncached(WRITING_PROMPT), WARM_UP_TOKENS, stop)
@@ -158,7 +163,7 @@ async function benchmarkModel(
         { requests: 1, failures: 0, combined: speed, perResponse: speed }
     ]
     let estimated = singles.some(response => response.estimated)
-    for (const requests of BENCHMARK_LOADS) {
+    for (const requests of settings.loads) {
         begin(`${requests} requests at once`)
         const settled = await Promise.allSettled(Array.from({ length: requests }, write))
         stop.throwIfAborted()
@@ -173,6 +178,8 @@ async function benchmarkModel(
             perResponse: medianSpeed(responses)
         })
         finishStep()
+        // More at once would only fail more, after a longer wait.
+        if (responses.length < requests) break
     }
 
     return {
@@ -180,6 +187,7 @@ async function benchmarkModel(
         version: BENCHMARK_VERSION,
         completedAt: Date.now(),
         model,
+        answerTokens: settings.answerTokens,
         hardware: hardwareUsed(model, startedAt),
         firstTokenMs,
         promptSpeed: median(promptSpeeds),
@@ -188,17 +196,22 @@ async function benchmarkModel(
     }
 }
 
-async function runBenchmark(port: number, models: string[], stop: AbortSignal): Promise<void> {
+async function runBenchmark(
+    port: number,
+    models: string[],
+    settings: BenchmarkSettings,
+    stop: AbortSignal
+): Promise<void> {
     for (const [index, model] of models.entries()) {
         try {
-            const result = await benchmarkModel(port, model, stop)
+            const result = await benchmarkModel(port, model, settings, stop)
             patch({ results: writeBenchmarkResults([result, ...currentState().results]) })
         } catch (error) {
             if (stop.aborted) return
             const message = getErrorString(error) ?? 'The benchmark failed'
             patch({ problems: [...currentState().problems, { model, message }] })
         }
-        patch({ completedSteps: (index + 1) * STEPS_PER_MODEL })
+        patch({ completedSteps: (index + 1) * stepsPerModel(settings) })
     }
 }
 
@@ -207,16 +220,23 @@ export function getBenchmarkState(): BenchmarkState {
 }
 
 /** Tests the models in turn. Rejects if a benchmark is already running here. */
-export function startBenchmark(models: string[]): BenchmarkState {
+export function startBenchmark(
+    models: string[],
+    { loads, answerTokens }: BenchmarkSettings
+): BenchmarkState {
     if (activeRun) throw new Error('A benchmark is already running')
     const unique = [...new Set(models)]
     if (unique.length === 0) throw new Error('Choose at least one model to test')
+    if (!BENCHMARK_ANSWER_TOKENS.some(tokens => tokens === answerTokens)) {
+        throw new Error('That answer length is not available')
+    }
+    const settings = { loads: BENCHMARK_LOADS.filter(load => loads.includes(load)), answerTokens }
     const port = getModularBridgeState().getProxyPort('openai')
     if (port === null) throw new Error('The OpenAI-compatible endpoint is not ready yet')
 
     const run = new AbortController()
     activeRun = run
-    void runBenchmark(port, unique, run.signal).finally(() => {
+    void runBenchmark(port, unique, settings, run.signal).finally(() => {
         if (activeRun !== run) return
         activeRun = null
         patch({ status: 'idle', current: null })
@@ -224,7 +244,7 @@ export function startBenchmark(models: string[]): BenchmarkState {
     return patch({
         status: 'running',
         completedSteps: 0,
-        totalSteps: unique.length * STEPS_PER_MODEL,
+        totalSteps: unique.length * stepsPerModel(settings),
         problems: []
     })
 }

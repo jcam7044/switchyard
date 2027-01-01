@@ -3,12 +3,12 @@
 
 import { ipcRenderer } from 'electron'
 import { invokeAndUnwrap } from '@/preload/api/unwrap'
-import type { BenchmarkState } from '@/shared/types/benchmark'
+import type { BenchmarkSettings, BenchmarkState } from '@/shared/types/benchmark'
 
 export interface IBenchmarkApi {
     getState(): Promise<BenchmarkState>
     /** Rejects if a benchmark is already running or the endpoint is not ready. */
-    start(models: string[]): Promise<BenchmarkState>
+    start(models: string[], settings: BenchmarkSettings): Promise<BenchmarkState>
     /** Cancels the requests in progress. */
     stop(): Promise<BenchmarkState>
     remove(id: string): Promise<BenchmarkState>
@@ -17,8 +17,10 @@ export interface IBenchmarkApi {
 
 export const benchmarkApi: IBenchmarkApi = {
     getState: () => invokeAndUnwrap<BenchmarkState>(ipcRenderer.invoke('benchmark:get-state')),
-    start: models =>
-        invokeAndUnwrap<BenchmarkState>(ipcRenderer.invoke('benchmark:start', { models })),
+    start: (models, settings) =>
+        invokeAndUnwrap<BenchmarkState>(
+            ipcRenderer.invoke('benchmark:start', { models, settings })
+        ),
     stop: () => invokeAndUnwrap<BenchmarkState>(ipcRenderer.invoke('benchmark:stop')),
     remove: id => invokeAndUnwrap<BenchmarkState>(ipcRenderer.invoke('benchmark:remove', { id })),
     onStateChanged: callback => {

@@ -34,6 +34,7 @@ function RunTable({
                 <thead>
                     <tr className="text-subtle-color">
                         <th className="py-1 pr-4 text-left font-normal">Run</th>
+                        <th className={`${cell} font-normal`}>Answers</th>
                         <th className={`${cell} font-normal`}>Speed</th>
                         <th className={`${cell} font-normal`}>Change</th>
                         <th className={`${cell} font-normal`}>Top combined</th>
@@ -51,6 +52,7 @@ function RunTable({
                                 <td className="py-1 pr-4 whitespace-nowrap">
                                     {formatTime(run.completedAt)}
                                 </td>
+                                <td className={cell}>{run.answerTokens} tokens</td>
                                 <td className={`${cell} font-semibold`}>
                                     {speed === null ? '–' : formatSpeed(speed, run.estimated)}
                                 </td>

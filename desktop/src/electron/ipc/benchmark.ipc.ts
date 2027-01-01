@@ -11,7 +11,9 @@ import {
 
 export function registerBenchmarkIpc(): void {
     safeHandle('benchmark:get-state', () => getBenchmarkState())
-    safeHandle('benchmark:start', (_event, { models }) => startBenchmark(models))
+    safeHandle('benchmark:start', (_event, { models, settings }) =>
+        startBenchmark(models, settings)
+    )
     safeHandle('benchmark:stop', () => stopBenchmark())
     safeHandle('benchmark:remove', (_event, { id }) => removeBenchmarkResult(id))
 }

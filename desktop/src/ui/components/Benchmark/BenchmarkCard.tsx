@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Ref } from 'react'
-import { BENCHMARK_OUTPUT_TOKENS, type BenchmarkResult } from '@/shared/types/benchmark'
+import type { BenchmarkResult } from '@/shared/types/benchmark'
 import {
     CARD_FILL,
     CARD_HEIGHT,
@@ -21,7 +21,8 @@ const LEFT_WIDTH = 610
 const PANEL = { x: 712, y: 48, width: 440, height: 579 } as const
 const INSET = 28
 const ROW_TOP = 82
-const ROW_HEIGHT = 92
+const ROWS_HEIGHT = 384
+const MAX_ROW_HEIGHT = 92
 const MAX_NAME_LENGTH = 46
 
 /** Joins the labels over as many lines as they need, without splitting one. */
@@ -91,6 +92,10 @@ export function BenchmarkCard({
     const changeLabel = peak?.requests === 1 ? changeText : `1 request: ${changeText}`
     const firstToken = `${formatFirstToken(result.firstTokenMs)} to first token`
     const date = new Date(result.completedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })
+    const rowHeight = Math.min(MAX_ROW_HEIGHT, ROWS_HEIGHT / loads.length)
+    // Rows get smaller when there are more than usual.
+    const rowScale = rowHeight / MAX_ROW_HEIGHT
+    const barHeight = 12 * rowScale
     const barWidth = PANEL.width - INSET * 2
 
     return (
@@ -170,7 +175,7 @@ export function BenchmarkCard({
                 textAnchor="end"
                 fill={CHART_INK.secondary}
             >
-                {`Benchmark v${result.version} · ${BENCHMARK_OUTPUT_TOKENS}-token answers`}
+                {`Benchmark v${result.version} · ${result.answerTokens}-token answers`}
             </text>
 
             <g transform={`translate(${PANEL.x} ${PANEL.y})`}>
@@ -198,16 +203,20 @@ export function BenchmarkCard({
                     return (
                         <g
                             key={load.requests}
-                            transform={`translate(${INSET} ${ROW_TOP + index * ROW_HEIGHT})`}
+                            transform={`translate(${INSET} ${ROW_TOP + index * rowHeight})`}
                         >
-                            <text y={34} fontSize={21} fontWeight={best ? 700 : 400}>
+                            <text
+                                y={36 * rowScale}
+                                fontSize={Math.max(18, 21 * rowScale)}
+                                fontWeight={best ? 700 : 400}
+                            >
                                 {loadLabel(load.requests)}
                                 {load.failures > 0 && ` (${load.failures} failed)`}
                             </text>
                             <text
                                 x={barWidth}
-                                y={36}
-                                fontSize={34}
+                                y={38 * rowScale}
+                                fontSize={34 * rowScale}
                                 fontWeight={800}
                                 textAnchor="end"
                                 fill={best ? CARD_INK.highlight : CHART_INK.primary}
@@ -217,7 +226,7 @@ export function BenchmarkCard({
                                     : formatSpeed(load.combined, estimated)}
                             </text>
                             <rect
-                                y={52}
+                                y={52 * rowScale}
                                 width={barWidth}
                                 height={12}
                                 rx={6}
@@ -225,10 +234,13 @@ export function BenchmarkCard({
                             />
                             {load.combined !== null && (
                                 <rect
-                                    y={52}
-                                    width={Math.max(12, (load.combined / highest) * barWidth)}
-                                    height={12}
-                                    rx={6}
+                                    y={52 * rowScale}
+                                    width={Math.max(
+                                        barHeight,
+                                        (load.combined / highest) * barWidth
+                                    )}
+                                    height={barHeight}
+                                    rx={barHeight / 2}
                                     fill={best ? CARD_FILL.bar : '#58822a'}
                                 />
                             )}

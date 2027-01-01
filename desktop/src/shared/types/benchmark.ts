@@ -2,16 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The fixed test every benchmark runs. Results are compared only with others of
- * the same version, so raise it when anything here or in a prompt changes.
+ * Results are compared only with others of the same version, so raise it when a
+ * prompt or the way a speed is measured changes.
  */
 export const BENCHMARK_VERSION = 1
 
 /** Responses timed one at a time; the median counts. */
 export const BENCHMARK_REPEATS = 3
-export const BENCHMARK_OUTPUT_TOKENS = 256
-/** Requests sent together, after the single ones. */
-export const BENCHMARK_LOADS = [2, 4, 8] as const
+
+/**
+ * How many requests can be sent together, and how long their answers can be. A
+ * server that answers one at a time keeps the last request waiting for all the
+ * others, and the proxy gives up on an answer that has not begun in 3 minutes.
+ */
+export const BENCHMARK_LOADS = [2, 4, 8, 16, 32] as const
+export const BENCHMARK_ANSWER_TOKENS = [128, 256, 512] as const
+
+export interface BenchmarkSettings {
+    /** Numbers of requests to send together, from `BENCHMARK_LOADS` in order. */
+    loads: number[]
+    answerTokens: number
+}
+
+export const STANDARD_BENCHMARK: BenchmarkSettings = { loads: [2, 4, 8], answerTokens: 256 }
 
 /** How the model did with this many requests at once. */
 export interface BenchmarkLoad {
@@ -29,12 +42,14 @@ export interface BenchmarkResult {
     version: number
     completedAt: number
     model: string
+    /** The longest answer allowed, in tokens. */
+    answerTokens: number
     /** The nodes that answered, as short labels such as `1 node` and `RTX 5090`. */
     hardware: string[]
     firstTokenMs: number
     /** Prompt tokens per second, from a long prompt; null when it could not be measured. */
     promptSpeed: number | null
-    /** From 1 request up. */
+    /** From 1 request up. Ends early at the first load with a failure. */
     loads: BenchmarkLoad[]
     /** The server reported no token counts, so output events were counted. */
     estimated: boolean

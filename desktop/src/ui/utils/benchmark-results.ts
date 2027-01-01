@@ -27,7 +27,10 @@ export function peakLoad(result: BenchmarkResult): (BenchmarkLoad & { combined: 
     return peak
 }
 
-/** The run before this one that used the same model and the same test. */
+/**
+ * The run before this one of the same model, test and answer length. Runs with
+ * other numbers of requests still compare, as the change is in the single ones.
+ */
 export function previousResult(
     results: readonly BenchmarkResult[],
     result: BenchmarkResult
@@ -37,6 +40,7 @@ export function previousResult(
             other =>
                 other.model === result.model &&
                 other.version === result.version &&
+                other.answerTokens === result.answerTokens &&
                 other.completedAt < result.completedAt
         )
         .reduce<BenchmarkResult | null>(

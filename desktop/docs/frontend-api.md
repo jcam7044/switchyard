@@ -275,7 +275,8 @@ Errors originating on the peer are cleared by that peer.
   stop, delete, and relaunch; unpackaged builds stop, delete, and quit with a
   prompt to restart manually);
 - update check, download, install, and status;
-- the benchmark (`benchmark.getState()` / `start(models)` / `stop()` / `remove(id)`
+- the benchmark (`benchmark.getState()` / `start(models, settings)` / `stop()` /
+  `remove(id)`
   and `onStateChanged`);
 - the node-local Inference Demo (`inferenceDemo.getState()` / `start()` / `stop()`
   and the `demo:state` push). `start()` rejects if a demo is already running on

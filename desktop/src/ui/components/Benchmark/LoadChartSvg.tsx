@@ -6,6 +6,7 @@ import { CHART_INK, nodeColor } from '@/ui/constants/chart'
 import { formatSpeed } from '@/ui/utils/model-health'
 
 const LABEL_HEIGHT = 30
+const FAILURE_HEIGHT = 18
 const VALUE_HEIGHT = 30
 const MAX_BAR_WIDTH = 72
 
@@ -33,8 +34,9 @@ export function LoadChartSvg({
     height: number
     fontSize: number
 }) {
-    const plotHeight = height - LABEL_HEIGHT - VALUE_HEIGHT
-    const baseline = height - LABEL_HEIGHT
+    const labelHeight = LABEL_HEIGHT + (loads.some(load => load.failures > 0) ? FAILURE_HEIGHT : 0)
+    const baseline = height - labelHeight
+    const plotHeight = baseline - VALUE_HEIGHT
     const highest = Math.max(...loads.map(load => load.combined ?? 0), 1)
     const slot = width / loads.length
     const barWidth = Math.min(MAX_BAR_WIDTH, slot * 0.6)
@@ -87,10 +89,18 @@ export function LoadChartSvg({
                         >
                             {speed}
                         </text>
-                        <text x={center} y={height - 8} fill={CHART_INK.secondary}>
+                        <text x={center} y={baseline + 22} fill={CHART_INK.secondary}>
                             {load.requests}
-                            {load.failures > 0 && ` (${load.failures} failed)`}
                         </text>
+                        {load.failures > 0 && (
+                            <text
+                                x={center}
+                                y={baseline + 22 + FAILURE_HEIGHT}
+                                fill={CHART_INK.secondary}
+                            >
+                                {load.failures} failed
+                            </text>
+                        )}
                     </g>
                 )
             })}

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest'
-import type { BenchmarkResult } from '@/shared/types/benchmark'
+import { STANDARD_BENCHMARK, type BenchmarkResult } from '@/shared/types/benchmark'
 import {
     benchmarkStats,
     peakLoad,
@@ -10,6 +10,7 @@ import {
     resultsByModel,
     speedChange
 } from '@/ui/utils/benchmark-results'
+import { parseBenchmarkSettings } from '@/ui/utils/benchmark-settings-storage'
 
 function result(completedAt: number, speed: number, changes: Partial<BenchmarkResult> = {}) {
     return {
@@ -17,6 +18,7 @@ function result(completedAt: number, speed: number, changes: Partial<BenchmarkRe
         version: 1,
         completedAt,
         model: 'qwen',
+        answerTokens: 256,
         hardware: ['1 node'],
         firstTokenMs: 250,
         promptSpeed: 1234.4,
@@ -30,6 +32,20 @@ function result(completedAt: number, speed: number, changes: Partial<BenchmarkRe
     } satisfies BenchmarkResult
 }
 
+describe('saved benchmark settings', () => {
+    it('keep only choices that are offered, in order', () => {
+        expect(parseBenchmarkSettings({ loads: [16, 3, 2], answerTokens: 512 })).toEqual({
+            loads: [2, 16],
+            answerTokens: 512
+        })
+    })
+
+    it('fall back to the standard test when they are not readable', () => {
+        expect(parseBenchmarkSettings('damaged')).toEqual(STANDARD_BENCHMARK)
+        expect(parseBenchmarkSettings({ answerTokens: 7 })).toEqual(STANDARD_BENCHMARK)
+    })
+})
+
 describe('benchmark comparison', () => {
     it('compares with the latest earlier run of the same model and test', () => {
         const latest = result(40, 118)
@@ -38,6 +54,7 @@ describe('benchmark comparison', () => {
             result(50, 1),
             result(35, 1, { model: 'other' }),
             result(36, 1, { version: 2 }),
+            result(37, 1, { answerTokens: 512 }),
             result(30, 100),
             result(20, 1)
         ]

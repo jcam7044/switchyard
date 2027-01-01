@@ -5,7 +5,7 @@ import type { WsInvokeResponse } from '@/shared/types/ws-channels'
 import type { ModularLogLevel } from '@/shared/constants/modular-runtime'
 import type { ServiceBridgeInvokeRequest } from './service-bridge'
 import type { UpdateStatus } from '@/shared/types/update'
-import type { BenchmarkState } from '@/shared/types/benchmark'
+import type { BenchmarkSettings, BenchmarkState } from '@/shared/types/benchmark'
 import type { DemoState } from '@/shared/types/inference-demo'
 
 /**
@@ -143,7 +143,10 @@ export interface IpcChannelMap {
     // -- Benchmark (fixed speed test of chosen models, run in main) --
     'benchmark:get-state': { request: void; response: BenchmarkState }
     /** Rejects if one is already running or the endpoint is not ready. */
-    'benchmark:start': { request: { models: string[] }; response: BenchmarkState }
+    'benchmark:start': {
+        request: { models: string[]; settings: BenchmarkSettings }
+        response: BenchmarkState
+    }
     /** Cancels the requests in progress. */
     'benchmark:stop': { request: void; response: BenchmarkState }
     'benchmark:remove': { request: { id: string }; response: BenchmarkState }

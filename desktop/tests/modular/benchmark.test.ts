@@ -6,6 +6,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { STANDARD_BENCHMARK } from '@/shared/types/benchmark'
 
 const environment = vi.hoisted(() => ({ userData: '', port: 0 }))
 
@@ -95,9 +96,9 @@ afterEach(() => {
     fs.rmSync(environment.userData, { recursive: true, force: true })
 })
 
-async function runToEnd(models: string[]) {
+async function runToEnd(models: string[], settings = STANDARD_BENCHMARK) {
     const benchmark = await import('@/electron/benchmark')
-    benchmark.startBenchmark(models)
+    benchmark.startBenchmark(models, settings)
     await vi.waitFor(() => expect(benchmark.getBenchmarkState().status).toBe('idle'), 5000)
     return benchmark.getBenchmarkState()
 }
@@ -118,6 +119,24 @@ describe('benchmark run', () => {
         expect(result.estimated).toBe(false)
         expect(result.hardware).toEqual(['1 node'])
         expect(mostActive).toBe(8)
+    })
+
+    it('uses the chosen numbers of requests and answer length', async () => {
+        const state = await runToEnd(['fast'], { loads: [16, 2], answerTokens: 512 })
+
+        const [result] = state.results
+        expect(result.loads.map(load => load.requests)).toEqual([1, 2, 16])
+        expect(result.answerTokens).toBe(512)
+        expect(mostActive).toBe(16)
+        expect(requests.filter(request => request.max_tokens === 512)).toHaveLength(3 + 2 + 16)
+    })
+
+    it('refuses an answer length that is not offered', async () => {
+        const benchmark = await import('@/electron/benchmark')
+
+        expect(() =>
+            benchmark.startBenchmark(['fast'], { loads: [2], answerTokens: 100_000 })
+        ).toThrow('not available')
     })
 
     it('never sends the same prompt twice, so a prompt cache cannot help', async () => {
@@ -159,13 +178,13 @@ describe('benchmark run', () => {
         expect(state.results.map(result => result.model)).toEqual(['fast'])
     })
 
-    it('records how many parallel requests failed', async () => {
+    it('records failed requests and does not try more at once', async () => {
         answer = (_request, response) => {
             if (active > 4) response.writeHead(429).end()
             else setTimeout(() => streamAnswer(response), 30)
         }
 
-        const state = await runToEnd(['fast'])
+        const state = await runToEnd(['fast'], { loads: [4, 8, 16], answerTokens: 256 })
 
         expect(state.results[0].loads.find(load => load.requests === 4)?.failures).toBe(0)
         expect(state.results[0].loads.find(load => load.requests === 8)?.failures).toBeGreaterThan(
@@ -176,7 +195,7 @@ describe('benchmark run', () => {
     it('cancels its requests when stopped and saves nothing', async () => {
         answer = () => {} // Never answers.
         const benchmark = await import('@/electron/benchmark')
-        benchmark.startBenchmark(['fast'])
+        benchmark.startBenchmark(['fast'], STANDARD_BENCHMARK)
         await vi.waitFor(() => expect(active).toBe(1))
 
         benchmark.stopBenchmark()
@@ -192,14 +211,27 @@ describe('benchmark run', () => {
     it('refuses a second run while one is active', async () => {
         answer = () => {}
         const benchmark = await import('@/electron/benchmark')
-        benchmark.startBenchmark(['fast'])
+        benchmark.startBenchmark(['fast'], STANDARD_BENCHMARK)
 
-        expect(() => benchmark.startBenchmark(['fast'])).toThrow('already running')
+        expect(() => benchmark.startBenchmark(['fast'], STANDARD_BENCHMARK)).toThrow(
+            'already running'
+        )
         benchmark.stopBenchmark()
     })
 })
 
 describe('saved benchmark results', () => {
+    it('from before the answer length could be chosen count as 256 tokens', async () => {
+        const { results } = await runToEnd(['fast'])
+        const file = path.join(environment.userData, 'configs', 'benchmarks.json')
+        const { answerTokens: _, ...older } = results[0]
+        fs.writeFileSync(file, JSON.stringify([older]))
+        vi.resetModules()
+        const restarted = await import('@/electron/benchmark')
+
+        expect(restarted.getBenchmarkState().results[0].answerTokens).toBe(256)
+    })
+
     it('are still there after a restart, until removed', async () => {
         const { results } = await runToEnd(['fast'])
         vi.resetModules()

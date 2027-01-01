@@ -5,7 +5,11 @@ import { app } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { JsonObject, JsonValue } from '@/electron/service-bridge/json-rpc-subprocess'
-import type { BenchmarkLoad, BenchmarkResult } from '@/shared/types/benchmark'
+import {
+    STANDARD_BENCHMARK,
+    type BenchmarkLoad,
+    type BenchmarkResult
+} from '@/shared/types/benchmark'
 
 const MAX_RESULTS = 200
 
@@ -54,6 +58,8 @@ function parseResult(value: JsonValue): BenchmarkResult[] {
             version: result.version,
             completedAt: result.completedAt,
             model: result.model,
+            // The first results were saved before the length could be chosen.
+            answerTokens: numberOrNull(result.answerTokens) ?? STANDARD_BENCHMARK.answerTokens,
             hardware: result.hardware.filter(label => typeof label === 'string'),
             firstTokenMs: result.firstTokenMs,
             promptSpeed: numberOrNull(result.promptSpeed),
