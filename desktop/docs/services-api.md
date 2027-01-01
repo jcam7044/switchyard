@@ -72,6 +72,7 @@
 | `cluster:create` | request (we call) | ✅ yes |
 | `cluster:get-model-aliases` | request (we call) | ✅ yes |
 | `cluster:get-node-id` | request (we call) | ✅ yes |
+| `cluster:get-tailscale-devices` | request (we call) | ✅ yes |
 | `cluster:invite-node` | request (we call) | ✅ yes |
 | `cluster:invite-status` | request (we call) | ✅ yes |
 | `cluster:leave` | request (we call) | ✅ yes |

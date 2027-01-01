@@ -99,6 +99,9 @@ The following scenarios describe categories of attacks Switchyard strives to def
   hardware inventory, and utilization without pairing. This information is sent
   over unencrypted HTTP. Reading it does not grant access to protected cluster
   operations.
+- **Tailscale addresses.** A node running Tailscale includes its Tailscale
+  address in its local network announcements. Only devices your Tailscale access
+  rules allow can connect to it.
 - **Unpaired manual nodes.** The terminal UI has an option to find a node by address
   without pairing (`f`), and the proxy's service API can explicitly add an engine without
   pairing. Connections to an unpaired engine may use unencrypted HTTP, exposing

@@ -729,6 +729,13 @@ cannot replace a verified record by matching its name or address. The old
 record follows authenticated liveness and trust invalidation. Public HTTP
 identity reports and open TCP ports cannot remove or retain verified peers.
 
+### Nodes on Other Networks
+
+Multicast does not cross a VPN such as Tailscale. Paired nodes save each other's
+addresses, including Tailscale ones, and the scanner connects to those directly
+when it hears no announcement from a member. The member still has to present its
+pinned certificate, so a saved address locates a node without granting it trust.
+
 ### Manual Nodes
 
 Some networks block or filter multicast, so discovery is not the only path in.

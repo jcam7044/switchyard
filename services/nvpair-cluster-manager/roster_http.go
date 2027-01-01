@@ -520,6 +520,12 @@ func (m *Manager) refreshMemberAddrsFromMDNS() {
 		if n.NodeUUID == m.identity.NodeUUID || n.State != stateMember {
 			continue
 		}
+		if verified := m.browser.VerifiedAddresses(n.NodeUUID); len(verified) > 0 &&
+			m.updateMemberAddresses(n.NodeUUID, func(saved []string) []string {
+				return mergeAddresses(verified, saved)
+			}) {
+			changed = true
+		}
 		hosts, port, ok := m.browser.Resolve(n.NodeUUID)
 		if !ok {
 			hosts, port, ok = m.browser.Resolve(n.ID)
@@ -544,7 +550,8 @@ func (m *Manager) refreshMemberAddrsFromMDNS() {
 // resolvePeerAddrs returns a member's host:port candidates in the order to try
 // them: the address recorded at pairing time first (authoritative — it is the
 // source IP the peer connected from plus the listening port it advertised), then
-// everything the peer currently advertises through mDNS.
+// everything the peer currently advertises through mDNS, then the other addresses
+// saved for it, which are all there is when its network is out of mDNS reach.
 //
 // The recorded address leads but is not the only option, because it can go stale
 // or name a link this host cannot reach while the peer is plainly reachable at
@@ -573,6 +580,9 @@ func (m *Manager) resolvePeerAddrs(n ClusterNode) []string {
 				add(joinHostPort(h, port, m.port))
 			}
 		}
+	}
+	for _, h := range n.Addresses {
+		add(joinHostPort(h, n.Port, m.port))
 	}
 	return addrs
 }

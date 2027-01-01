@@ -196,6 +196,26 @@ func TestRankLocal_PublishesPeerConfirmedOverlayAfterPhysicalAddresses(t *testin
 	require.Equal(t, []string{"10.0.0.5"}, rankLocal(ifaces, Evidence{}, ""))
 }
 
+// A Tailscale address is published before any peer uses it, so members paired on
+// the LAN already know it when one leaves. It sits behind the LAN address and
+// ahead of a direct-connect link.
+func TestRankLocal_PublishesTailscaleAddressBehindTheLAN(t *testing.T) {
+	test := func(iface string, want []string) {
+		t.Run(iface, func(t *testing.T) {
+			assert.Equal(t, want, rankLocal([]localIface{
+				{name: iface, pointToPoint: true, addrs: []localAddr{{ip: "100.101.102.103", prefixLen: 32}}},
+				{name: "eth0", addrs: []localAddr{{ip: "10.0.0.5", prefixLen: 24}}},
+				{name: "eth1", addrs: []localAddr{{ip: "192.168.240.2", prefixLen: 30}}},
+			}, Evidence{}, "10.0.0.5"))
+		})
+	}
+	withTailscale := []string{"10.0.0.5", "100.101.102.103", "192.168.240.2"}
+	test("tailscale0", withTailscale)
+	test("Tailscale", withTailscale)
+	test("utun4", withTailscale)
+	test("ppp0", []string{"10.0.0.5", "192.168.240.2"})
+}
+
 // TestRankLocal_OverlayLANSurvivesADirectConnectNIC is the headline defect in the
 // configuration that first survived it. A Windows host on a Hyper-V external
 // switch holds its LAN address on "vEthernet (...)" while the bound NIC has none;

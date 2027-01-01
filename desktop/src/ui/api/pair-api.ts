@@ -7,7 +7,8 @@ import type {
     AvailableNode,
     ClusterIdentityPayload,
     ClusterNode,
-    Invite
+    Invite,
+    TailscaleDevice
 } from '@/shared/types/cluster'
 import type { ModelAlias, ModelAliasEdit } from '@/shared/types/model-aliases'
 import type { NodeItem } from '@/shared/types/nodes'
@@ -67,6 +68,8 @@ export interface IClusterApi {
      * when that pairing failed and no peer joined. No-op otherwise.
      */
     abandonIfSolo(): Promise<void>
+    /** Tailscale devices that could be invited; empty without Tailscale. */
+    getTailscaleDevices(): Promise<TailscaleDevice[]>
     /** An inbound pairing arrived; prompt the user for the PIN. */
     onInviteReceived(callback: (invite: Invite) => void): () => void
     /** The authoritative set of live inbound invites changed (add or prune). */
@@ -177,6 +180,7 @@ export function createPairApi(transport: ServiceTransport): IPairApi {
             abandonIfSolo: async () => {
                 await transport.invoke('cluster:abandon-if-solo')
             },
+            getTailscaleDevices: () => transport.invoke('cluster:get-tailscale-devices'),
             onInviteReceived: cb => transport.subscribePush('cluster:invite-received', cb),
             onPendingInvitesChanged: cb =>
                 transport.subscribePush('cluster:pending-invites-changed', cb)

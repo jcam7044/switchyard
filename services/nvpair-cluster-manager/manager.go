@@ -429,6 +429,8 @@ func (m *Manager) handleMessage(msg *Message) {
 		m.handleNodesRemove(msg)
 	case "cluster:leave":
 		m.handleLeave(msg)
+	case "cluster:get-tailscale-devices":
+		go m.handleGetTailscaleDevices(msg)
 	case "cluster:get-model-aliases":
 		m.handleGetModelAliases(msg)
 	case "cluster:set-model-alias":

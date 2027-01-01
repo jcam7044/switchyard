@@ -3622,6 +3622,11 @@ func (b *Broker) handleMessage(msg *Message) {
 		// cluster:* and nodes:* are the cluster-manager's namespaces; relay
 		// them verbatim to nvpair-cluster-manager.
 		if strings.HasPrefix(msg.Method, "cluster:") || strings.HasPrefix(msg.Method, "nodes:") {
+			if msg.Method == "cluster:get-tailscale-devices" {
+				// Runs the Tailscale client and contacts devices, which can take seconds.
+				go b.relayToClusterManager(msg)
+				return
+			}
 			b.relayToClusterManager(msg)
 			return
 		}

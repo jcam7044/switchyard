@@ -33,6 +33,7 @@ import {
     parseClusterNodes,
     parseInvite,
     parseModelAliases,
+    parseTailscaleDevices,
     parseNodeIdentity
 } from './cluster-json'
 
@@ -837,6 +838,8 @@ const EMPTY_SERVICE_BRIDGE_HANDLERS: BridgeHandlerMap = {
     'cluster:respond-to-invite': payload => handleClusterRespondToInvite(payload),
     'cluster:cancel-invite': payload => handleClusterCancelInvite(payload),
     'cluster:abandon-if-solo': () => handleClusterAbandonIfSolo(),
+    'cluster:get-tailscale-devices': async () =>
+        parseTailscaleDevices(await callCluster('cluster:get-tailscale-devices')),
     'cluster:get-model-aliases': async () =>
         parseModelAliases(await callCluster('cluster:get-model-aliases')),
     'cluster:set-model-alias': payload => handleSetModelAlias(payload),

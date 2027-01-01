@@ -718,6 +718,14 @@ it: request IDs restart with the proxy, so the catalog keeps only the newest job
 for each ID. All of the tab's statistics are computed in the renderer from
 measurements the proxy made.
 
+## Tailscale devices
+
+**Add node** lists the devices `cluster:get-tailscale-devices` returns, each time
+it opens, and invites one by address like any other node. The cluster manager
+runs the Tailscale client and checks which devices answer; the desktop only
+renders the list. The terminal interface does not list them, but accepts a
+Tailscale address when inviting.
+
 ## Model aliases
 
 **Settings** > **Model aliases** edits the list `nvpair-cluster-manager` shares

@@ -304,7 +304,7 @@ Anything else is matched by namespace prefix and relayed verbatim:
 | `ollama-proxy:*`, `lmstudio-proxy:*`, `llamacpp-proxy:*`, `vllm-proxy:*` | that engine's `nvpair-proxy` facade | bounded synchronous `Call`; the client prefix is replaced by the engine address (`ollama-proxy:nodes/list` → `ollama:nodes/list`) |
 | `engine:*` | `nvpair-engine-manager` | asynchronous, **no broker-imposed timeout**, method verbatim |
 | `settings/*` | `nvpair-node-settings` | bounded synchronous `Call`, method verbatim |
-| `cluster:*`, `nodes:*` | `nvpair-cluster-manager` | bounded synchronous `Call`, method verbatim |
+| `cluster:*`, `nodes:*` | `nvpair-cluster-manager` | bounded synchronous `Call`, method verbatim; `cluster:get-tailscale-devices` runs on its own goroutine because it can take seconds |
 | `node/add`, `node/remove`, `nodes/list` | `nvpair-manual-nodes` | asynchronous, no broker-imposed timeout (`node/add` probes) |
 
 `node/remove` requires exactly one selector: `{id}` names an exact manual entry

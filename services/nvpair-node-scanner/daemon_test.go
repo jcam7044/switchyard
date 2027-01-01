@@ -1456,7 +1456,12 @@ func TestDiscovery_DiscardsModelsAfterSecondaryAddressChanges(t *testing.T) {
 			require.True(t, f.daemon.refreshNodeTelemetryCandidates(context.Background(), peerUUID, original.CandidateIPs(), original.Services[noderec.ServiceNodeInfo].Port))
 			before, present := f.daemon.dir.get(peerUUID)
 			require.True(t, present)
-			require.Equal(t, []string{primaryAddress, secondaryAddress}, before.CandidateIPs())
+			// The address that answered leads, whether or not it is still advertised.
+			wantAddresses := []string{"127.0.0.1", primaryAddress}
+			if secondaryAddress != "127.0.0.1" {
+				wantAddresses = append(wantAddresses, secondaryAddress)
+			}
+			require.Equal(t, wantAddresses, before.CandidateIPs())
 			var output bytes.Buffer
 			f.daemon.codec = NewCodec(&output)
 

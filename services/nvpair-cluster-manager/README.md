@@ -159,6 +159,11 @@ as a JSON-RPC `error`. See [Errors](#errors).
 //   (default 5m): the receiver expires it, clears the PIN prompt, and notifies the inviter
 //   (pairing phase "expire"); both push cluster:invite-expired (see below).
 
+// --- Tailscale devices (candidates for invite-node; empty without Tailscale) ---
+{"jsonrpc":"2.0","id":10,"method":"cluster:get-tailscale-devices"}
+//   -> {"connected":true,"devices":[{"name":"office-pc","ipAddress":"100.64.0.1","online":true,"reachable":true}]}
+//   Computers on the tailnet that are not members. reachable: the pairing port answered.
+
 // --- model aliases (shared by every member; also work unclustered) ---
 {"jsonrpc":"2.0","id":11,"method":"cluster:get-model-aliases"}
 //   -> {"aliases":[{"name":"coder","models":["model-a","model-b"]}]}   (sorted by name; models in order of preference)

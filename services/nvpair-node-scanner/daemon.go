@@ -517,6 +517,8 @@ type peerInfoSample struct {
 	certificate *x509.Certificate
 	recordID    string
 	receivedAt  time.Time
+	// host is the address that answered.
+	host string
 }
 
 func newNodeInfoClients(mesh *clustertrust.Mesh) *clustertrust.PeerClientPool {
@@ -537,6 +539,8 @@ func (d *daemon) wakeAuthentication() {
 func (d *daemon) authenticateCandidatesLoop(ctx context.Context) {
 	ticker := time.NewTicker(telemetryRefreshInterval)
 	defer ticker.Stop()
+	preferred := time.NewTicker(preferredAddressInterval)
+	defer preferred.Stop()
 	sem := make(chan struct{}, telemetryRefreshConcurrency)
 	var workers sync.WaitGroup
 	defer workers.Wait()
@@ -544,12 +548,15 @@ func (d *daemon) authenticateCandidatesLoop(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-preferred.C:
+			d.retryPreferredAddresses()
 		case <-d.authWake:
 		case <-ticker.C:
 		}
 		d.mesh.Refresh()
 		d.reconcileTrust()
 		d.dispatchCandidates(ctx, sem, &workers)
+		d.dispatchSavedPeers(ctx, sem, &workers)
 	}
 }
 
@@ -603,6 +610,9 @@ func (d *daemon) authenticateCandidate(ctx context.Context, id string, candidate
 	candidate.peerUUID = sample.info.HostUUID
 	candidate.peerRecordID = sample.recordID
 	candidate.pending = false
+	// A fresh announcement can offer a better route than the one in use, such as
+	// the LAN after time on a VPN, so later reads start from the address it found.
+	d.enrichHosts.set(hostKey{recordKey: sample.recordID, service: noderec.ServiceNodeInfo}, sample.host)
 	d.publishPeerInfo(id, sample)
 	return true
 }
@@ -673,7 +683,8 @@ func (d *daemon) readPeerInfo(ctx context.Context, node noderec.DirectoryNode) (
 	}
 	// Candidate address memory must never replace a verified host's target.
 	key := node.DiscoveryRecordID
-	_, sample, ok := askRemembered(&d.enrichHosts, hostKey{recordKey: key, service: noderec.ServiceNodeInfo}, node.CandidateIPs(), ask)
+	host, sample, ok := askRemembered(&d.enrichHosts, hostKey{recordKey: key, service: noderec.ServiceNodeInfo}, node.CandidateIPs(), ask)
+	sample.host = host
 	return sample, ok
 }
 
@@ -747,10 +758,11 @@ func (d *daemon) publishPeerInfo(candidateID string, sample peerInfoSample) {
 	for key, port := range info.Peer.Services {
 		services[key] = noderec.ServiceStatus{Port: port}
 	}
+	addresses := answeringAddressFirst(sample.host, info.Peer.Addresses)
 	node := noderec.DirectoryNode{
 		DiscoveryRecordID: sample.recordID, IdentityVerification: noderec.IdentityPinned,
 		HostUUID: info.HostUUID, ClusterUUID: *info.ClusterUUID, Trusted: true,
-		Name: info.Peer.Name, IP: info.Peer.Addresses[0], IPs: info.Peer.Addresses, Services: services,
+		Name: info.Peer.Name, IP: addresses[0], IPs: addresses, Services: services,
 		GPUs: info.GPUs, CPU: info.CPU, Memory: info.Memory,
 	}
 	d.recordPeerInfoSuccess(info.HostUUID)
@@ -860,6 +872,9 @@ func (d *daemon) reloadTrust() {
 	d.peerMu.Lock()
 	for id := range d.candidates {
 		d.authRetries.forget(id)
+	}
+	for _, peer := range clustertrust.SavedPeers(d.clusterDir) {
+		d.authRetries.forget(savedPeerRecordID(peer.NodeUUID))
 	}
 	d.peerMu.Unlock()
 	d.wakeAuthentication()

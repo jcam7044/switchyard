@@ -22,7 +22,8 @@ type RosterEntry struct {
 	NodeUUID        string        `json:"nodeUuid"`
 	NodeID          string        `json:"nodeId"`
 	Name            string        `json:"name"`
-	Addr            string        `json:"addr"` // reachable host:port for inter-node calls
+	Addr            string        `json:"addr"`            // reachable host:port for inter-node calls
+	Addrs           []string      `json:"addrs,omitempty"` // the member's other saved addresses
 	AdmissionEpoch  uint64        `json:"admissionEpoch,omitempty"`
 	CertPem         string        `json:"certPem"`
 	CertFingerprint string        `json:"certFingerprint"`
@@ -86,8 +87,11 @@ func (m *Manager) buildLocalRoster() *Roster {
 			CertFingerprint: pin.CertFingerprint,
 			Endorsements:    pin.Endorsements,
 		}
-		if n, ok := m.memberByNodeID(pin.NodeUUID); ok && n.IPAddress != "" {
-			entry.Addr = net.JoinHostPort(n.IPAddress, strconv.Itoa(n.Port))
+		if n, ok := m.memberByNodeID(pin.NodeUUID); ok {
+			entry.Addrs = n.Addresses
+			if n.IPAddress != "" {
+				entry.Addr = net.JoinHostPort(n.IPAddress, strconv.Itoa(n.Port))
+			}
 		}
 		r.Members = append(r.Members, entry)
 	}
@@ -236,6 +240,11 @@ func (m *Manager) applyMembers(entries []RosterEntry, cid, senderUUID string) bo
 					log.Printf("roster: persist endorsements for %s: %v", e.NodeUUID, err)
 				}
 				m.refreshMemberAddr(e)
+				if m.updateMemberAddresses(e.NodeUUID, func(saved []string) []string {
+					return mergeAddresses(saved, e.Addrs)
+				}) {
+					changed = true
+				}
 				if e.NodeUUID == senderUUID && m.refreshMemberIdentity(e) {
 					changed = true
 				}
@@ -317,6 +326,7 @@ func (m *Manager) pinEntry(e *RosterEntry, der []byte) error {
 		NodeUUID:       e.NodeUUID,
 		Name:           e.Name,
 		IPAddress:      host,
+		Addresses:      mergeAddresses(nil, e.Addrs),
 		Port:           port,
 		ClusterID:      cid,
 		AdmissionEpoch: e.AdmissionEpoch,

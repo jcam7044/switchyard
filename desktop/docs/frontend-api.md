@@ -56,6 +56,7 @@ They do not imply a WebSocket connection. Browser clients are not supported.
 
 - `getInitial()` returns identity, settings, membership, and all live inbound invites.
 - `inviteNode(ipAddress)` starts PIN pairing.
+- `getTailscaleDevices()` lists Tailscale devices that could be invited.
 - `inviteStatus(inviteId)` polls an outbound pairing session.
 - `respondToInvite(inviteId, accept, pin?)` accepts or declines an invite.
 - `cancelInvite(inviteId)` cancels an in-flight outbound invite, invalidating its
@@ -226,6 +227,7 @@ Errors originating on the peer are cleared by that peer.
 | `cluster:set-model-alias`   | `{ name, models, previousName? }` | `null`                    |
 | `cluster:remove-model-alias` | `{ name }`                       | `null`                    |
 | `cluster:abandon-if-solo`   | `void`                           | `null`                    |
+| `cluster:get-tailscale-devices` | `void`                       | `TailscaleDevice[]`       |
 | `engines:get-initial`       | `void`                           | `EngineInitialState`      |
 | `engines:get-settings`      | `EngineSettingsTarget`           | `EngineSettingsSnapshot`  |
 | `engines:preview-settings`  | `EngineSettingsRequest`          | `EngineSettingsPreview`   |

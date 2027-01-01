@@ -14,7 +14,8 @@ import type {
     ClusterNodeIdentity,
     Invite,
     InviteState,
-    MembershipState
+    MembershipState,
+    TailscaleDevice
 } from '@/shared/types/cluster'
 import type { ModelAlias } from '@/shared/types/model-aliases'
 import type { JsonObject, JsonValue } from './json-rpc-subprocess'
@@ -138,6 +139,23 @@ export function parseNodeIdentity(value: JsonValue | undefined): ClusterNodeIden
         certFingerprint: stringValue(obj?.certFingerprint),
         clusterId: stringValue(obj?.clusterId)
     }
+}
+
+/** Parse the `{ connected, devices }` result of `cluster:get-tailscale-devices`. */
+export function parseTailscaleDevices(value: JsonValue | undefined): TailscaleDevice[] {
+    return arrayValue(objectValue(value)?.devices).flatMap(entry => {
+        const device = objectValue(entry)
+        const ipAddress = stringValue(device?.ipAddress)
+        if (!ipAddress) return []
+        return [
+            {
+                name: stringValue(device?.name) || ipAddress,
+                ipAddress,
+                online: device?.online === true,
+                reachable: device?.reachable === true
+            }
+        ]
+    })
 }
 
 /** Parse the `{ aliases }` list from cluster-manager. */
