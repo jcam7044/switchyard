@@ -119,6 +119,7 @@ export interface WsInvokeChannelMap {
 
     // Workloads
     'workloads:get-initial': { request: void; response: Record<string, Workload> }
+    'workloads:get-history': { request: void; response: Workload[] }
 }
 
 export type WsInvokeChannel = keyof WsInvokeChannelMap

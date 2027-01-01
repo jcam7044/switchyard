@@ -60,6 +60,27 @@ them, and the results are shared with the rest of the cluster. Every node that
 receives or displays requests needs a version of Switchyard with this feature.
 These numbers do not affect which node a request goes to.
 
+## Performance tab
+
+**Performance**, beside **Overview**, covers the whole cluster over the last hour,
+24 hours or 7 days:
+
+- **Fastest response** is the best speed of a single response. Answers shorter
+  than 32 tokens or half a second are left out, so a burst cannot set a record.
+- **Peak combined speed** adds up responses that were being generated at the same
+  moment, on any node.
+- **Charts** show each node's typical speed and the tokens it generated. A break in
+  a line means nothing was measured then.
+- **Models by best speed** compares each model on each node.
+- **Node panels** show each node's totals above its live hardware graph.
+
+Speeds and token counts come from streamed responses on OpenAI-compatible servers.
+Requests are counted for every engine. Jobs are kept for seven days, up to 10,000.
+
+**Share** previews an image of these numbers to copy or save. Node names are
+replaced with **Node 1**, **Node 2** and so on unless you turn on
+**Show node names**. Model and GPU names are always included.
+
 ## Model aliases
 
 An alias is a name of your own, such as `coder`, that stands for one or more

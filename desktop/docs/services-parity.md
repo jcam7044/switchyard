@@ -712,6 +712,12 @@ restarted app immediately shows cluster-wide in-flight jobs. The renderer store
 subscribes before fetching the baseline so a transition during init is never
 dropped.
 
+The **Performance** tab reads `workloads:get-history`, a desktop-only method that
+returns every finished job in that same broker baseline. The catalog cannot serve
+it: request IDs restart with the proxy, so the catalog keeps only the newest job
+for each ID. All of the tab's statistics are computed in the renderer from
+measurements the proxy made.
+
 ## Model aliases
 
 **Settings** > **Model aliases** edits the list `nvpair-cluster-manager` shares

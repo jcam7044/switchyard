@@ -663,6 +663,17 @@ async function handleWorkloadsGetInitial(): Promise<WsInvokeResponse<'workloads:
     return state.getWorkloads()
 }
 
+/**
+ * Every finished workload in the broker's durable store. Unlike the catalog, it
+ * keeps workloads from earlier runs whose request IDs have since been reused.
+ */
+async function handleWorkloadsGetHistory(): Promise<WsInvokeResponse<'workloads:get-history'>> {
+    const supervisor = getModularSupervisor()
+    if (!supervisor.hasProcess('broker')) return []
+    const result = await supervisor.callProcess('broker', 'workloads:get-initial')
+    return parseWorkloadsInitial(result ?? null).filter(workload => workload.completedAt !== null)
+}
+
 function handleErrorsClear(id: string): null {
     getModularSupervisor().clearError(id)
     return null
@@ -866,7 +877,8 @@ const EMPTY_SERVICE_BRIDGE_HANDLERS: BridgeHandlerMap = {
     'errors:get-initial': () => handleErrorsGetInitial(),
     'errors:clear': payload => (payload ? handleErrorsClear(payload) : null),
 
-    'workloads:get-initial': () => handleWorkloadsGetInitial()
+    'workloads:get-initial': () => handleWorkloadsGetInitial(),
+    'workloads:get-history': () => handleWorkloadsGetHistory()
 }
 
 export function handleServiceBridgeInvoke<C extends WsInvokeChannel>(

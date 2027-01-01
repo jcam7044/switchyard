@@ -30,7 +30,7 @@ interface NodeRequest {
     performance?: WorkloadPerformance
 }
 
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
     if (values.length === 0) return null
     const sorted = [...values].sort((a, b) => a - b)
     const middle = Math.floor(sorted.length / 2)
@@ -45,7 +45,7 @@ function hasSpeed(performance: WorkloadPerformance): boolean {
 }
 
 /** The first token arrives as the generation clock starts, so it is not counted. */
-function tokensPerSecond(performance: WorkloadPerformance): number {
+export function tokensPerSecond(performance: WorkloadPerformance): number {
     return ((performance.outputTokens - 1) * 1000) / performance.generationMs
 }
 
@@ -97,17 +97,26 @@ export function modelHealthForNode(
     return health
 }
 
+/** A speed without its unit, such as `42`, or `~42` for an estimate. */
+export function formatSpeed(tokensPerSecond: number, estimated: boolean): string {
+    const shown =
+        tokensPerSecond < 10 ? tokensPerSecond.toFixed(1) : Math.round(tokensPerSecond).toString()
+    return `${estimated ? '~' : ''}${shown}`
+}
+
+export function formatFirstToken(milliseconds: number): string {
+    const seconds = milliseconds / 1000
+    return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`
+}
+
 /** Speed as short labels, such as `42 tok/s` and `0.3 s to first token`. */
 export function speedLabels(speed: Speed): string[] {
     const labels: string[] = []
     if (speed.tokensPerSecond !== null) {
-        const rate = speed.tokensPerSecond
-        const shown = rate < 10 ? rate.toFixed(1) : Math.round(rate).toString()
-        labels.push(`${speed.speedEstimated ? '~' : ''}${shown} tok/s`)
+        labels.push(`${formatSpeed(speed.tokensPerSecond, speed.speedEstimated)} tok/s`)
     }
     if (speed.firstTokenMs !== null) {
-        const seconds = speed.firstTokenMs / 1000
-        labels.push(`${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s to first token`)
+        labels.push(`${formatFirstToken(speed.firstTokenMs)} to first token`)
     }
     return labels
 }

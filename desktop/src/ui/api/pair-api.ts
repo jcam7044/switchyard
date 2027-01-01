@@ -92,6 +92,12 @@ export interface IDiscoveryApi {
 export interface IWorkloadsApi {
     /** Fetch all active workloads (inference jobs). */
     getInitial(): Promise<Record<string, Workload>>
+    /**
+     * Fetch every finished workload the service has saved (up to seven days).
+     * `getInitial` holds fewer, because request IDs restart with the service and
+     * it keeps only the newest workload for each ID.
+     */
+    getHistory(): Promise<Workload[]>
     /** A workload was created or updated. */
     onUpsert(callback: (workload: Workload) => void): () => void
     /** A workload was completed and removed. */
@@ -192,6 +198,7 @@ export function createPairApi(transport: ServiceTransport): IPairApi {
         engines: createEngineApi(transport),
         workloads: {
             getInitial: () => transport.invoke('workloads:get-initial'),
+            getHistory: () => transport.invoke('workloads:get-history'),
             onUpsert: cb => transport.subscribePush('workloads:upsert', cb),
             onRemove: cb => transport.subscribePush('workloads:remove', cb)
         },

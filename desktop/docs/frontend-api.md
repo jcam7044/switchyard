@@ -189,6 +189,8 @@ Canceling.
 ### `pairApi.workloads`
 
 - `getInitial()` returns active workloads.
+- `getHistory()` returns every finished workload the broker has saved, including
+  earlier runs whose request IDs have been reused.
 - `onUpsert(callback)` reports workload creation and state changes.
 - `onRemove(callback)` reports removal with both workload ID and origin node.
 
@@ -233,6 +235,7 @@ Errors originating on the peer are cleared by that peer.
 | `errors:get-initial`        | `void`                           | `ServiceError[]`          |
 | `errors:clear`              | error ID                         | `null`                    |
 | `workloads:get-initial`     | `void`                           | workload map              |
+| `workloads:get-history`     | `void`                           | `Workload[]`              |
 
 ## Logical push channels
 
