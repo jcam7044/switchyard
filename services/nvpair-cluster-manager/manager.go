@@ -126,6 +126,10 @@ type Manager struct {
 	sessMu   sync.Mutex
 	sessions map[string]*pairingSession // keyed by inviteId
 
+	// aliasMu guards the cluster's model aliases, removed ones included.
+	aliasMu      sync.Mutex
+	modelAliases map[string]aliasEntry // keyed by alias name
+
 	browser *Browser
 
 	// observedPeerHosts maps a member's uuid to the source host it was last seen
@@ -237,6 +241,7 @@ func NewManager(codec *Codec, configDir string, port int) (*Manager, error) {
 		tombstones:    make(map[string]Tombstone),
 		removalProofs: make(map[string]RemovalProof),
 		sessions:      make(map[string]*pairingSession),
+		modelAliases:  make(map[string]aliasEntry),
 		peerAddrs:     reach.NewChooser(),
 	}
 	// Announce every pin-set mutation. This node's other workers cache answers
@@ -278,6 +283,7 @@ func NewManager(codec *Codec, configDir string, port int) (*Manager, error) {
 	// in its own roster, preserving stable identity across host renames.
 	mgr.refreshSelfMemberIdentity()
 	mgr.loadTombstones()
+	mgr.loadModelAliases()
 	if err := mgr.loadRemovalProofs(); err != nil {
 		return nil, fmt.Errorf("load removal proofs: %w", err)
 	}
@@ -423,6 +429,14 @@ func (m *Manager) handleMessage(msg *Message) {
 		m.handleNodesRemove(msg)
 	case "cluster:leave":
 		m.handleLeave(msg)
+	case "cluster:get-tailscale-devices":
+		go m.handleGetTailscaleDevices(msg)
+	case "cluster:get-model-aliases":
+		m.handleGetModelAliases(msg)
+	case "cluster:set-model-alias":
+		m.handleSetModelAlias(msg)
+	case "cluster:remove-model-alias":
+		m.handleRemoveModelAlias(msg)
 	case "shutdown":
 		m.codec.Respond(msg.ID, nil)
 		log.Println("shutdown requested via JSON-RPC")

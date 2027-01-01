@@ -40,19 +40,23 @@ type engineUpdateOperation struct {
 }
 
 // The node's inventory can arrive every five seconds. Ask the vendor when
-// installation or lifecycle state changes and on the six-hour refresh.
+// installation or lifecycle state changes and on the six-hour refresh, for the
+// engines that are on.
 func (d *nodeDetail) syncEngineUpdates(periodic bool) tea.Cmd {
 	if d.enginesStale || !d.enginesQueryable() || strings.TrimSpace(os.Getenv(disableUpdateCheckEnv)) != "" {
 		return nil
 	}
-	for id := range d.engineUpdates {
-		if !slices.ContainsFunc(d.engines, func(e engineStatus) bool { return e.Engine == id && e.Installed }) {
+	for id, entry := range d.engineUpdates {
+		// An update stops its engine, so one being applied is kept while it is off.
+		if !slices.ContainsFunc(d.engines, func(e engineStatus) bool {
+			return e.Engine == id && e.Installed && (e.isOn() || entry.apply != nil)
+		}) {
 			delete(d.engineUpdates, id)
 		}
 	}
 	var cmds []tea.Cmd
 	for _, e := range d.engines {
-		if _, supported := engines.ByName(e.Engine); !supported || !e.Installed {
+		if _, supported := engines.ByName(e.Engine); !supported || !e.Installed || !e.isOn() {
 			continue
 		}
 		entry := d.engineUpdates[e.Engine]
@@ -68,6 +72,8 @@ func (d *nodeDetail) syncEngineUpdates(periodic bool) tea.Cmd {
 	}
 	return tea.Batch(cmds...)
 }
+
+func (e engineStatus) isOn() bool { return e.Running || e.Starting || e.AwaitingModel }
 
 type engineUpdateCheckedMsg struct {
 	engine string

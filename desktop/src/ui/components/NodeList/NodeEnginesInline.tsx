@@ -7,7 +7,7 @@ import { useEngineStatusStore } from '@/ui/stores/engine-status.store'
 import { useConnectionStore } from '@/ui/stores/connection.store'
 import { useNodesStore } from '@/ui/stores/nodes.store'
 import { usePendingActionsStore } from '@/ui/stores/pending-actions.store'
-import { getEnginesForNode } from '@/ui/utils/get-engines-for-node'
+import { getEnginesForNode, isEngineShownOnCard } from '@/ui/utils/get-engines-for-node'
 import { Button, Flex, Switch, Text } from '@nvidia/foundations-react-core'
 import { Download } from '@/ui/components/icons'
 import { useCallback, useMemo } from 'react'
@@ -26,14 +26,11 @@ export default function NodeEnginesInline({ nodeId }: { nodeId: string }) {
     void lifecyclePendingFingerprint
     const allBackends = useMemo(
         () =>
-            getEnginesForNode(nodeId, statusByNode)
-                // Wait for a service report before showing an engine control.
-                .filter(status => status.processStatus !== 'initializing')
-                .map(status => ({
-                    type: status.engineType,
-                    name: EngineDisplayNames[status.engineType],
-                    status: status.processStatus
-                })),
+            getEnginesForNode(nodeId, statusByNode).map(status => ({
+                type: status.engineType,
+                name: EngineDisplayNames[status.engineType],
+                status: status.processStatus
+            })),
         [nodeId, statusByNode]
     )
 
@@ -65,6 +62,8 @@ export default function NodeEnginesInline({ nodeId }: { nodeId: string }) {
                     .getState()
                     .getLifecyclePending(nodeId, b.type)
                 const pending = Boolean(pendingAction)
+                if (!isEngineShownOnCard({ engineType: b.type, processStatus: b.status }, pending))
+                    return null
                 const isEnabled = b.status === 'running' || b.status === 'awaiting-model'
                 // A start can take minutes, so it stays stoppable while it runs:
                 // a Start in progress, or a Load that restarts the engine.

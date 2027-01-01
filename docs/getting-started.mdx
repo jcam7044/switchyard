@@ -152,12 +152,35 @@ is a temporary bootstrap code, not a durable high-entropy credential. Review the
 [security policy](../SECURITY.md) before using Switchyard on a shared or untrusted
 network.
 
+### Connect Systems on Different Networks with Tailscale
+
+[Tailscale](https://tailscale.com) gives your machines private addresses that work
+from any network, so a cluster can include a system at another location.
+
+1. Install Tailscale on each system and sign in to the same account. Switchyard does
+   not install or configure it.
+2. Select **Add node**. Your Tailscale computers appear under **On Tailscale**. A
+   system that shows "Switchyard not found" is not running Switchyard, or a firewall or
+   Tailscale access rule blocks it.
+3. Select **Invite** and finish pairing with the PIN as usual.
+
+Systems already paired on one network need no extra steps: if both have Tailscale
+when they are together, they reconnect over Tailscale after one of them leaves,
+usually within seconds. Every system needs a version of Switchyard with this
+feature.
+
+Every node in a cluster is fully trusted. It can control engines on the others,
+and the node that answers a request can read it. Do not pair a machine you would
+not trust with that, such as one a friend shared with you on Tailscale.
+
 ## 4. Prepare an Engine and Model
 
 For each node that should serve a model:
 
 1. Select the node in **Overview** to open its engine settings.
 2. Install the engine if needed, then use its switch to start it.
+   The node's card shows an engine only while it is on, except for the
+   OpenAI-compatible engine, which always appears. Engine settings lists them all.
 3. Expand the engine and select **Add model**.
 4. Download a model and wait for the operation to complete.
 5. Load the model when the engine requires an explicit load step.

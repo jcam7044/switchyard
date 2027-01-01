@@ -30,4 +30,30 @@ export interface Workload {
     completedAt: number | null
     error: string | null
     requesterId: string | null
+    /** Speed of a completed, streamed response. Measured for OpenAI-compatible servers only. */
+    performance?: WorkloadPerformance
+    /**
+     * Nodes where `model` failed this request. A request that failed over completes on
+     * another node, so `state` alone would hide the failure.
+     */
+    failedOn?: string[]
+    /** The model alias the client requested; `model` is the one used for it. */
+    alias?: string
+    /** Failures of the alias's other models, tried before or after `model`. */
+    fallbackFrom?: ModelFailure[]
+}
+
+export interface ModelFailure {
+    model: string
+    nodeId: string
+}
+
+export interface WorkloadPerformance {
+    /** Dispatch to first output, including engine queueing and prompt reading. */
+    firstTokenMs: number
+    /** First output to last output. */
+    generationMs: number
+    outputTokens: number
+    /** The server reported no token usage, so `outputTokens` counts output events. */
+    outputTokensEstimated: boolean
 }

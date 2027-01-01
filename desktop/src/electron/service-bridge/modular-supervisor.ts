@@ -41,7 +41,12 @@ import { resolvePullCatchError } from './pull-error-handling'
 import { serviceLogLevel } from './service-log-level'
 import { engineManagerName } from '@/shared/utils/engines'
 import { isFirstRun } from '@/electron/config/ui-config'
-import { parseClusterNodes, parseInvite, parseNodeIdentity } from './cluster-json'
+import {
+    parseClusterNodes,
+    parseInvite,
+    parseModelAliases,
+    parseNodeIdentity
+} from './cluster-json'
 import {
     MODULAR_CANCEL_PULL_TIMEOUT_MS,
     MODULAR_DEFAULT_LOG_LEVEL,
@@ -1217,6 +1222,7 @@ class ModularSupervisor {
             notification.method === 'cluster:invite-expired' ||
             notification.method === 'cluster:invite-failed' ||
             notification.method === 'cluster:identity-changed' ||
+            notification.method === 'cluster:model-aliases-changed' ||
             notification.method === 'nodes:changed'
         ) {
             this.handleClusterManagerNotification(notification)
@@ -1363,6 +1369,8 @@ class ModularSupervisor {
      * - `cluster:identity-changed`: the local clusterId originated here (create or
      *   adopt-on-join); persist it to node-settings (the cluster_id owner) and
      *   tell the renderer.
+     * - `cluster:model-aliases-changed`: the full alias list, after an edit here
+     *   or on a peer.
      */
     private handleClusterManagerNotification(notification: JsonRpcNotification): void {
         if (notification.method === 'cluster:invite-received') {
@@ -1431,6 +1439,10 @@ class ModularSupervisor {
             // inbound invite (if any) is obsolete — drop it from the set.
             getModularBridgeState().reconcilePendingInvitesWithMembers(members)
             emitBridgePush('nodes:changed', members)
+            return
+        }
+        if (notification.method === 'cluster:model-aliases-changed') {
+            emitBridgePush('cluster:model-aliases-changed', parseModelAliases(notification.params))
             return
         }
         if (notification.method === 'cluster:identity-changed') {

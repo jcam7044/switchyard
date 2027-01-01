@@ -153,6 +153,8 @@ type candidate struct {
 	routeSource bool
 	physical    int
 	score       int
+	// tailnet marks this host's Tailscale address.
+	tailnet bool
 }
 
 // betterThan orders candidates by descending strength of evidence, ending in the
@@ -198,7 +200,8 @@ func (c candidate) betterThan(o candidate) bool {
 // Virtual adapters are held back further still, to a second pass that runs only
 // when the first produced no address that could be the fleet's. On the
 // overwhelmingly common host with a qualified physical address, an unproven
-// overlay address is never published — the ambiguity is not worth the entry.
+// overlay address is never published — the ambiguity is not worth the entry. The
+// one exception is the host's Tailscale address (see withTailnet).
 // Otherwise one of them may be the only address any peer can use, and the
 // alternative is advertising nothing usable at all.
 //
@@ -215,9 +218,35 @@ func rankLocal(ifaces []localIface, ev Evidence, routeIP string) []string {
 	// qualified is betterThan's first key, so the leading candidate alone answers
 	// whether this host has any qualified physical address.
 	if len(physical) > 0 && physical[0].qualified {
-		return addresses(append(physical, peerProven(overlay)...))
+		return addresses(append(withTailnet(physical, overlay), peerProven(overlay)...))
 	}
 	return addresses(append(overlay, physical...))
+}
+
+// tailnetAddr reports whether ip is this host's Tailscale address. Tailscale
+// assigns from 100.64/10; macOS names its adapter utunN like any other tunnel.
+func tailnetAddr(iface string, ip net.IP) bool {
+	n := strings.ToLower(iface)
+	return scoreIP(ip) == scoreCGNAT && (strings.Contains(n, "tailscale") || strings.HasPrefix(n, "utun"))
+}
+
+// withTailnet adds this host's Tailscale address behind its qualified physical
+// addresses. Unlike other overlay addresses it is published before any peer has
+// used it, so that members paired on a LAN already know it when one of them
+// leaves. It goes ahead of the unqualified addresses so that the published list's
+// length limit drops one of those first.
+func withTailnet(physical, overlay []candidate) []candidate {
+	out := make([]candidate, 0, len(physical)+1)
+	rest := physical
+	for len(rest) > 0 && rest[0].qualified {
+		out, rest = append(out, rest[0]), rest[1:]
+	}
+	for _, c := range overlay {
+		if c.tailnet {
+			out = append(out, c)
+		}
+	}
+	return append(out, rest...)
 }
 
 // peerProven keeps the candidates a remote peer has demonstrably connected to.
@@ -296,6 +325,7 @@ func rankIfaces(ifaces []localIface, ev Evidence, routeIP string, virtual bool) 
 				routeSource: routeIP != "" && ip4.String() == routeIP,
 				physical:    physical,
 				score:       scoreIP(ip4),
+				tailnet:     tailnetAddr(ifi.name, ip4),
 			})
 		}
 	}

@@ -671,7 +671,11 @@ type DirectoryNode struct {
 	// not read. Enriched from engine-manager's em /v1/models downloadedByEngine
 	// field; omitted when no engine reports one.
 	DownloadedByEngine map[string][]string `json:"downloadedByEngine,omitempty"`
-	LastSeen           int64               `json:"lastSeen"` // Unix seconds
+	// DetailsByEngine holds what a server says about its models, by engine and
+	// then model. Enriched from engine-manager's em /v1/models detailsByEngine
+	// field; a missing entry means nothing was reported.
+	DetailsByEngine map[string]map[string]ModelDetails `json:"detailsByEngine,omitempty"`
+	LastSeen        int64                              `json:"lastSeen"` // Unix seconds
 }
 
 // Equals compares directory state, including hardware identity and capacity,
@@ -702,6 +706,8 @@ func (n DirectoryNode) Equals(other DirectoryNode) bool {
 		maps.EqualFunc(n.LoadedByEngine, other.LoadedByEngine, equalSlice[string]) &&
 		(n.DownloadedByEngine == nil) == (other.DownloadedByEngine == nil) &&
 		maps.EqualFunc(n.DownloadedByEngine, other.DownloadedByEngine, equalSlice[string]) &&
+		(n.DetailsByEngine == nil) == (other.DetailsByEngine == nil) &&
+		maps.EqualFunc(n.DetailsByEngine, other.DetailsByEngine, EqualModelDetails) &&
 		n.LastSeen == other.LastSeen
 }
 

@@ -124,6 +124,13 @@ type engineProfile struct {
 	// claim one names that variable. Gating on this makes the scoping
 	// enforced rather than left to the broker's restraint in passing the flag.
 	SupportsHostAlias bool
+
+	// MeasuresGeneration records speed and node failures on this engine's
+	// workloads. Only the user's own OpenAI-compatible servers are measured.
+	MeasuresGeneration bool
+
+	// SupportsAliases lets a request name one of the cluster's model aliases.
+	SupportsAliases bool
 }
 
 // ollamaBaseRoutes is the engine-specific surface that Ollama exposes before
@@ -233,6 +240,8 @@ func buildProfiles() []engineProfile {
 			Routes:                openAIRoutes,
 			ModelNaming:           exactID,
 			ReservedPersistedPort: 8101,
+			MeasuresGeneration:    true,
+			SupportsAliases:       true,
 		},
 	}
 }

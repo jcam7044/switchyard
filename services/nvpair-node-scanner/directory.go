@@ -125,7 +125,7 @@ func (d *directory) promote(candidateID string, n noderec.DirectoryNode) (remove
 	if present {
 		if sameModelSource(old, n) {
 			n.Models, n.ModelsByEngine, n.LoadedByEngine = old.Models, old.ModelsByEngine, old.LoadedByEngine
-			n.DownloadedByEngine = old.DownloadedByEngine
+			n.DownloadedByEngine, n.DetailsByEngine = old.DownloadedByEngine, old.DetailsByEngine
 		}
 		n.LastSeen = old.LastSeen
 	}
@@ -224,8 +224,8 @@ func (d *directory) applyLocalInfo(info noderec.NodeInfo) (noderec.DirectoryNode
 // It confirms the node still exists AND still advertises the same em endpoint
 // (ip + port) the fetch targeted, so an in-flight result can never resurrect a
 // removed node or overwrite one that has since been re-addressed. It then
-// compares the fetched flat, per-engine, loaded, and downloaded inventories
-// order-insensitively with the stored entry and, only when any changed, updates
+// compares the fetched flat, per-engine, loaded, and downloaded inventories and
+// model details order-insensitively with the stored entry and, only when any changed, updates
 // just the model fields in place, preserving identity, services, hardware, and
 // trust from local registry publications or authenticated peer inventory.
 //
@@ -246,7 +246,8 @@ func (d *directory) applyModels(hostUUID, ip string, emPort int, inventory model
 	if sameStringSet(n.Models, inventory.models) &&
 		sameByEngine(n.ModelsByEngine, inventory.byEngine) &&
 		sameByEngine(n.LoadedByEngine, inventory.loadedByEngine) &&
-		sameByEngine(n.DownloadedByEngine, inventory.downloadedByEngine) {
+		sameByEngine(n.DownloadedByEngine, inventory.downloadedByEngine) &&
+		maps.EqualFunc(n.DetailsByEngine, inventory.detailsByEngine, noderec.EqualModelDetails) {
 		return n, false, true
 	}
 	inventory.applyTo(&n)

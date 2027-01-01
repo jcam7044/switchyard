@@ -126,6 +126,18 @@ describe('modular supervisor readiness', () => {
         expect(onReady).toHaveBeenCalledOnce()
     })
 
+    it('passes model alias changes from the broker to the renderer', () => {
+        mocks.emitBridgePush.mockClear()
+
+        notify('cluster:model-aliases-changed', {
+            aliases: [{ name: 'coder', models: ['model-a'] }]
+        })
+
+        expect(mocks.emitBridgePush).toHaveBeenCalledWith('cluster:model-aliases-changed', [
+            { name: 'coder', models: ['model-a'] }
+        ])
+    })
+
     it('keeps the service ready and refreshes capability state when the proxy arrives late', async () => {
         const onReady = vi.fn()
         supervisor.setOnReady(onReady)

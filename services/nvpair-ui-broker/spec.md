@@ -188,6 +188,7 @@ The single front door every Switchyard client talks to, and the supervisor of ev
   modelsByEngine?: { [engine: string]: string[] }
   loadedByEngine?: { [engine: string]: string[] }
   downloadedByEngine?: { [engine: string]: string[] }
+  detailsByEngine?: { [engine: string]: { [model: string]: { contextLength?: number; imageInput?: boolean; loaded?: boolean } } }
   info?: NodeInfo         // full hardware, validity, and elapsed sample age
 }
 ```
@@ -303,7 +304,7 @@ Anything else is matched by namespace prefix and relayed verbatim:
 | `ollama-proxy:*`, `lmstudio-proxy:*`, `llamacpp-proxy:*`, `vllm-proxy:*` | that engine's `nvpair-proxy` facade | bounded synchronous `Call`; the client prefix is replaced by the engine address (`ollama-proxy:nodes/list` → `ollama:nodes/list`) |
 | `engine:*` | `nvpair-engine-manager` | asynchronous, **no broker-imposed timeout**, method verbatim |
 | `settings/*` | `nvpair-node-settings` | bounded synchronous `Call`, method verbatim |
-| `cluster:*`, `nodes:*` | `nvpair-cluster-manager` | bounded synchronous `Call`, method verbatim |
+| `cluster:*`, `nodes:*` | `nvpair-cluster-manager` | bounded synchronous `Call`, method verbatim; `cluster:get-tailscale-devices` runs on its own goroutine because it can take seconds |
 | `node/add`, `node/remove`, `nodes/list` | `nvpair-manual-nodes` | asynchronous, no broker-imposed timeout (`node/add` probes) |
 
 `node/remove` requires exactly one selector: `{id}` names an exact manual entry
@@ -423,6 +424,11 @@ independent source. Unverified previews never enter this cache, and scheduling
 node snapshots omit `AvailableNode.info`.
 
 The broker implements no ranking policy of its own. Routing precedence is explicit manual selection, then scheduler priority, then the proxy's deterministic default order; the broker is only the delivery path for the middle tier. It never calls `node/select`. The scheduler is GPU-pressure-aware but not VRAM- or capability-aware.
+
+Model aliases follow the same path. The broker reads them from
+`nvpair-cluster-manager` and sends them to the proxy as `node/set-model-aliases`
+whenever either process starts and on every `cluster:model-aliases-changed`,
+which it also relays to its client. It keeps no copy of its own.
 
 ### 7.6 Error stamping and crash reporting
 `dispatchErrorsNotif` is the single funnel. On `errors:report` it decodes `errors.ServiceError`, fills `nodeId` with the local node id when the producer left it empty (so the upsert is not anonymous and a later clear can match it) and fills `timestamp` when it is zero, then forwards to `nvpair-errors`. On `errors:clear` it decodes `errors.ClearParams` and **ignores any producer-supplied `clearedBy`** — the broker is the only writer of that attribution and stamps it with the local node id. A client may inject `errors:report` as a notification or call it as a request; both take the identical stamping path, which is how a client surfaces its own operational errors through the same registry.

@@ -34,6 +34,8 @@ type resolverKey struct {
 type Browser struct {
 	mu    sync.RWMutex
 	relay map[resolverKey]discovery.Node
+	// verified holds the ranked addresses of authenticated hosts by UUID.
+	verified map[string][]string
 }
 
 func newBrowser() *Browser {
@@ -48,6 +50,7 @@ func newBrowser() *Browser {
 func (b *Browser) setRelay(nodes []noderec.DirectoryNode) {
 	m := make(map[resolverKey]discovery.Node, len(nodes))
 	verified := make(map[string]bool, len(nodes))
+	addresses := make(map[string][]string, len(nodes))
 	for _, n := range nodes {
 		proved := n.IdentityVerification == noderec.IdentityLocal || n.IdentityVerification == noderec.IdentityPinned
 		svc, ok := n.Services[noderec.ServiceCluster]
@@ -77,10 +80,22 @@ func (b *Browser) setRelay(nodes []noderec.DirectoryNode) {
 		}
 		m[resolverKey{kind: byHostUUID, id: n.HostUUID}] = node
 		verified[n.HostUUID] = proved
+		if proved {
+			addresses[n.HostUUID] = hosts
+		}
 	}
 	b.mu.Lock()
-	b.relay = m
+	b.relay, b.verified = m, addresses
 	b.mu.Unlock()
+}
+
+// VerifiedAddresses returns a host's ranked addresses only when the scanner has
+// authenticated it. Addresses that will be saved must not come from an
+// unauthenticated announcement claiming the host's UUID.
+func (b *Browser) VerifiedAddresses(uuid string) []string {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.verified[uuid]
 }
 
 // Resolve returns ranked addresses and the cluster-manager port. Exact record

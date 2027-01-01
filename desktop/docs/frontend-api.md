@@ -56,6 +56,7 @@ They do not imply a WebSocket connection. Browser clients are not supported.
 
 - `getInitial()` returns identity, settings, membership, and all live inbound invites.
 - `inviteNode(ipAddress)` starts PIN pairing.
+- `getTailscaleDevices()` lists Tailscale devices that could be invited.
 - `inviteStatus(inviteId)` polls an outbound pairing session.
 - `respondToInvite(inviteId, accept, pin?)` accepts or declines an invite.
 - `cancelInvite(inviteId)` cancels an in-flight outbound invite, invalidating its
@@ -189,6 +190,8 @@ Canceling.
 ### `pairApi.workloads`
 
 - `getInitial()` returns active workloads.
+- `getHistory()` returns every finished workload the broker has saved, including
+  earlier runs whose request IDs have been reused.
 - `onUpsert(callback)` reports workload creation and state changes.
 - `onRemove(callback)` reports removal with both workload ID and origin node.
 
@@ -220,7 +223,11 @@ Errors originating on the peer are cleared by that peer.
 | `cluster:invite-status`     | `{ inviteId }`                   | `Invite`                  |
 | `cluster:respond-to-invite` | `{ inviteId, accept, pin? }`     | `Invite`                  |
 | `cluster:cancel-invite`     | `{ inviteId }`                   | `Invite`                  |
+| `cluster:get-model-aliases` | `void`                           | `ModelAlias[]`            |
+| `cluster:set-model-alias`   | `{ name, models, previousName? }` | `null`                    |
+| `cluster:remove-model-alias` | `{ name }`                       | `null`                    |
 | `cluster:abandon-if-solo`   | `void`                           | `null`                    |
+| `cluster:get-tailscale-devices` | `void`                       | `TailscaleDevice[]`       |
 | `engines:get-initial`       | `void`                           | `EngineInitialState`      |
 | `engines:get-settings`      | `EngineSettingsTarget`           | `EngineSettingsSnapshot`  |
 | `engines:preview-settings`  | `EngineSettingsRequest`          | `EngineSettingsPreview`   |
@@ -230,6 +237,7 @@ Errors originating on the peer are cleared by that peer.
 | `errors:get-initial`        | `void`                           | `ServiceError[]`          |
 | `errors:clear`              | error ID                         | `null`                    |
 | `workloads:get-initial`     | `void`                           | workload map              |
+| `workloads:get-history`     | `void`                           | `Workload[]`              |
 
 ## Logical push channels
 

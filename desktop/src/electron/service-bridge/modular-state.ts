@@ -9,6 +9,7 @@ import type {
     EngineStatusData,
     EngineType,
     EngineUpdateAvailable,
+    ModelDetails,
     ModelItem
 } from '@/shared/types/engines'
 import type { LogEntry, LogPage } from '@/shared/types/log'
@@ -88,6 +89,11 @@ function engineManagerFacts(obj: JsonObject): EngineManagerFacts {
         healthy: booleanValue(obj.healthy),
         port: numberValue(obj.port)
     }
+}
+
+/** Whether the user has the engine on: serving, or enabled and waiting for a model. */
+function isEngineOn(facts: EngineManagerFacts): boolean {
+    return facts.installed && (facts.running || facts.awaitingModel)
 }
 
 /**
@@ -188,6 +194,9 @@ interface ModularNode extends NodeHardware {
     // a missing key means it was not read. Mirrors
     // noderec.DirectoryNode.DownloadedByEngine.
     downloadedByEngine: Record<string, string[]>
+    // What each server says about its models, by engine and then model, carried
+    // on `AvailableNode.detailsByEngine`.
+    detailsByEngine: DetailsByEngine
     engines: Record<ProxyEngine, EnginePresence>
     lastSeen: number
 }
@@ -308,6 +317,47 @@ function parseModelsByEngine(value: JsonValue | undefined): Record<string, strin
     return out
 }
 
+/** Per-engine, per-model details; `undefined` marks a model with none. */
+type DetailsByEngine = Record<string, Record<string, ModelDetails | undefined> | undefined>
+
+/** Parse `detailsByEngine`, leaving out whatever the server did not report. */
+function parseDetailsByEngine(value: JsonValue | undefined): DetailsByEngine {
+    const out: DetailsByEngine = {}
+    for (const [engine, models] of Object.entries(objectValue(value) ?? {})) {
+        const byModel: Record<string, ModelDetails | undefined> = {}
+        for (const [model, entry] of Object.entries(objectValue(models) ?? {})) {
+            const reported = objectValue(entry)
+            if (!reported) continue
+            const details: ModelDetails = {}
+            if (typeof reported.contextLength === 'number') {
+                details.contextLength = reported.contextLength
+            }
+            if (typeof reported.imageInput === 'boolean') details.imageInput = reported.imageInput
+            if (typeof reported.loaded === 'boolean') details.loaded = reported.loaded
+            byModel[model] = details
+        }
+        out[engine] = byModel
+    }
+    return out
+}
+
+function sameDetailsByEngine(left: DetailsByEngine, right: DetailsByEngine): boolean {
+    const engines = Object.keys(left)
+    if (engines.length !== Object.keys(right).length) return false
+    return engines.every(engine => {
+        const before = left[engine] ?? {}
+        const after = right[engine]
+        const models = Object.keys(before)
+        if (!after || models.length !== Object.keys(after).length) return false
+        return models.every(
+            model =>
+                before[model]?.contextLength === after[model]?.contextLength &&
+                before[model]?.imageInput === after[model]?.imageInput &&
+                before[model]?.loaded === after[model]?.loaded
+        )
+    })
+}
+
 /**
  * Read an optional string array, preserving the absent vs empty distinction the
  * `inference_hardware_ids` contract relies on: a missing field returns
@@ -421,6 +471,27 @@ function parseWorkload(value: JsonValue | undefined): Workload | null {
     }
     const scheduledOn = nullableStringValue(obj.scheduledOn)
     if (scheduledOn) workload.scheduledOn = scheduledOn
+    const performance = objectValue(obj.performance)
+    if (performance) {
+        workload.performance = {
+            firstTokenMs: numberValue(performance.firstTokenMs),
+            generationMs: numberValue(performance.generationMs),
+            outputTokens: numberValue(performance.outputTokens),
+            outputTokensEstimated: performance.outputTokensEstimated === true
+        }
+    }
+    const failedOn = stringArrayValue(obj.failedOn)
+    if (failedOn.length > 0) workload.failedOn = failedOn
+    const alias = stringValue(obj.alias)
+    if (alias) workload.alias = alias
+    if (Array.isArray(obj.fallbackFrom)) {
+        workload.fallbackFrom = obj.fallbackFrom.flatMap(entry => {
+            const failure = objectValue(entry)
+            const model = stringValue(failure?.model)
+            const nodeId = stringValue(failure?.nodeId)
+            return model && nodeId ? [{ model, nodeId }] : []
+        })
+    }
     return workload
 }
 
@@ -471,6 +542,14 @@ function pendingEngineOpIdleTimeoutMs(status: EngineProcessStatus): number {
  */
 function loadedNamesForEngine(node: ModularNode | undefined, engineType: EngineType): Set<string> {
     return new Set(node?.loadedByEngine[engineManagerName(engineType)] ?? [])
+}
+
+function detailsForModel(
+    node: ModularNode | undefined,
+    engineType: EngineType,
+    model: string
+): ModelDetails | undefined {
+    return node?.detailsByEngine[engineManagerName(engineType)]?.[model]
 }
 
 function sameStringList(left: string[], right: string[]): boolean {
@@ -615,7 +694,7 @@ function sameHardwareInventory(left: NodeHardware, right: NodeHardware): boolean
     )
 }
 
-function modelItem(name: string, loaded = false): ModelItem {
+function modelItem(name: string, loaded = false, details?: ModelDetails): ModelItem {
     return {
         name,
         size: 0,
@@ -628,7 +707,8 @@ function modelItem(name: string, loaded = false): ModelItem {
         sizeVram: null,
         expiresAt: null,
         expiry: '10m',
-        capabilities: []
+        capabilities: [],
+        ...(details ? { details } : {})
     }
 }
 
@@ -773,6 +853,7 @@ function parseProxyNode(params: JsonValue | undefined, engine: ProxyEngine): Mod
         // broker-enriched value is preserved across the proxy merge (see mergeNode).
         loadedByEngine: {},
         downloadedByEngine: {},
+        detailsByEngine: {},
         nodeInfoPort: 0,
         nodeInfoUp: false,
         // A proxy `node/*` event carries no broker ranking; its `Addresses` are
@@ -878,6 +959,7 @@ function parseBrokerNode(params: JsonValue | undefined): ModularNode | null {
         // Broker `AvailableNode.downloadedByEngine`: what a vLLM peer has
         // downloaded, reported even while it is stopped. `omitempty` on the wire.
         downloadedByEngine: parseModelsByEngine(obj.downloadedByEngine),
+        detailsByEngine: parseDetailsByEngine(obj.detailsByEngine),
         engines: emptyEngines(),
         lastSeen: normalizeLastSeen(numberValue(obj.lastSeen) || numberValue(obj.last_seen))
     }
@@ -932,6 +1014,7 @@ function sameNode(left: ModularNode, right: ModularNode): boolean {
         // unchanged) must still count as a node change so the loaded dot updates.
         sameModelsByEngine(left.loadedByEngine, right.loadedByEngine) &&
         sameModelsByEngine(left.downloadedByEngine, right.downloadedByEngine) &&
+        sameDetailsByEngine(left.detailsByEngine, right.detailsByEngine) &&
         sameEngines(left.engines, right.engines)
     )
 }
@@ -1166,13 +1249,22 @@ class ModularBridgeState {
         }
     }
 
+    /** The engine's facts on this node or a paired peer; undefined for any other node. */
+    private knownEngineFacts(nodeId: string, engine: EngineType): EngineManagerFacts | undefined {
+        if (!this.selfId) return undefined
+        if (nodeId === this.selfId) return this.engineManagerFacts.get(engine)
+        if (!this.clusterPeerIds.has(nodeId)) return undefined
+        return this.remoteEngineFacts.get(this.remoteOpKey(nodeId, engine))
+    }
+
+    canUpdateEngine(nodeId: string, engine: EngineType): boolean {
+        return this.knownEngineFacts(nodeId, engine)?.installed === true
+    }
+
+    /** Only an engine that is on is checked, so nobody is told about one they do not use. */
     canCheckEngineUpdate(nodeId: string, engine: EngineType): boolean {
-        if (!this.selfId) return false
-        if (nodeId === this.selfId) return this.localEngineList?.has(engine) ?? false
-        return (
-            this.clusterPeerIds.has(nodeId) &&
-            this.remoteEngineFacts.get(this.remoteOpKey(nodeId, engine))?.installed === true
-        )
+        const facts = this.knownEngineFacts(nodeId, engine)
+        return facts !== undefined && isEngineOn(facts)
     }
 
     setEngineUpdateRefresher(refresh?: (engineType?: EngineType, nodeId?: string) => void): void {
@@ -1392,13 +1484,18 @@ class ModularBridgeState {
      * only when the key is absent, rather than clearing or overwriting: a live
      * `workloads:upsert` that already landed at that key (the realtime stream is
      * at least as fresh as this durable snapshot) is preserved, and the baseline
-     * only fills in jobs the stream has not delivered yet. No push is emitted —
+     * only fills in jobs the stream has not delivered yet. Request ids restart
+     * with the proxy, so several baseline jobs can share a key; the baseline is
+     * ordered by createdAt and the newest of them wins. No push is emitted —
      * the caller (renderer / CLI) receives the seeded snapshot as the invoke
      * response and observes subsequent changes on the push stream.
      */
     seedWorkloads(workloads: Workload[]): WsInvokeResponse<'workloads:get-initial'> {
+        const baseline = new Map<string, Workload>()
         for (const workload of workloads) {
-            const key = workloadKey(workload.originatedFrom, workload.id)
+            baseline.set(workloadKey(workload.originatedFrom, workload.id), workload)
+        }
+        for (const [key, workload] of baseline) {
             if (!this.workloads.has(key)) this.workloads.set(key, workload)
         }
         return this.getWorkloads()
@@ -1520,12 +1617,12 @@ class ModularBridgeState {
         facts: EngineManagerFacts
     ): void {
         if (!nodeId) return
+        if (!isEngineOn(facts) && !facts.starting) this.clearEngineUpdate(nodeId, engineType)
         // Enabling vLLM can leave it awaiting a model without a serving process.
         const lifecycleChanged =
             !facts.starting &&
             (facts.running !== previous?.running || facts.awaitingModel !== previous?.awaitingModel)
         if (facts.installed !== previous?.installed || lifecycleChanged) {
-            if (!facts.installed) this.clearEngineUpdate(nodeId, engineType)
             this.refreshEngineUpdates?.(engineType, nodeId)
         }
     }
@@ -2020,8 +2117,11 @@ class ModularBridgeState {
         // refresh (pull/lifecycle) preserves residency instead of resetting every
         // row to idle. The loaded set is seeded by discovery self-enrichment and
         // kept fresh by {@link applyLocalModelSnapshot}.
-        const loaded = loadedNamesForEngine(nodeId ? this.nodes.get(nodeId) : undefined, engineType)
-        const items = modelNames.map(name => modelItem(name, loaded.has(name)))
+        const node = nodeId ? this.nodes.get(nodeId) : undefined
+        const loaded = loadedNamesForEngine(node, engineType)
+        const items = modelNames.map(name =>
+            modelItem(name, loaded.has(name), detailsForModel(node, engineType, name))
+        )
         this.localManagerModels.set(engineType, items)
         if (!nodeId) return
         emitBridgePush('engines:state-changed', {
@@ -2058,7 +2158,8 @@ class ModularBridgeState {
         const next: ModularNode = {
             ...node,
             loadedByEngine,
-            downloadedByEngine: { ...node.downloadedByEngine, ...downloadedByEngine }
+            downloadedByEngine: { ...node.downloadedByEngine, ...downloadedByEngine },
+            detailsByEngine: parseDetailsByEngine(models.detailsByEngine)
         }
         this.nodes.set(nodeId, next)
         for (const engine of PROXY_ENGINES) {
@@ -2167,7 +2268,7 @@ class ModularBridgeState {
             engineType: engine,
             nodeId: node.id,
             models: this.modelsForEngine(node, engine).map(name =>
-                modelItem(name, loaded.has(name))
+                modelItem(name, loaded.has(name), detailsForModel(node, engine, name))
             ),
             // An engine whose list is read from disk is listed while stopped, so
             // an empty list reads as "nothing downloaded". That is true only when
@@ -2211,7 +2312,8 @@ class ModularBridgeState {
                     nodeId,
                     models: cached.map(item => ({
                         ...item,
-                        status: loaded.has(item.name) ? 'loaded' : 'idle'
+                        status: loaded.has(item.name) ? 'loaded' : 'idle',
+                        details: detailsForModel(node, engine, item.name)
                     })),
                     inventoryKnown: true
                 }
@@ -2868,6 +2970,7 @@ class ModularBridgeState {
             modelsByEngine: existing.modelsByEngine,
             loadedByEngine: existing.loadedByEngine,
             downloadedByEngine: existing.downloadedByEngine,
+            detailsByEngine: existing.detailsByEngine,
             engines: setEngine(existing.engines, engine, next.engines[engine]),
             lastSeen: Math.max(existing.lastSeen, next.lastSeen)
         }

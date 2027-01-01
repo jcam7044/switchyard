@@ -17,6 +17,99 @@ the requested model.
 Switchyard does not download, load, eject or delete models for this engine. The server
 decides what it serves; Switchyard only discovers and routes.
 
+While the engine is running, the node's card lists the model IDs its server reports.
+A server that also lists models it has not loaded yet shows those too.
+
+## Model details
+
+Next to each model, the card also shows what the server reports about it:
+
+- **Context length**, the most tokens a request can use, prompt and answer.
+- **Images** or **Text only**, for whether the model accepts images.
+- **Loaded** or **Not loaded**, for whether it is in memory now.
+
+The OpenAI API does not define these, so many servers report only some of them.
+Switchyard leaves out what a server does not report. It reads the context length
+from `meta.n_ctx`, `context_length`, `max_model_len` or `max_context_length`, image
+support from `architecture.input_modalities`, and loaded status from
+`status.value`, all in the `GET /v1/models` response.
+
+The alias editor shows the same details. When several nodes serve a model, it
+shows the smallest context length, and **Images** only if every node that
+reports image support accepts them. **Loaded** means at least one node has it
+loaded. These details do not affect which node or model a request goes to.
+
+## Speed and failures
+
+Next to each model, the card shows how it has performed on that node over its
+last 20 requests in the past 24 hours:
+
+- **Tokens per second** and **time to first token** are typical (median) values
+  for streamed responses. Time to first token includes waiting in the server's
+  queue and reading the prompt. A `~` means the server did not report token
+  usage, so Switchyard counted output events instead.
+- **Failures** are requests the server could not answer: server errors, failed
+  connections, and answers that broke off. A request that another node then
+  answered still counts against the node that failed it. Requests you cancel,
+  requests the server rejects as invalid, and busy (`429`) responses do not count.
+
+Each completed job in the job list also shows its own speed, when it was streamed.
+
+Only requests sent through Switchyard are measured, on the node that receives
+them, and the results are shared with the rest of the cluster. Every node that
+receives or displays requests needs a version of Switchyard with this feature.
+These numbers do not affect which node a request goes to.
+
+## Performance tab
+
+**Performance**, beside **Overview**, covers the whole cluster over the last hour,
+24 hours or 7 days:
+
+- **Fastest response** is the best speed of a single response. Answers shorter
+  than 32 tokens or half a second are left out, so a burst cannot set a record.
+- **Peak combined speed** adds up responses that were being generated at the same
+  moment, on any node.
+- **Charts** show each node's typical speed and the tokens it generated. A break in
+  a line means nothing was measured then.
+- **Models by best speed** compares each model on each node.
+- **Node panels** show each node's totals above its live hardware graph.
+
+Speeds and token counts come from streamed responses on OpenAI-compatible servers.
+Requests are counted for every engine. Jobs are kept for seven days, up to 10,000.
+
+**Share** previews an image of these numbers to copy or save. Node names are
+replaced with **Node 1**, **Node 2** and so on unless you turn on
+**Show node names**. Model and GPU names are always included.
+
+## Model aliases
+
+An alias is a name of your own, such as `coder`, that stands for one or more
+models. Point your apps at the alias, and you can change the model behind it
+without changing the apps.
+
+Add, edit and remove aliases under **Settings** > **Model aliases**. List the
+models in order of preference, by the exact IDs the servers report. For each
+request to an alias, Switchyard:
+
+1. uses the first model in the list that a running node serves, choosing among
+   that model's nodes as usual;
+2. moves on to the next model when none of the nodes serving it can answer.
+   Invalid requests are not retried with another model.
+
+Available aliases appear in `GET /v1/models` along with the real models. Exact
+model IDs keep working, and a model that a server really lists always wins over
+an alias of the same name. Capitals do not matter in an alias, so `Coder` and
+`coder` are the same one; model IDs must match exactly. Jobs show the model that was used and the alias that
+was requested. Responses are passed on unchanged, so their `model` field usually
+names the real model.
+
+Aliases apply only to this engine, and only to requests sent to a node's proxy.
+They are shared with every paired node: an edit reaches running nodes right
+away and the others when they return. If two nodes edit the same alias, the
+latest edit wins. A node keeps its aliases when it leaves the cluster, and they
+work on an unpaired node too. Every node that receives requests needs a version
+of Switchyard with this feature.
+
 ## What the server must provide
 
 - `GET /v1/models` that returns `200` and an OpenAI model list
@@ -78,4 +171,5 @@ Settings shows only whether a key is saved, never the key itself. Select
 ## Clients
 
 Point OpenAI clients at Switchyard's proxy for this engine, `http://127.0.0.1:8100/v1`
-by default, on any node. Use a model ID exactly as the server lists it.
+by default, on any node. Use a model ID exactly as the server lists it, or a
+[model alias](#model-aliases).

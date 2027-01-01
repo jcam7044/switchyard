@@ -61,6 +61,7 @@ func TestDirectory_IdenticalPeerRefreshPreservesModelsAndTimestamp(t *testing.T)
 		ModelsByEngine:     map[string][]string{"ollama": {"current-model"}},
 		LoadedByEngine:     map[string][]string{"ollama": {"current-model"}},
 		DownloadedByEngine: map[string][]string{"vllm": {"downloaded-model"}},
+		DetailsByEngine:    map[string]map[string]noderec.ModelDetails{"openai": {"current-model": {ContextLength: 8192}}},
 		LastSeen:           1,
 	}
 	dir.upsert(old)
@@ -71,7 +72,7 @@ func TestDirectory_IdenticalPeerRefreshPreservesModelsAndTimestamp(t *testing.T)
 	var refreshed noderec.DirectoryNode
 	require.NoError(t, json.Unmarshal(body, &refreshed))
 	refreshed.Models, refreshed.ModelsByEngine, refreshed.LoadedByEngine = nil, nil, nil
-	refreshed.DownloadedByEngine = nil
+	refreshed.DownloadedByEngine, refreshed.DetailsByEngine = nil, nil
 	refreshed.LastSeen = 0
 	_, discovered, changed := dir.promote("", refreshed)
 	assert.False(t, discovered)
@@ -97,13 +98,14 @@ func TestDirectory_PeerRefreshClearsModelsWhenSourceChanges(t *testing.T) {
 				ModelsByEngine:     map[string][]string{"ollama": {"old-model"}},
 				LoadedByEngine:     map[string][]string{"ollama": {"old-model"}},
 				DownloadedByEngine: map[string][]string{"vllm": {"old-download"}},
+				DetailsByEngine:    map[string]map[string]noderec.ModelDetails{"openai": {"old-model": {ContextLength: 8192}}},
 			}
 			dir.upsert(old)
 			refreshed := old
 			refreshed.Services = maps.Clone(old.Services)
 			refreshed.IPs = slices.Clone(old.IPs)
 			refreshed.Models, refreshed.ModelsByEngine, refreshed.LoadedByEngine = nil, nil, nil
-			refreshed.DownloadedByEngine = nil
+			refreshed.DownloadedByEngine, refreshed.DetailsByEngine = nil, nil
 			changeSource(&refreshed)
 
 			_, discovered, changed := dir.promote("", refreshed)
@@ -116,6 +118,7 @@ func TestDirectory_PeerRefreshClearsModelsWhenSourceChanges(t *testing.T) {
 			assert.Empty(t, current.ModelsByEngine)
 			assert.Empty(t, current.LoadedByEngine)
 			assert.Empty(t, current.DownloadedByEngine)
+			assert.Empty(t, current.DetailsByEngine)
 		})
 	}
 	test("engine-manager removed", func(node *noderec.DirectoryNode) {

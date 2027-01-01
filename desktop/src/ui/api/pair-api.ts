@@ -7,8 +7,10 @@ import type {
     AvailableNode,
     ClusterIdentityPayload,
     ClusterNode,
-    Invite
+    Invite,
+    TailscaleDevice
 } from '@/shared/types/cluster'
+import type { ModelAlias, ModelAliasEdit } from '@/shared/types/model-aliases'
 import type { NodeItem } from '@/shared/types/nodes'
 import type { ServiceError } from '@/shared/types/errors'
 import type { NodeItemMetrics } from '@/shared/types/metrics'
@@ -66,10 +68,21 @@ export interface IClusterApi {
      * when that pairing failed and no peer joined. No-op otherwise.
      */
     abandonIfSolo(): Promise<void>
+    /** Tailscale devices that could be invited; empty without Tailscale. */
+    getTailscaleDevices(): Promise<TailscaleDevice[]>
     /** An inbound pairing arrived; prompt the user for the PIN. */
     onInviteReceived(callback: (invite: Invite) => void): () => void
     /** The authoritative set of live inbound invites changed (add or prune). */
     onPendingInvitesChanged(callback: (invites: Invite[]) => void): () => void
+}
+
+export interface IModelAliasesApi {
+    getAll(): Promise<ModelAlias[]>
+    /** Add or edit an alias. Rejects with a message to show the user. */
+    set(edit: ModelAliasEdit): Promise<void>
+    remove(name: string): Promise<void>
+    /** The aliases changed, here or on a paired node. */
+    onChanged(callback: (aliases: ModelAlias[]) => void): () => void
 }
 
 export interface IDiscoveryApi {
@@ -82,6 +95,12 @@ export interface IDiscoveryApi {
 export interface IWorkloadsApi {
     /** Fetch all active workloads (inference jobs). */
     getInitial(): Promise<Record<string, Workload>>
+    /**
+     * Fetch every finished workload the service has saved (up to seven days).
+     * `getInitial` holds fewer, because request IDs restart with the service and
+     * it keeps only the newest workload for each ID.
+     */
+    getHistory(): Promise<Workload[]>
     /** A workload was created or updated. */
     onUpsert(callback: (workload: Workload) => void): () => void
     /** A workload was completed and removed. */
@@ -117,6 +136,7 @@ export interface IPairApi {
     connection: IConnectionApi
     nodes: INodesApi
     cluster: IClusterApi
+    modelAliases: IModelAliasesApi
     discovery: IDiscoveryApi
     engines: IEngineApi
     workloads: IWorkloadsApi
@@ -160,9 +180,20 @@ export function createPairApi(transport: ServiceTransport): IPairApi {
             abandonIfSolo: async () => {
                 await transport.invoke('cluster:abandon-if-solo')
             },
+            getTailscaleDevices: () => transport.invoke('cluster:get-tailscale-devices'),
             onInviteReceived: cb => transport.subscribePush('cluster:invite-received', cb),
             onPendingInvitesChanged: cb =>
                 transport.subscribePush('cluster:pending-invites-changed', cb)
+        },
+        modelAliases: {
+            getAll: () => transport.invoke('cluster:get-model-aliases'),
+            set: async edit => {
+                await transport.invoke('cluster:set-model-alias', edit)
+            },
+            remove: async name => {
+                await transport.invoke('cluster:remove-model-alias', { name })
+            },
+            onChanged: cb => transport.subscribePush('cluster:model-aliases-changed', cb)
         },
         discovery: {
             getNodes: () => transport.invoke('discovery:get-nodes'),
@@ -171,6 +202,7 @@ export function createPairApi(transport: ServiceTransport): IPairApi {
         engines: createEngineApi(transport),
         workloads: {
             getInitial: () => transport.invoke('workloads:get-initial'),
+            getHistory: () => transport.invoke('workloads:get-history'),
             onUpsert: cb => transport.subscribePush('workloads:upsert', cb),
             onRemove: cb => transport.subscribePush('workloads:remove', cb)
         },

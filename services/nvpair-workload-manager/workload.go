@@ -82,6 +82,27 @@ type Workload struct {
 	// producer. It exists so dedup can tell a new event from a redelivery even
 	// when the two carry the same state and placement — see keyLifecycle.
 	Seq int64 `json:"seq,omitempty"`
+	// Performance, FailedOn and FallbackFrom are the proxy's measurements of the
+	// request, and Alias is the name the client asked for. All are passed through
+	// so every node can show them. Optional/additive.
+	Performance  *Performance   `json:"performance,omitempty"`
+	FailedOn     []string       `json:"failedOn,omitempty"`
+	Alias        string         `json:"alias,omitempty"`
+	FallbackFrom []ModelFailure `json:"fallbackFrom,omitempty"`
+}
+
+// ModelFailure is one node's failure to serve one of an alias's other models.
+type ModelFailure struct {
+	Model  string `json:"model"`
+	NodeID string `json:"nodeId"`
+}
+
+// Performance is how fast the serving node generated a streamed response.
+type Performance struct {
+	FirstTokenMs          int64 `json:"firstTokenMs"`
+	GenerationMs          int64 `json:"generationMs"`
+	OutputTokens          int64 `json:"outputTokens"`
+	OutputTokensEstimated bool  `json:"outputTokensEstimated,omitempty"`
 }
 
 // lifecycleParams / removeParams are the params envelopes for the two kinds

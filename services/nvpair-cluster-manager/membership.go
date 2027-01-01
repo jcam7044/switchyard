@@ -6,8 +6,11 @@ package main
 import (
 	"cmp"
 	"log"
+	"net"
 	"slices"
 	"time"
+
+	"nvpair-shared/noderec"
 )
 
 // MembershipState is a node's standing in the local view of the cluster (§6).
@@ -52,10 +55,14 @@ const reasonIncorrectPIN = "incorrect-pin"
 // ClusterNode is a cluster member or pending invitee (§6). The logical id is the
 // membership key for display; nodeUuid is the cryptographic principal.
 type ClusterNode struct {
-	ID             string          `json:"id"`
-	NodeUUID       string          `json:"nodeUuid"`
-	Name           string          `json:"name"`
-	IPAddress      string          `json:"ipAddress"`
+	ID        string `json:"id"`
+	NodeUUID  string `json:"nodeUuid"`
+	Name      string `json:"name"`
+	IPAddress string `json:"ipAddress"`
+	// Addresses are the other places this member has been reachable, best first.
+	// nvpair-node-scanner reads them to reach a member it hears no announcement
+	// from, such as one on another network connected through Tailscale.
+	Addresses      []string        `json:"addresses,omitempty"`
 	Port           int             `json:"port"`
 	ClusterID      string          `json:"clusterId"`
 	AdmissionEpoch uint64          `json:"admissionEpoch,omitempty"`
@@ -89,6 +96,7 @@ func cloneClusterNode(node *ClusterNode) *ClusterNode {
 		return nil
 	}
 	cp := *node
+	cp.Addresses = slices.Clone(node.Addresses)
 	if node.JoinedAt != nil {
 		v := *node.JoinedAt
 		cp.JoinedAt = &v
@@ -205,8 +213,41 @@ func (m *Manager) setMemberAddr(uuid, host string, port int) bool {
 	if n.IPAddress == host && n.Port == port {
 		return false
 	}
+	n.Addresses = mergeAddresses(n.Addresses, []string{n.IPAddress})
 	n.IPAddress = host
 	n.Port = port
+	return true
+}
+
+// maxSavedAddresses bounds the addresses saved for one member. It leaves room
+// beyond one advertised list for a few that the member has moved away from.
+const maxSavedAddresses = noderec.MaxAdvertisedIPs + 2
+
+// mergeAddresses appends the addresses in more that list lacks, within the limit.
+func mergeAddresses(list, more []string) []string {
+	var out []string
+	for _, address := range slices.Concat(list, more) {
+		if len(out) < maxSavedAddresses && net.ParseIP(address) != nil && !slices.Contains(out, address) {
+			out = append(out, address)
+		}
+	}
+	return out
+}
+
+// updateMemberAddresses replaces a member's saved addresses with what merge
+// returns for the current ones, reporting whether they changed.
+func (m *Manager) updateMemberAddresses(uuid string, merge func(saved []string) []string) bool {
+	m.memMu.Lock()
+	defer m.memMu.Unlock()
+	n, ok := m.members[uuid]
+	if !ok {
+		return false
+	}
+	merged := merge(n.Addresses)
+	if slices.Equal(n.Addresses, merged) {
+		return false
+	}
+	n.Addresses = merged
 	return true
 }
 

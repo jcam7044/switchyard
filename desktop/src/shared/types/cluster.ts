@@ -78,6 +78,15 @@ export interface ClusterNode {
     lastSeen: number | null
 }
 
+/** A device on this machine's Tailscale network that is not a cluster member. */
+export interface TailscaleDevice {
+    name: string
+    ipAddress: string
+    online: boolean
+    /** Whether the device accepts connections on the pairing port. */
+    reachable: boolean
+}
+
 /** This node's own identity (`cluster:get-node-id`). */
 export interface ClusterNodeIdentity {
     nodeUuid: string

@@ -33,6 +33,7 @@ import (
 	"nvpair-shared/clustertrust"
 	"nvpair-shared/cors"
 	"nvpair-shared/engines"
+	"nvpair-shared/modelalias"
 	"nvpair-shared/modelrequest"
 	"nvpair-shared/netmon"
 	"nvpair-shared/netpick"
@@ -208,6 +209,25 @@ type Workload struct {
 	// broadcast retry resends an identical frame, sequence included, so a true
 	// redelivery is still suppressed.
 	Seq int64 `json:"seq"`
+	// Performance is set on a completed, streamed response from an engine that
+	// is measured; see engineProfile.MeasuresGeneration.
+	Performance *Performance `json:"performance,omitempty"`
+	// FailedOn lists the nodes that failed this request, each once. A request
+	// that failed over completes on another node, so the state alone would hide
+	// the failure; a request rejected as invalid is failed by no node.
+	FailedOn []string `json:"failedOn,omitempty"`
+	// Alias is the name the client asked for when it was a model alias. Model is
+	// then the model being tried or, once the request ends, the one that ended it.
+	Alias string `json:"alias,omitempty"`
+	// FallbackFrom lists failures of the alias's other models. FailedOn covers
+	// Model only, so that no failure is held against the wrong model.
+	FallbackFrom []ModelFailure `json:"fallbackFrom,omitempty"`
+}
+
+// ModelFailure is one node's failure to serve one model.
+type ModelFailure struct {
+	Model  string `json:"model"`
+	NodeID string `json:"nodeId"`
 }
 
 // workloadParams is the params envelope for a workload:* notification
@@ -398,6 +418,11 @@ type Proxy struct {
 	// redelivered or superseded one cannot clear reservations twice. See
 	// SetPrioritySnapshot.
 	appliedPriorityGeneration uint64
+
+	// aliasMu guards modelAliases, the cluster's aliases as the broker last sent
+	// them: alias name to models, in order of preference.
+	aliasMu      sync.RWMutex
+	modelAliases map[string][]string
 
 	// coolMu guards coolUntil, the per-node first-byte cooldown: a candidate
 	// that just spent a whole first-byte deadline without producing content is
@@ -853,6 +878,9 @@ type candidate struct {
 	id       string
 	url      *url.URL
 	peerUUID string
+	// model is what to request from this candidate. It differs from the model the
+	// client named only when that was an alias.
+	model string
 	// localBackend marks this node's own engine server. Only requests to it
 	// carry the server's API key; a peer adds its own key at its ingress, and
 	// a manual node is someone else's server.
@@ -1201,6 +1229,11 @@ func (f *facade) serveModelList(w http.ResponseWriter, r *http.Request, matchedR
 	var body []byte
 	var err error
 	if openAI {
+		aliases, aliasErr := f.aliasListItems(seen)
+		if aliasErr != nil {
+			slog.Warn("could not list model aliases", "err", aliasErr)
+		}
+		models = append(models, aliases...)
 		body, err = json.Marshal(struct {
 			Object string            `json:"object"`
 			Data   []json.RawMessage `json:"data"`
@@ -1260,7 +1293,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	if isInf || lookup {
 		routingModel = model
 	}
-	candidates := f.resolveCandidates(routingModel)
+	candidates, isAlias := f.resolveRequested(routingModel)
 	if cors.IsPreflight(r) {
 		targets := make([]cors.Target, 0, len(candidates))
 		for _, cand := range candidates {
@@ -1279,7 +1312,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		held  reservation
 	)
 	if isInf && model != "" {
-		candidates, held = p.reserveCandidate(f, candidates)
+		candidates, held = p.reserveRequested(f, candidates)
 	}
 	// Released exactly once, whichever way the request ends: normal unwind,
 	// client disconnect, or an early return below. Without this a node stays
@@ -1325,6 +1358,10 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		if routingModel != "" {
 			rejectionBody = `{"error":"no available node advertises the requested model"}`
 			rejectionError = "no node advertises requested model"
+			if isAlias {
+				rejectionBody = `{"error":"no available node advertises any model of the requested alias"}`
+				rejectionError = "no node advertises any model of the requested alias"
+			}
 			if lookup {
 				// A model lookup for a model nobody has is a not-found, as
 				// Ollama itself answers it, not a gateway failure.
@@ -1402,12 +1439,15 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		createdMs := start.UnixMilli()
 		wl = &Workload{
 			ID:        reqID,
-			Model:     model,
+			Model:     candidates[0].model,
 			Engine:    f.profile.Name,
 			RunID:     p.runID,
 			State:     "queued",
 			CreatedAt: createdMs,
 			Seq:       nextWlSeq(),
+		}
+		if isAlias {
+			wl.Alias = model
 		}
 		p.emitWorkload(workloadSubmittedMethod, *wl)
 	}
@@ -1481,6 +1521,23 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// post-loop assignment does not always run — see finalize below.
 	var committedSC *statusCapture
 
+	// meter times the committed response. Like committedSC, it is assigned at
+	// the commit point.
+	var meter *generationMeter
+
+	// noteNodeFailure records a node that failed this request. A requester that
+	// has gone proves nothing about the node, so it is not counted.
+	noteNodeFailure := func(nodeID string) {
+		if wl == nil || !f.profile.MeasuresGeneration || nodeID == "" || r.Context().Err() != nil {
+			return
+		}
+		wlMu.Lock()
+		defer wlMu.Unlock()
+		if !terminated {
+			wl.noteFailure(nodeID)
+		}
+	}
+
 	// finalize reports this request's outcome, and it is deferred because a
 	// mid-copy error is never returned to us: ReverseProxy converts one into
 	// panic(http.ErrAbortHandler) whenever it detects a real server, and that
@@ -1540,6 +1597,11 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			Error:    reportErr,
 		})
 
+		if aborted != nil && committedSC != nil && committedSC.wroteErr == nil {
+			// The client was still reading, so the node broke off its answer.
+			noteNodeFailure(servedNodeID)
+		}
+
 		// Terminal workload transition pairs with the workload:started emitted
 		// at forward time above. Cancellation, an upstream/transport error, a
 		// failed client write (dead/half-open client), or any non-2xx status is
@@ -1574,6 +1636,13 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				}
 				emitTerminal("failed", msg)
 			default:
+				if aborted == nil {
+					wlMu.Lock()
+					if !terminated {
+						wl.Performance = meter.performance()
+					}
+					wlMu.Unlock()
+				}
 				emitTerminal("completed", "")
 			}
 		}
@@ -1592,17 +1661,22 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// pending work by scheduledOn, so clearing it is what stops a node we have
 	// given up on from still looking busy. The state stays "queued" throughout,
 	// because "running" means the engine is generating and the broker's store
-	// would reject a return to "queued" as a backwards transition.
-	repointWorkload := func(nodeID string) {
+	// would reject a return to "queued" as a backwards transition. An empty model
+	// keeps the current one.
+	repointWorkload := func(nodeID, model string) {
 		if wl == nil {
 			return
 		}
 		wlMu.Lock()
-		if terminated || wl.ScheduledOn == nodeID {
+		if model == "" {
+			model = wl.Model
+		}
+		if terminated || (wl.ScheduledOn == nodeID && wl.Model == model) {
 			wlMu.Unlock()
 			return
 		}
 		wl.ScheduledOn = nodeID
+		wl.switchModel(model)
 		wl.Seq = nextWlSeq()
 		snapshot := *wl
 		wlMu.Unlock()
@@ -1629,7 +1703,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		defer resMu.Unlock()
 		p.releaseReservation(held)
 		var out []candidate
-		out, held = p.reserveCandidate(f, cands)
+		out, held = p.reserveRequested(f, cands)
 		return out
 	}
 
@@ -1659,6 +1733,10 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// re-resolution, no backoff, no deadline.
 	maxDispatches := maxDispatchAttempts
 	retryRounds := true
+	if isAlias {
+		// Enough to reach the last model, however many nodes own the first ones.
+		maxDispatches = max(maxDispatches, len(candidates))
+	}
 	if !isInf {
 		maxDispatches = len(candidates)
 		retryRounds = false
@@ -1694,12 +1772,12 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			// Round exhausted, or no owner was available. Either way the job is
 			// on no node right now, so drop both the placement and the capacity
 			// claim before waiting.
-			repointWorkload("")
+			repointWorkload("", "")
 			releaseHeld()
 			if !waitBeforeRetry(r.Context(), backoffFor(dispatches, time.Until(deadline))) {
 				break
 			}
-			round = f.resolveCandidates(routingModel)
+			round, _ = f.resolveRequested(routingModel)
 			if isInf && model != "" {
 				round = takeHeld(round)
 			}
@@ -1720,7 +1798,7 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		lastPermitted := dispatches >= maxDispatches ||
 			(retryRounds && !time.Now().Before(deadline))
 		last := lastPermitted
-		repointWorkload(cand.id)
+		repointWorkload(cand.id, cand.model)
 		// The claim follows the node we are about to try, not the one
 		// reserveCandidate happened to pick for the round — an attempt can hold
 		// a node for the whole first-content budget, and for that time it is
@@ -1782,10 +1860,21 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		// so the attempt context has to travel on a copy. The replayed body
 		// goes on the copy for the same reason.
 		attemptReq := r.WithContext(attemptCtx)
-		if bodyBytes != nil {
-			attemptReq.Body = io.NopCloser(bytes.NewReader(bodyBytes))
+		attemptBody := bodyBytes
+		if routingModel != "" && cand.model != routingModel {
+			// The body parsed when the alias was read from it, so this cannot fail.
+			if replaced, err := withModel(bodyBytes, cand.model); err != nil {
+				slog.Warn("could not replace the alias in a request", "id", reqID, "err", err)
+			} else {
+				attemptBody = replaced
+				attemptReq.ContentLength = int64(len(replaced))
+			}
+		}
+		if attemptBody != nil {
+			attemptReq.Body = io.NopCloser(bytes.NewReader(attemptBody))
 		}
 		retry := false
+		upstreamStatus := 0
 		sc := &statusCapture{ResponseWriter: w, status: http.StatusOK, idle: idleClientWriteTimeout}
 
 		proxy := &httputil.ReverseProxy{
@@ -1799,11 +1888,12 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 			},
 			// A remote cluster peer is dialed over mTLS (per-peer pinned config);
 			// self/manual candidates use the plain transport. See candidateTransport.
-			Transport: f.requestTransportForCandidate(cand, r, model),
+			Transport: f.requestTransportForCandidate(cand, r, cand.model),
 			// ModifyResponse fires when the upstream's status line + headers
 			// have arrived but before the body streams. That's both the retry
 			// decision point and, on commit, the time-to-first-byte boundary.
 			ModifyResponse: func(resp *http.Response) error {
+				upstreamStatus = resp.StatusCode
 				if !last && shouldRetry(resp.StatusCode) {
 					// Abort before streaming: ReverseProxy closes resp.Body and
 					// calls ErrorHandler with our sentinel, then we try next.
@@ -1868,6 +1958,11 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				// lost claim leaves the body untouched for ReverseProxy to close.
 				if peeked != nil {
 					resp.Body = peeked
+				}
+				if isInf && f.profile.MeasuresGeneration {
+					if meter = newGenerationMeter(resp, attemptStart); meter != nil {
+						resp.Body = meter
+					}
 				}
 				// Committing to this candidate — body stream is about to begin.
 				ttfbMs = time.Since(start).Milliseconds()
@@ -1993,7 +2088,13 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		//
 		// A requester that gave up leaves it untouched too. The attempt measured
 		// the client's patience, not the node, which may still be generating.
-		if noContent := retry || respondedWithError; noContent {
+		noContent := retry || respondedWithError
+		// Below 400 with no content covers a node that could not be reached, one
+		// that went silent after its headers, and one that left mid-attempt.
+		if isNodeFailure(upstreamStatus) || (noContent && upstreamStatus < http.StatusBadRequest) {
+			noteNodeFailure(cand.id)
+		}
+		if noContent {
 			if time.Since(attemptStart) >= firstBodyTimeout && r.Context().Err() == nil {
 				p.noteNoFirstByte(cand.id, time.Now())
 			}
@@ -2183,6 +2284,7 @@ func (f *facade) resolveCandidates(model string) []candidate {
 			localInventoryKnown: n.Local && f.profile.LoadOnRequest,
 			availableModels:     availableModels,
 			id:                  n.ID,
+			model:               model,
 			url:                 u,
 			peerUUID:            peerUUID,
 			localBackend:        localBackend,
@@ -3003,6 +3105,21 @@ func (p *Proxy) handleMessage(msg *Message) {
 		log.Printf("priority snapshot set (%d nodes, %d ranks): %v", count, len(params.Ranks), params.Nodes)
 		if err := p.codec.Respond(msg.ID, map[string]int{"count": count}); err != nil {
 			log.Printf("failed to respond to node/set-priority: %v", err)
+		}
+
+	case "node/set-model-aliases":
+		var params modelalias.List
+		if err := json.Unmarshal(msg.Params, &params); err != nil {
+			p.codec.RespondError(msg.ID, -32602, "invalid params: expected {\"aliases\": [{\"name\", \"models\"}]}")
+			return
+		}
+		if err := p.setModelAliases(params.Aliases); err != nil {
+			p.codec.RespondError(msg.ID, -32602, err.Error())
+			return
+		}
+		slog.Info("model aliases updated", "count", len(params.Aliases))
+		if err := p.codec.Respond(msg.ID, map[string]int{"count": len(params.Aliases)}); err != nil {
+			log.Printf("failed to respond to node/set-model-aliases: %v", err)
 		}
 
 	case "set-port":

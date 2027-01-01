@@ -28,7 +28,14 @@ import {
 } from './modular-state'
 
 import type { JsonObject, JsonValue } from './json-rpc-subprocess'
-import { emptyInvite, parseClusterNodes, parseInvite, parseNodeIdentity } from './cluster-json'
+import {
+    emptyInvite,
+    parseClusterNodes,
+    parseInvite,
+    parseModelAliases,
+    parseTailscaleDevices,
+    parseNodeIdentity
+} from './cluster-json'
 
 type BridgeHandler<C extends WsInvokeChannel> = (
     payload?: WsInvokeRequest<C>
@@ -465,7 +472,7 @@ function routeRemoteEngineCommand(payload: WsInvokeRequest<'engine:command'>): v
             )
             break
         case 'update':
-            if (!getModularBridgeState().canCheckEngineUpdate(nodeId, payload.engineType)) {
+            if (!getModularBridgeState().canUpdateEngine(nodeId, payload.engineType)) {
                 refuseRemote(
                     'Updating requires a connected, paired node with this engine installed.'
                 )
@@ -600,6 +607,24 @@ async function handleClusterGetInitial(): Promise<ClusterInitialSnapshot> {
     }
 }
 
+async function handleSetModelAlias(
+    payload?: WsInvokeRequest<'cluster:set-model-alias'>
+): Promise<null> {
+    if (!payload) throw new Error('A model alias is required')
+    const params: JsonObject = { name: payload.name, models: payload.models }
+    if (payload.previousName) params.previousName = payload.previousName
+    await callCluster('cluster:set-model-alias', params)
+    return null
+}
+
+async function handleRemoveModelAlias(
+    payload?: WsInvokeRequest<'cluster:remove-model-alias'>
+): Promise<null> {
+    if (!payload) throw new Error('A model alias is required')
+    await callCluster('cluster:remove-model-alias', { name: payload.name })
+    return null
+}
+
 async function handleErrorsGetInitial(): Promise<ServiceError[]> {
     const supervisor = getModularSupervisor()
     if (supervisor.hasProcess('broker')) {
@@ -637,6 +662,17 @@ async function handleWorkloadsGetInitial(): Promise<WsInvokeResponse<'workloads:
         }
     }
     return state.getWorkloads()
+}
+
+/**
+ * Every finished workload in the broker's durable store. Unlike the catalog, it
+ * keeps workloads from earlier runs whose request IDs have since been reused.
+ */
+async function handleWorkloadsGetHistory(): Promise<WsInvokeResponse<'workloads:get-history'>> {
+    const supervisor = getModularSupervisor()
+    if (!supervisor.hasProcess('broker')) return []
+    const result = await supervisor.callProcess('broker', 'workloads:get-initial')
+    return parseWorkloadsInitial(result ?? null).filter(workload => workload.completedAt !== null)
 }
 
 function handleErrorsClear(id: string): null {
@@ -802,6 +838,12 @@ const EMPTY_SERVICE_BRIDGE_HANDLERS: BridgeHandlerMap = {
     'cluster:respond-to-invite': payload => handleClusterRespondToInvite(payload),
     'cluster:cancel-invite': payload => handleClusterCancelInvite(payload),
     'cluster:abandon-if-solo': () => handleClusterAbandonIfSolo(),
+    'cluster:get-tailscale-devices': async () =>
+        parseTailscaleDevices(await callCluster('cluster:get-tailscale-devices')),
+    'cluster:get-model-aliases': async () =>
+        parseModelAliases(await callCluster('cluster:get-model-aliases')),
+    'cluster:set-model-alias': payload => handleSetModelAlias(payload),
+    'cluster:remove-model-alias': payload => handleRemoveModelAlias(payload),
 
     'engines:get-initial': () => getModularBridgeState().getEngineInitialState(),
     'engines:get-settings': async payload =>
@@ -838,7 +880,8 @@ const EMPTY_SERVICE_BRIDGE_HANDLERS: BridgeHandlerMap = {
     'errors:get-initial': () => handleErrorsGetInitial(),
     'errors:clear': payload => (payload ? handleErrorsClear(payload) : null),
 
-    'workloads:get-initial': () => handleWorkloadsGetInitial()
+    'workloads:get-initial': () => handleWorkloadsGetInitial(),
+    'workloads:get-history': () => handleWorkloadsGetHistory()
 }
 
 export function handleServiceBridgeInvoke<C extends WsInvokeChannel>(

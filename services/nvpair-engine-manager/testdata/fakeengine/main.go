@@ -23,6 +23,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -547,14 +548,23 @@ func main() {
 	// LM Studio-shape (OpenAI-compatible). Each row also carries vLLM's root
 	// (the model it loaded). FAKE_SERVED_MODEL_NAME stands in for vLLM's
 	// --served-model-name: the id becomes that alias while root keeps the model.
+	// The context length and status are extras some servers add.
 	mux.HandleFunc("/v1/models", func(w http.ResponseWriter, r *http.Request) {
-		data := make([]map[string]string, 0)
+		data := make([]map[string]any, 0)
+		residents := loadedNames()
 		for _, n := range modelNames() {
 			id := n
 			if alias := os.Getenv("FAKE_SERVED_MODEL_NAME"); alias != "" {
 				id = alias
 			}
-			data = append(data, map[string]string{"id": id, "root": n, "object": "model"})
+			status := "unloaded"
+			if slices.Contains(residents, n) {
+				status = "loaded"
+			}
+			data = append(data, map[string]any{
+				"id": id, "root": n, "object": "model",
+				"context_length": 8192, "status": map[string]string{"value": status},
+			})
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})

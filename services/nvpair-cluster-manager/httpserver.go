@@ -57,6 +57,7 @@ func (m *Manager) runHTTP(ctx context.Context) error {
 	trustedMux.HandleFunc(pairingPath, m.handlePairing)
 	trustedMux.HandleFunc(membersRemovePath, m.handleMembersRemove)
 	trustedMux.HandleFunc(rosterPath, m.handleRoster)
+	trustedMux.HandleFunc(modelAliasesPath, m.handleModelAliases)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", m.port))
 	if err != nil {

@@ -210,7 +210,8 @@
       },
       "result": {
         "array": "data",
-        "field": "id"
+        "field": "id",
+        "details": true
       }
     },
     "chat": {

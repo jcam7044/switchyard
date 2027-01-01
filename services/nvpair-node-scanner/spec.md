@@ -341,6 +341,24 @@ another announcement change. Replacing a certificate or admission also
 invalidates the prior association. An unverified discovery or a saved manual
 configuration cannot preserve the removed peer's verification.
 
+#### Members without an announcement
+
+Multicast does not cross a VPN such as Tailscale. For each pinned member with no
+verified record, the scanner reads the addresses `nvpair-cluster-manager` saved in
+`members.json` and requests node-info from them over the same pinned mTLS, with
+the same permits and backoff as announced candidates. The node-info port is
+derived from the member's saved cluster port. A successful read creates the normal
+verified record. Saved addresses never create an unverified record, and never keep
+an unavailable member listed.
+
+A verified record lists the address that answered first, then the peer's own
+ranking. The peer cannot tell which of its addresses works from this network.
+An address that works is kept until it fails, except that an announced peer in
+use at a fallback address is tried at its first choice again every minute.
+
+Each host publishes its Tailscale address, if it has one, behind its LAN address.
+Members paired on a LAN therefore already know it when one of them leaves.
+
 ### 7.2 Inventory and model transport
 
 Node-info serves `GET /v1/node-info` on its registered `ni` port (normally
@@ -426,11 +444,12 @@ of which changes an established peer's membership or verified data.
 Scanner reads a peer's models using the verified engine-manager (`em`) service
 details and `GET /v1/models` over pinned mTLS. For the local host, Scanner uses
 its own registry and unencrypted HTTP over loopback. It adds the combined model
-list, `modelsByEngine`, `loadedByEngine`, and `downloadedByEngine` to the directory,
+list, `modelsByEngine`, `loadedByEngine`, `downloadedByEngine`, and
+`detailsByEngine` (reported model details) to the directory,
 retaining the last
 successfully read data during temporary failures at the same authenticated
 source. A change to the peer's proof, address list, or engine-manager port clears
-all four inventories. Removing engine-manager also clears them. A new or changed
+all of them. Removing engine-manager also clears them. A new or changed
 source schedules an immediate model sweep while engine-manager is present.
 Local publication uses retained models without waiting for HTTP while holding
 the local identity lock. A local registration also schedules the model sweep

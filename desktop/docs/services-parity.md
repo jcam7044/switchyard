@@ -659,6 +659,12 @@ safety-net timeout (`pending-actions.store.ts`). Loaded state carries no
 `sizeVram`/`expiresAt` — the backend delivers the simpler `loadedByEngine`
 name-set, not structured details.
 
+`detailsByEngine` travels the same way for OpenAI-compatible servers: context
+length, image support, and whether the server says the model is loaded. It
+becomes `ModelItem.details`, shown on the node card and in the alias editor.
+Fields the server does not report stay absent. It does not affect
+`ModelItem.status` or routing.
+
 vLLM advertises only the model it is serving, so its `modelsByEngine` entry is
 that one name, for routing. Its whole downloaded list arrives as
 `downloadedByEngine`, read even while it is stopped, and `modelsForEngine`
@@ -705,6 +711,26 @@ catalog from it right after `workloads:subscribe`, so a freshly started or
 restarted app immediately shows cluster-wide in-flight jobs. The renderer store
 subscribes before fetching the baseline so a transition during init is never
 dropped.
+
+The **Performance** tab reads `workloads:get-history`, a desktop-only method that
+returns every finished job in that same broker baseline. The catalog cannot serve
+it: request IDs restart with the proxy, so the catalog keeps only the newest job
+for each ID. All of the tab's statistics are computed in the renderer from
+measurements the proxy made.
+
+## Tailscale devices
+
+**Add node** lists the devices `cluster:get-tailscale-devices` returns, each time
+it opens, and invites one by address like any other node. The cluster manager
+runs the Tailscale client and checks which devices answer; the desktop only
+renders the list. The terminal interface does not list them, but accepts a
+Tailscale address when inviting.
+
+## Model aliases
+
+**Settings** > **Model aliases** edits the list `nvpair-cluster-manager` shares
+between paired nodes. The proxy resolves aliases; the desktop only edits and
+displays them, and shows the service's own validation messages.
 
 ## Cluster identity and membership
 

@@ -65,7 +65,7 @@ func TestEngineUpdates_ApplyManagedReleaseOnSelectedNode(t *testing.T) {
 			client, broker := engineUpdateBroker(t)
 			d := newNodeDetail(client, node)
 			d.SetSize(120, 30)
-			check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true}}})
+			check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true, Running: true}}})
 			d.update(answerUpdateCall(t, check, broker, checkMethod, wantParams, rpc.Message{Result: json.RawMessage(managedUpdateResult)}))
 
 			assert.Contains(t, d.View(), "0.9.5")
@@ -94,7 +94,7 @@ func TestEngineUpdates_ShowExternalInstructionsForThePairedNode(t *testing.T) {
 		"releaseUrl":"https://lmstudio.ai/changelog",
 		"downloadUrl":"https://lmstudio.ai/docs/cli/daemon/daemon-update"
 	}}`
-	check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "lmstudio", Installed: true}}})
+	check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "lmstudio", Installed: true, Running: true}}})
 	d.update(answerUpdateCall(t, check, broker, "engine:remote-check-updates", map[string]string{"engine": "lmstudio", "node": "peer"}, rpc.Message{Result: json.RawMessage(external)}))
 
 	assert.Contains(t, d.View(), "https://lmstudio.ai/docs/cli/daemon/daemon-update")
@@ -108,7 +108,7 @@ func TestEngineUpdates_KeepThePeersOutcomeWhenTheRequestTimesOut(t *testing.T) {
 		d := remoteDetail()
 		client, broker := engineUpdateBroker(t)
 		d.client, d.node.membership = client, membershipMember
-		check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", DisplayName: "Ollama", Installed: true}}})
+		check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", DisplayName: "Ollama", Installed: true, Running: true}}})
 		d.update(answerUpdateCall(t, check, broker, "engine:remote-check-updates", map[string]string{"node": "peer", "engine": "ollama"}, rpc.Message{Result: json.RawMessage(managedUpdateResult)}))
 		require.NotNil(t, d.handleKeyForTest(t, "U"))
 		return d, engineUpdateAppliedMsg{engineOpMsg{engine: "ollama", detached: true}, d.engineUpdates["ollama"]}
@@ -140,7 +140,7 @@ func TestEngineUpdates_KeepLastOfferWhenALifecycleCheckFails(t *testing.T) {
 	d := localDetail()
 	d.client = client
 	params := map[string]string{"engine": "ollama"}
-	engine := engineStatus{Engine: "ollama", Installed: true}
+	engine := engineStatus{Engine: "ollama", Installed: true, Running: true}
 	inventory := func() tea.Cmd {
 		cmd, _ := d.update(detailEnginesMsg{engines: []engineStatus{engine}})
 		return cmd
@@ -148,13 +148,13 @@ func TestEngineUpdates_KeepLastOfferWhenALifecycleCheckFails(t *testing.T) {
 	d.update(answerUpdateCall(t, inventory(), broker, "engine:check-updates", params, rpc.Message{Result: json.RawMessage(managedUpdateResult)}))
 	require.Nil(t, inventory(), "repeated inventory should reuse the confirmed offer")
 
-	engine.Running = true
+	engine.AwaitingModel = true
 	d.update(answerUpdateCall(t, inventory(), broker, "engine:check-updates", params, rpc.Message{Error: &rpc.RPCError{Code: -32000, Message: "vendor unreachable"}}))
 	assert.Contains(t, d.View(), "0.10.0")
 	assert.NotContains(t, d.View(), "vendor unreachable")
 	require.Nil(t, inventory())
 
-	engine.Running = false
+	engine.AwaitingModel = false
 	d.update(answerUpdateCall(t, inventory(), broker, "engine:check-updates", params, rpc.Message{Result: json.RawMessage(`{"updateAvailable":null}`)}))
 	assert.NotContains(t, d.View(), "0.10.0")
 }
@@ -164,7 +164,7 @@ func TestEngineUpdates_IgnoreOffersFromAPreviousInstallation(t *testing.T) {
 	d := localDetail()
 	client, broker := engineUpdateBroker(t)
 	d.client = client
-	installed := detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true}}}
+	installed := detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true, Running: true}}}
 	params := map[string]string{"engine": "ollama"}
 	check, _ := d.update(installed)
 	oldOffer := answerUpdateCall(t, check, broker, "engine:check-updates", params, rpc.Message{Result: json.RawMessage(managedUpdateResult)})
@@ -178,7 +178,7 @@ func TestEngineUpdates_IgnoreOffersFromAPreviousInstallation(t *testing.T) {
 	assert.Nil(t, d.handleKeyForTest(t, "U"), "the old installation's offer must not enable an update")
 }
 
-func TestEngineUpdates_CheckEachInstalledEngineEverySixHours(t *testing.T) {
+func TestEngineUpdates_CheckEachRunningEngineEverySixHours(t *testing.T) {
 	t.Setenv(disableUpdateCheckEnv, "")
 	d := localDetail()
 	client, calls := removalBroker(t, "")
@@ -187,7 +187,7 @@ func TestEngineUpdates_CheckEachInstalledEngineEverySixHours(t *testing.T) {
 		t.Helper()
 		require.NotNil(t, cmd)
 		batch, ok := cmd().(tea.BatchMsg)
-		require.True(t, ok, "each installed engine should have its own check")
+		require.True(t, ok, "each running engine should have its own check")
 		var checked []string
 		for _, check := range batch {
 			d.update(check())
@@ -199,8 +199,8 @@ func TestEngineUpdates_CheckEachInstalledEngineEverySixHours(t *testing.T) {
 	}
 	now := time.Now()
 	initial, _ := d.update(detailEnginesMsg{engines: []engineStatus{
-		{Engine: "ollama", Installed: true}, {Engine: "lmstudio", Installed: true},
-		{Engine: "llamacpp", Installed: true}, {Engine: "vllm", Installed: true},
+		{Engine: "ollama", Installed: true, Running: true}, {Engine: "lmstudio", Installed: true, Running: true},
+		{Engine: "llamacpp", Installed: true, Running: true}, {Engine: "vllm", Installed: true, Running: true},
 	}})
 	checks(initial)
 	early, _ := d.update(TickMsg{Now: now.Add(5 * time.Hour)})
@@ -209,8 +209,45 @@ func TestEngineUpdates_CheckEachInstalledEngineEverySixHours(t *testing.T) {
 	checks(due)
 }
 
+func TestEngineUpdates_SkipEnginesThatAreOff(t *testing.T) {
+	t.Setenv(disableUpdateCheckEnv, "")
+	d := localDetail()
+	client, broker := engineUpdateBroker(t)
+	d.client = client
+	engine := engineStatus{Engine: "ollama", Installed: true}
+	inventory := func() tea.Cmd {
+		cmd, _ := d.update(detailEnginesMsg{engines: []engineStatus{engine}})
+		return cmd
+	}
+	require.Nil(t, inventory(), "an engine that is off should not be checked")
+
+	engine.Running = true
+	d.update(answerUpdateCall(t, inventory(), broker, "engine:check-updates", map[string]string{"engine": "ollama"}, rpc.Message{Result: json.RawMessage(managedUpdateResult)}))
+	require.Contains(t, d.View(), "0.10.0")
+
+	engine.Running = false
+	require.Nil(t, inventory())
+	assert.NotContains(t, d.View(), "0.10.0", "turning the engine off should withdraw its offer")
+}
+
+// An update stops the engine to replace it, which must not lose track of it.
+func TestEngineUpdates_TrackAnUpdateWhileItsEngineIsStopped(t *testing.T) {
+	t.Setenv(disableUpdateCheckEnv, "")
+	d := localDetail()
+	client, broker := engineUpdateBroker(t)
+	d.client = client
+	check, _ := d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true, Running: true}}})
+	d.update(answerUpdateCall(t, check, broker, "engine:check-updates", map[string]string{"engine": "ollama"}, rpc.Message{Result: json.RawMessage(managedUpdateResult)}))
+	require.NotNil(t, d.handleKeyForTest(t, "U"))
+	entry := d.engineUpdates["ollama"]
+
+	d.update(detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true}}})
+
+	assert.Same(t, entry, d.engineUpdates["ollama"])
+}
+
 func TestEngineUpdates_SkipChecksForUnpairedPeersAndWhenDisabled(t *testing.T) {
-	engine := detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true}}}
+	engine := detailEnginesMsg{engines: []engineStatus{{Engine: "ollama", Installed: true, Running: true}}}
 	t.Run("unpaired peer", func(t *testing.T) {
 		t.Setenv(disableUpdateCheckEnv, "")
 		d := remoteDetail()

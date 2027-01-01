@@ -93,6 +93,7 @@ Because membership **is** trust, this service is also the **trust fabric** for t
   nodeUuid: string           // stable cryptographic identity; the trusted-node-store key and cert subject (§7.4). Independent of hostname.
   name: string               // human-readable display name (falls back to id)
   ipAddress: string          // reachable address for the inter-node interface
+  addresses?: string[]       // other addresses saved for the member, best first (§7.5); omitted when none
   port: number               // inter-node port (default 14321)
   clusterId: string          // the cluster this membership belongs to
   state: MembershipState
@@ -158,12 +159,17 @@ All traffic is JSON-RPC 2.0. The local interface uses `stdin`/`stdout` (or a nam
 | `cluster:cancel-invite` | Broker → CM | request | Abort a `pending`-outbound invite (the inviter's counterpart to a joiner decline); tears down the pairing session, invalidates the PIN, and best-effort notifies the joiner. Returns the updated `Invite`. |
 | `nodes:remove` | Broker → CM | request | Remove a *peer* from the cluster; returns `{nodeId, removed}`. Rejects removing self (use `cluster:leave`). |
 | `cluster:leave` | Broker → CM | request | This node leaves its cluster: announces departure, drops all pins/members, resets to unclustered. Returns `{left}`. |
+| `cluster:get-tailscale-devices` | Broker → CM | request | Computers on this node's tailnet that are not members, `{connected, devices: [{name, ipAddress, online, reachable}]}`. Runs `tailscale status --json` and tries the pairing port of each online device, so it answers asynchronously and can take seconds. `connected` is false, with no devices, when Tailscale is missing or stopped. Listing a device grants it nothing. |
+| `cluster:get-model-aliases` | Broker → CM | request | The shared model aliases, `{aliases: [{name, models}]}` (§7.8). |
+| `cluster:set-model-alias` | Broker → CM | request | Add, edit, or rename an alias; returns the resulting list. |
+| `cluster:remove-model-alias` | Broker → CM | request | Remove an alias; returns the resulting list. |
 | `log/set-level` | Broker → CM | request | Standard `nvpair-shared/applog` level control (every subprocess accepts it). |
 | `cluster:invite-received` | CM → Broker | notification | A pairing arrived; carries the `Invite` so the UI can prompt for the PIN. |
 | `cluster:invite-canceled` | CM → Broker | notification | A still-pending inbound invite was canceled by its inviter or superseded by a newer invite from the same sender; carries the `Invite` (`state: "canceled"`) so the joiner's UI can dismiss its PIN prompt. |
 | `cluster:invite-declined` | CM → Broker | notification | Inviter-side: the joiner declined; carries the `Invite` with `state:"declined"` so the UI can clear the PIN / abandon a throwaway solo cluster. |
 | `cluster:invite-failed` | CM → Broker | notification | Inviter-side: the Completion Exchange failed (e.g. a wrong PIN); carries the `Invite` with `state:"failed"` (and `reason:"incorrect-pin"` on a wrong PIN) so the UI can show an "Incorrect PIN" error / abandon a throwaway solo cluster. |
 | `cluster:identity-changed` | CM → Broker | notification | The local `clusterId` changed (e.g. the joiner adopted the inviter's on pairing); payload `{clusterId, clusterFriendlyName}` so the Broker can persist it to `nvpair-node-settings`. |
+| `cluster:model-aliases-changed` | CM → Broker | notification | The aliases changed, locally or from a peer; carries the full list. |
 | `cluster:trust-changed` | CM → Broker | notification | The trusted-peer store changed, or live authorization was revoked; empty payload. The Broker refreshes consumers that cache trust-derived state. |
 | `nodes:changed` _(proposed, §4)_ | CM → Broker | notification | Full membership snapshot pushed on every change. |
 
@@ -509,12 +515,41 @@ Point-to-point pairing alone leaves trust un-propagated: if A pairs B and then A
 
 - **Admission incarnation (the ordering primitive).** Every node owns a durable, node-global monotonic admission counter (`admission.json`). Founding or joining consumes the next epoch and records `{clusterId, epoch}`; restart reuses that active pair and teardown clears only the active pair, never the counter. `PairingInfo` v2 carries the epoch inside the EAP-NOOB-authenticated transcript, and the exact epoch is persisted on `ClusterNode`, `TrustedPin`, and `RosterEntry`. Pre-v2 epoch-zero pins/members (including records with an absent cluster id) map deterministically to epoch 1 in the active cluster and receive a local v2 endorsement. Therefore "newer admission" is a signed/pinned fact rather than a wall-clock comparison: rejoining the same cluster after removal necessarily has a larger epoch, while an old proof remains scoped to the incarnation it removed.
 - **Endorsement (the trust primitive).** On every successful pairing, each side signs an **endorsement** of the other's exact certificate and admission with its own Ed25519 leaf key: a v2 payload of `(introduced nodeUuid, cert fingerprint, clusterId, introduced admission epoch, endorser admission epoch, issuedAt)` under a domain-separation tag, stored alongside that peer's pin. An endorsement is the cryptographic statement "I, this exact admission of a trusted member, vouch that this exact cert admission was authenticated by pairing." Because it is end-to-end signed, it stays verifiable across gossip hops (unlike mTLS, which authenticates only one hop). The legacy v1 signature remains serialized for compatibility but cannot authorize admission-aware removal.
-- **Roster.** A node's roster is `{clusterId, members[], removalProofs[], tombstones[]}`: a self entry plus one entry per pinned peer (carrying that peer's stored endorsements, admission epoch, and last-known reachable address), durable removal-proof envelopes, and a bare-tombstone compatibility mirror.
+- **Roster.** A node's roster is `{clusterId, members[], removalProofs[], tombstones[]}`: a self entry plus one entry per pinned peer (carrying that peer's stored endorsements, admission epoch, last-known reachable address, and other saved addresses in the optional `addrs`), durable removal-proof envelopes, and a bare-tombstone compatibility mirror.
 - **Reconcile (the merge rule).** On receiving a roster (over the mTLS `POST /v1/cluster/roster` endpoint, so the sender is already a trusted member), a node **transitively pins** every entry whose exact cert admission is endorsed by a node/admission it *already* trusts, iterating to a fixpoint so a freshly-pinned node can in turn vouch for the nodes it endorsed. The endorsement graph it walks **is** the human-authorized pairing graph. The merge is bounded: an entry endorsed only by a node it does not trust is rejected, an endorser or introduced admission mismatch is rejected, and an entry whose cert does not match its claimed fingerprint is rejected. A newer authenticated admission may replace an older same-cert admission; stale gossip can never downgrade it.
 - **Removal fan-out (durable proofs).** A removal first persists a `RemovalProof`: an admission-bound tombstone `(removed nodeUuid, clusterId, removed admission epoch, remover nodeUuid, remover admission epoch, removedAt, signature)`, the original remover certificate/fingerprint, and signed endorsements of that remover from relays. Persistence is authoritative and precedes de-pinning: if it fails, removal fails with membership intact; restart replays a persisted proof against a stale pin/member if the process stopped between those steps. A recipient verifies the original tombstone signature and either the exact directly-pinned remover admission or an endorsement from an exact admission it still trusts. This lets an older member relay proof from a remover the offline victim never pinned. Proof retention has **no TTL**: it remains durable and gossiped until a strictly newer authenticated admission of the removed node has been durably pinned, at which point that older proof is superseded and deleted. `removedAt` is audit metadata only, never ordering authority.
 - **Convergence triggers.** Reconciles are pushed to all members on **pair success** (the inviter fans the new member out; the joiner reconciles with the inviter to learn the rest of the cluster from its reply) and on **removal**, with a periodic **heartbeat** (~30 s) as the catch-up backstop for members that were offline during a change. Peer addresses come from the address recorded at pairing (the observed source IP plus the listening port the joiner advertises in its PairingInfo), falling back to the discovery resolver (§7.5) for a member whose address was never observed.
 - **Self-removal on unanimous rejection plus proof (offline-removed backstop).** A node removed while offline misses the direct notify and every peer has already de-pinned it, so normal roster reconciles receive `403`. A unanimous `403` is **necessary but not sufficient**: a peer that merely left also drops all pins and returns the same status. A rejecting peer therefore includes any durable proof targeting the caller in the `403` body. The caller self-removes only when every current peer rejects, no peer is unreachable, and at least one response carries a fully verified proof for this node's **exact current cluster admission** (direct remover or relay-endorsed unknown remover). A bare `403`, bare/legacy tombstone, wrong cluster/epoch, unknown signer, stale endorser admission, or tampered proof never authorizes self-teardown; instead, after the same cluster/generation recheck, a bare authenticated rejector is de-pinned and removed as a peer that departed or lost its cluster trust. This lets a surviving node converge to a solo roster after its only offline peer voluntarily leaves. The network verdict is revalidated against cluster identity and the in-process composition generation under `rosterMu`; a concurrent different- or same-cluster rejoin invalidates it. Teardown, invite/session reset, initial invite publication, pairing commit, and final EAP-Success release all share that composition boundary, so an in-flight exchange cannot republish state or produce a one-sided Registered pairing after teardown.
 - **Threat model.** Trust is now **transitive**: a compromised member can endorse certs that every other member will then pin, so the blast radius of one bad node is the whole cluster rather than just its direct pairings. This is a deliberate trade-off (re-pairing every pair by hand does not scale) layered on the same "pair only on a network you control" debt as the PIN. Hardening options include a cluster CA with revocation, endorsement quorums, and audit logging.
+
+**Saved member addresses.** Each heartbeat stores the ranked addresses of every
+scanner-verified member in `members.json` (`addresses`, at most six), and roster
+entries share them, so a member learns how to reach one it has never met. An
+unverified announcement never contributes. `nvpair-node-scanner` reads the file
+to reach members it hears no announcement from. An address only says where to
+connect; the member's pin decides whether the answer is accepted.
+
+### 7.8 Model aliases
+
+A model alias maps a client-facing name to an ordered list of model IDs. This
+service owns the list because it is shared cluster state; `nvpair-proxy` resolves
+it (its spec §5.9) and the Broker delivers it there.
+
+- **Storage.** `<cluster dir>/model-aliases.json`, one entry per name:
+  `{name, models, deleted?, revision, updatedBy}`. Leaving a cluster keeps it.
+- **Edits.** `revision` is the edit time in milliseconds, raised above the
+  entry's previous revision when a clock is behind. Removing or renaming leaves a
+  `deleted` entry, so a peer that was offline cannot bring the alias back.
+  A name that matches another alias ignoring case is refused. Entries are still
+  keyed by exact name, so peers that were apart can bring in both; each stays
+  editable.
+- **Exchange: `POST /v1/cluster/model-aliases`** (mTLS, pinned members only).
+  Body and reply are the full `{entries}`. It runs after each accepted roster
+  reconcile and immediately after a local edit. A peer without the route answers
+  `404` and is skipped.
+- **Merge.** Per name, the higher `revision` wins, and `updatedBy` (a node UUID)
+  breaks ties, so every node reaches the same list whatever the order. Invalid
+  entries are ignored.
 
 ## 8. Dependencies
 - **Upstream**: a supervising parent — in practice `nvpair-ui-broker`, which spawns the Cluster Manager, drives the §7.0 requests, and consumes its notifications. The process is **supervisor-agnostic**: it runs under any parent that speaks the §7.0 JSON-RPC contract over stdio (or `--ipc`). Since the node identity is self-owned (§7.4), the only thing a parent must supply is the *cluster* identity via `cluster:set-identity` (from `nvpair-node-settings`); without it the node stays unclustered until it pairs.

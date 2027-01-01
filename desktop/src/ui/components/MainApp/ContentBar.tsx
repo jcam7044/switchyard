@@ -14,11 +14,12 @@ interface ContentBarProps {
 
 const TAB_ITEMS = [
     { value: 'overview', children: 'Overview' },
+    { value: 'performance', children: 'Performance' },
     { value: 'settings', children: 'Settings' }
 ]
 
 function isOverviewTab(value: string): value is OverviewTab {
-    return value === 'overview' || value === 'settings'
+    return value === 'overview' || value === 'performance' || value === 'settings'
 }
 
 function ContentBar({ setAddNodeModalOpen, setEndPointModalOpen }: ContentBarProps) {

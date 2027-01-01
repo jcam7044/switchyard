@@ -419,6 +419,32 @@ func TestRefreshModels_TracksDownloadedInventoryWhileEngineIsStopped(t *testing.
 	assert.Equal(t, map[string][]string{"vllm": {"Qwen/Qwen3.5-4B"}}, got.DownloadedByEngine, "after a failed fetch")
 }
 
+func TestRefreshModels_TracksModelDetailsWhileTheListStaysTheSame(t *testing.T) {
+	d := newRefreshTestDaemon()
+	inventory := func(loaded bool) map[string]any {
+		return map[string]any{
+			"models":         []string{"qwen"},
+			"modelsByEngine": map[string][]string{"openai": {"qwen"}},
+			"detailsByEngine": map[string]any{
+				"openai": map[string]any{"qwen": map[string]any{"contextLength": 8192, "loaded": loaded}},
+			},
+		}
+	}
+	stub, port := startModelsStub(t, http.StatusOK, inventory(true))
+	target := seedEMNode(d, "peer-D", "127.0.0.1", port)
+	require.True(t, d.refreshNodeModels(target))
+	assert.False(t, d.refreshNodeModels(target), "the same details are not a change")
+
+	stub.set(http.StatusOK, inventory(false))
+	require.True(t, d.refreshNodeModels(target))
+
+	got, _ := d.dir.get("peer-D")
+	unloaded := false
+	assert.Equal(t, map[string]map[string]noderec.ModelDetails{
+		"openai": {"qwen": {ContextLength: 8192, Loaded: &unloaded}},
+	}, got.DetailsByEngine)
+}
+
 // A missing node must stay absent when a periodic sweep reaches its old target.
 func TestRefreshNodeModels_DoesNotRestoreNodeRemovedDuringSweep(t *testing.T) {
 	d := newRefreshTestDaemon()
