@@ -10,6 +10,7 @@ import { handleServiceBridgeInvoke } from '@/electron/service-bridge/empty-handl
 import { getModularSupervisor } from '@/electron/service-bridge/modular-supervisor'
 import type { NodeItem } from '@/shared/types/nodes'
 import type { Workload } from '@/shared/types/workloads'
+import { shareStats } from '@/ui/components/Performance/headline-stats'
 import { axisLabelInterval } from '@/ui/utils/chart-buckets'
 import { clusterHardwareLabels } from '@/shared/utils/cluster-hardware'
 import { buildPerformanceReport, mergeWorkloadHistory } from '@/ui/utils/performance-report'
@@ -76,6 +77,23 @@ describe('buildPerformanceReport', () => {
 
         expect(result.fastest?.tokensPerSecond).toBe(50)
         expect(result.tokens).toBe(621)
+    })
+
+    it('adds up prompt reuse from the servers that report it', () => {
+        const withPrompt = (total: number, cached: number) => ({
+            performance: { ...timing(101, 2000), prompt: { total, cached } }
+        })
+        const result = report([
+            request(withPrompt(1000, 900)),
+            request({ ...withPrompt(1000, 0), scheduledOn: 'node-b' }),
+            request({ model: 'silent' })
+        ])
+
+        expect(result.prompt).toEqual({ total: 2000, cached: 900 })
+        expect(result.nodes.get('node-a')?.prompt).toEqual({ total: 1000, cached: 900 })
+        expect(result.models.find(row => row.model === 'silent')?.prompt.total).toBe(0)
+        expect(shareStats(result).map(stat => stat.value)).toContain('45%')
+        expect(shareStats(report([request()])).map(stat => stat.label)).toContain('Requests')
     })
 
     it('adds up only the responses that overlapped', () => {

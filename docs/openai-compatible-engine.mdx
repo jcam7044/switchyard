@@ -72,6 +72,9 @@ These numbers do not affect which node a request goes to.
   than 32 tokens or half a second are left out, so a burst cannot set a record.
 - **Peak combined speed** adds up responses that were being generated at the same
   moment, on any node.
+- **Prompt tokens reused** is the share of prompts that servers took from their prompt
+  cache instead of reading again. It covers only the servers that report it, and jobs
+  from before Switchyard recorded it are left out.
 - **Charts** show each node's typical speed and the tokens it generated. A break in
   a line means nothing was measured then.
 - **Models by best speed** compares each model on each node.
@@ -92,12 +95,19 @@ models, settings and machines:
 1. a warm-up request, which is not counted;
 2. three 256-token answers, one at a time;
 3. three long prompts, to time how fast the model reads;
-4. 2, 4 and then 8 requests at once.
+4. three long conversations, each with a follow-up message;
+5. 2, 4 and then 8 requests at once.
 
 It reports the median speed and time to first token of the single requests, the
 prompt-reading speed, and the combined speed at each number of requests. **Top
-combined speed** leaves out a step in which any request failed. Every prompt
-starts with unique text, so a prompt cache cannot make a result look faster.
+combined speed** leaves out a step in which any request failed. Apart
+from the follow-ups, every prompt starts with unique text, so a prompt cache cannot
+make a result look faster.
+
+**Follow-up** is how soon the model starts answering the second message of a
+5,000-token conversation, compared with the first. A server that reuses its prompt
+cache starts much sooner. "No faster than a new chat" means the conversation was read
+again. Runs saved before this was tested show "–".
 
 Select **Customize** to change the test: send 2, 4, 8, 16 or 32 requests at once, in
 any combination, and ask for 128, 256 or 512-token answers. Your choices are kept for

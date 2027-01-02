@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow } from 'electron'
-import { timeResponse, type TimedResponse } from '@/electron/benchmark-request'
+import { timeResponse, type ChatMessage, type TimedResponse } from '@/electron/benchmark-request'
 import { readBenchmarkResults, writeBenchmarkResults } from '@/electron/benchmark-store'
 import { getModularBridgeState } from '@/electron/service-bridge/modular-state'
 import {
@@ -12,6 +12,7 @@ import {
     BENCHMARK_REPEATS,
     BENCHMARK_VERSION,
     IDLE_BENCHMARK_STATE,
+    type BenchmarkFollowUp,
     type BenchmarkLoad,
     type BenchmarkResult,
     type BenchmarkSettings,
@@ -38,23 +39,30 @@ const WRITING_PROMPT =
     'high-speed trains. Cover the engineering, the people and the effect on towns. ' +
     'Write at least 1500 words of plain prose and do not stop early.'
 
-const LONG_PROMPT = [
-    'Below is a yard log. Reply with a detailed summary of it.',
-    ...Array.from(
-        { length: 80 },
-        (_, index) =>
-            `Entry ${index + 1}: train ${(index * 37) % 900} arrived on track ${(index % 12) + 1} ` +
-            `with ${(index * 7) % 40} wagons and left ${(index * 11) % 60} minutes later.`
-    )
-].join('\n')
+function yardLog(entries: number): string {
+    return [
+        'Below is a yard log. Reply with a detailed summary of it.',
+        ...Array.from(
+            { length: entries },
+            (_, index) =>
+                `Entry ${index + 1}: train ${(index * 37) % 900} arrived on track ${(index % 12) + 1} ` +
+                `with ${(index * 7) % 40} wagons and left ${(index * 11) % 60} minutes later.`
+        )
+    ].join('\n')
+}
+
+const LONG_PROMPT = yardLog(80)
+
+// Some servers keep only longer conversations, such as those over 4,096 tokens.
+const CONVERSATION_OPENING = yardLog(180)
 
 /** A unique opening keeps a server from answering with a prompt it has already read. */
-function uncached(prompt: string): string {
-    return `Run ${randomUUID()}.\n${prompt}`
+function uncached(prompt: string): ChatMessage {
+    return { role: 'user', content: `Run ${randomUUID()}.\n${prompt}` }
 }
 
 function stepsPerModel(settings: BenchmarkSettings): number {
-    return 1 + BENCHMARK_REPEATS * 2 + settings.loads.length
+    return 1 + BENCHMARK_REPEATS * 3 + settings.loads.length
 }
 
 /** Results are read from disk the first time they are needed. */
@@ -122,10 +130,10 @@ async function benchmarkModel(
     const begin = (step: string) => patch({ current: { model, step } })
     const finishStep = () => patch({ completedSteps: currentState().completedSteps + 1 })
     const write = () =>
-        timeResponse(port, model, uncached(WRITING_PROMPT), settings.answerTokens, stop)
+        timeResponse(port, model, [uncached(WRITING_PROMPT)], settings.answerTokens, stop)
 
     begin('Warming up')
-    await timeResponse(port, model, uncached(WRITING_PROMPT), WARM_UP_TOKENS, stop)
+    await timeResponse(port, model, [uncached(WRITING_PROMPT)], WARM_UP_TOKENS, stop)
     finishStep()
 
     const singles: TimedResponse[] = []
@@ -147,7 +155,7 @@ async function benchmarkModel(
             const { promptTokens, firstTokenMs: readMs } = await timeResponse(
                 port,
                 model,
-                uncached(LONG_PROMPT),
+                [uncached(LONG_PROMPT)],
                 LONG_PROMPT_OUTPUT_TOKENS,
                 stop
             )
@@ -158,6 +166,30 @@ async function benchmarkModel(
         }
         finishStep()
     }
+
+    const followUps: BenchmarkFollowUp[] = []
+    for (let repeat = 1; repeat <= BENCHMARK_REPEATS; repeat++) {
+        begin(`Follow-up message, ${repeat} of ${BENCHMARK_REPEATS}`)
+        const opening = uncached(CONVERSATION_OPENING)
+        const time = async (messages: ChatMessage[]) =>
+            (await timeResponse(port, model, messages, LONG_PROMPT_OUTPUT_TOKENS, stop))
+                .firstTokenMs
+        try {
+            const firstMs = await time([opening])
+            const nextMs = await time([
+                opening,
+                { role: 'assistant', content: 'The yard was busy all day.' },
+                { role: 'user', content: 'Which track was used most?' }
+            ])
+            followUps.push({ firstMs, nextMs })
+        } catch {
+            // As above, the conversation may not fit this model.
+            stop.throwIfAborted()
+        }
+        finishStep()
+    }
+    const firstMs = median(followUps.map(followUp => followUp.firstMs))
+    const nextMs = median(followUps.map(followUp => followUp.nextMs))
 
     const loads: BenchmarkLoad[] = [
         { requests: 1, failures: 0, combined: speed, perResponse: speed }
@@ -191,6 +223,7 @@ async function benchmarkModel(
         hardware: hardwareUsed(model, startedAt),
         firstTokenMs,
         promptSpeed: median(promptSpeeds),
+        followUp: firstMs === null || nextMs === null ? null : { firstMs, nextMs },
         loads,
         estimated
     }

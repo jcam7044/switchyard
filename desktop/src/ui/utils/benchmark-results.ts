@@ -66,10 +66,28 @@ function changeDetail(change: string | null): string {
     return change === 'No change' ? 'Same as last run' : `${change} since last run`
 }
 
+/** How soon a follow-up starts, such as `80 ms` and `18× faster than a new chat`. */
+export function followUpLabels({
+    followUp
+}: BenchmarkResult): { time: string; comparison: string } | null {
+    if (!followUp) return null
+    const { firstMs, nextMs } = followUp
+    const times = firstMs / Math.max(nextMs, 1)
+    return {
+        time: nextMs < 1000 ? `${Math.round(nextMs)} ms` : formatFirstToken(nextMs),
+        // A smaller difference could be chance, and says the history was read again.
+        comparison:
+            times < 1.5
+                ? 'No faster than a new chat'
+                : `${times < 10 ? times.toFixed(1) : Math.round(times)}× faster than a new chat`
+    }
+}
+
 /** A result's main numbers, on both the page and the share image. */
 export function benchmarkStats(result: BenchmarkResult, change: string | null): BenchmarkStat[] {
     const speed = singleSpeed(result)
     const peak = peakLoad(result)
+    const followUp = followUpLabels(result)
     return [
         {
             label: 'Speed',
@@ -96,6 +114,11 @@ export function benchmarkStats(result: BenchmarkResult, change: string | null): 
                 result.promptSpeed === null ? '–' : Math.round(result.promptSpeed).toLocaleString(),
             unit: result.promptSpeed === null ? undefined : 'tok/s',
             detail: result.promptSpeed === null ? 'Not measured' : 'Long prompt'
+        },
+        {
+            label: 'Follow-up',
+            value: followUp?.time ?? '–',
+            detail: followUp?.comparison ?? 'Not measured'
         }
     ]
 }

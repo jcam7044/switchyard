@@ -42,8 +42,9 @@ function Progress({ state }: { state: BenchmarkState }) {
 
 /** The steps in words, such as `…, then 2, 4 and 8 requests at once.` */
 function testDescription(loads: readonly number[]): string {
-    const steps = 'Runs the same test on each model: single requests, long prompts'
-    if (loads.length === 0) return `${steps.replace(', long', ' and long')}.`
+    const steps =
+        'Runs the same test on each model: single requests, long prompts, follow-up messages'
+    if (loads.length === 0) return `${steps.replace(', follow-up', ' and follow-up')}.`
     const last = loads[loads.length - 1]
     const list = loads.length > 1 ? `${loads.slice(0, -1).join(', ')} and ${last}` : `${last}`
     return `${steps}, then ${list} requests at once.`

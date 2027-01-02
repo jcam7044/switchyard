@@ -12,7 +12,7 @@ import {
     CardBrand
 } from '@/ui/components/ShareCardArt'
 import { CHART_INK } from '@/ui/constants/chart'
-import { peakLoad } from '@/ui/utils/benchmark-results'
+import { followUpLabels, peakLoad } from '@/ui/utils/benchmark-results'
 import { formatFirstToken, formatSpeed } from '@/ui/utils/model-health'
 import { shorten } from '@/ui/utils/shorten'
 
@@ -23,6 +23,7 @@ const INSET = 28
 const ROW_TOP = 82
 const ROWS_HEIGHT = 384
 const MAX_ROW_HEIGHT = 92
+const TILE_GAP = 10
 const MAX_NAME_LENGTH = 46
 
 /** Joins the labels over as many lines as they need, without splitting one. */
@@ -96,6 +97,18 @@ export function BenchmarkCard({
     // Rows get smaller when there are more than usual.
     const rowScale = rowHeight / MAX_ROW_HEIGHT
     const barHeight = 12 * rowScale
+    const followUp = followUpLabels(result)
+    const tiles = [
+        {
+            label: 'Prompt reading',
+            value: promptSpeed === null ? '–' : Math.round(promptSpeed).toLocaleString(),
+            detail: 'Long prompt, tok/s'
+        },
+        ...(followUp
+            ? [{ label: 'Follow-up', value: followUp.time, detail: followUp.comparison }]
+            : [])
+    ]
+    const tileWidth = (PANEL.width - 28 - TILE_GAP * (tiles.length - 1)) / tiles.length
     const barWidth = PANEL.width - INSET * 2
 
     return (
@@ -228,8 +241,8 @@ export function BenchmarkCard({
                             <rect
                                 y={52 * rowScale}
                                 width={barWidth}
-                                height={12}
-                                rx={6}
+                                height={barHeight}
+                                rx={barHeight / 2}
                                 fill={CARD_INK.track}
                             />
                             {load.combined !== null && (
@@ -247,29 +260,23 @@ export function BenchmarkCard({
                         </g>
                     )
                 })}
-                <rect
-                    x={14}
-                    y={PANEL.height - 104}
-                    width={PANEL.width - 28}
-                    height={90}
-                    rx={16}
-                    fill={CARD_INK.panel}
-                />
-                <text x={INSET} y={PANEL.height - 60} fontSize={21} fontWeight={700}>
-                    Prompt reading
-                </text>
-                <text x={INSET} y={PANEL.height - 35} fontSize={15} fill={CHART_INK.secondary}>
-                    Long prompt, tok/s
-                </text>
-                <text
-                    x={PANEL.width - INSET}
-                    y={PANEL.height - 46}
-                    fontSize={38}
-                    fontWeight={800}
-                    textAnchor="end"
-                >
-                    {promptSpeed === null ? '–' : Math.round(promptSpeed).toLocaleString()}
-                </text>
+                {tiles.map((tile, index) => (
+                    <g
+                        key={tile.label}
+                        transform={`translate(${14 + index * (tileWidth + TILE_GAP)} ${PANEL.height - 104})`}
+                    >
+                        <rect width={tileWidth} height={90} rx={16} fill={CARD_INK.panel} />
+                        <text x={14} y={25} fontSize={15} fill={CHART_INK.secondary}>
+                            {tile.label}
+                        </text>
+                        <text x={14} y={56} fontSize={28} fontWeight={800}>
+                            {tile.value}
+                        </text>
+                        <text x={14} y={77} fontSize={13} fill={CHART_INK.secondary}>
+                            {tile.detail}
+                        </text>
+                    </g>
+                ))}
             </g>
         </svg>
     )

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Workload, WorkloadPerformance } from '@/shared/types/workloads'
+import type { PromptTokens, Workload, WorkloadPerformance } from '@/shared/types/workloads'
 import { median } from '@/shared/utils/median'
 import { tokensPerSecond } from '@/ui/utils/model-health'
 
@@ -36,6 +36,8 @@ interface SpeedSummary {
     typical: number | null
     firstTokenMs: number | null
     tokens: number
+    /** From the responses whose server reported its prompt cache. */
+    prompt: PromptTokens
     requests: number
 }
 
@@ -59,6 +61,7 @@ export interface PerformanceReport {
     combined: { tokensPerSecond: number; responses: number; estimated: boolean } | null
     firstTokenMs: number | null
     tokens: number
+    prompt: PromptTokens
     requests: number
     failures: number
     /** Each model on each node, fastest first. */
@@ -70,11 +73,18 @@ interface Accumulator {
     samples: SpeedSample[]
     firstTokenMs: number[]
     tokens: number
+    prompt: PromptTokens
     requests: number
 }
 
 function emptyAccumulator(): Accumulator {
-    return { samples: [], firstTokenMs: [], tokens: 0, requests: 0 }
+    return {
+        samples: [],
+        firstTokenMs: [],
+        tokens: 0,
+        prompt: { total: 0, cached: 0 },
+        requests: 0
+    }
 }
 
 function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
@@ -100,6 +110,7 @@ function summarize(group: Accumulator): SpeedSummary {
         typical: median(group.samples.map(sample => sample.tokensPerSecond)),
         firstTokenMs: median(group.firstTokenMs),
         tokens: group.tokens,
+        prompt: group.prompt,
         requests: group.requests
     }
 }
@@ -201,6 +212,8 @@ export function buildPerformanceReport(
         for (const group of groups) {
             group.tokens += performance.outputTokens
             group.firstTokenMs.push(performance.firstTokenMs)
+            group.prompt.total += performance.prompt?.total ?? 0
+            group.prompt.cached += performance.prompt?.cached ?? 0
             if (isComparable(performance)) {
                 group.samples.push({
                     model,
@@ -238,6 +251,7 @@ export function buildPerformanceReport(
         combined: peakCombinedSpeed(generations),
         firstTokenMs: median(total.firstTokenMs),
         tokens: total.tokens,
+        prompt: total.prompt,
         requests: total.requests,
         failures,
         models: [...byModel.values()]

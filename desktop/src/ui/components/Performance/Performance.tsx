@@ -9,7 +9,7 @@ import { nodeColor } from '@/ui/constants/chart'
 import { useOverviewNodes } from '@/ui/hooks/useOverviewNodes'
 import { usePerformanceReport } from '@/ui/hooks/usePerformanceReport'
 import { clusterHardwareLabels } from '@/shared/utils/cluster-hardware'
-import { formatFirstToken, formatSpeed } from '@/ui/utils/model-health'
+import { formatFirstToken, formatShare, formatSpeed, promptReuse } from '@/ui/utils/model-health'
 import {
     PERFORMANCE_RANGES,
     type PerformanceRange,
@@ -48,38 +48,45 @@ function ModelTable({ report, nodes }: { report: PerformanceReport; nodes: reado
                                 <th className={`${cell} font-normal`}>Best tok/s</th>
                                 <th className={`${cell} font-normal`}>Typical tok/s</th>
                                 <th className={`${cell} font-normal`}>First token</th>
+                                <th className={`${cell} font-normal`}>Prompt cache</th>
                                 <th className={`${cell} font-normal`}>Tokens</th>
                                 <th className={`${cell} font-normal`}>Requests</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {report.models.map(row => (
-                                <tr key={`${row.nodeId}/${row.model}`}>
-                                    <td className="py-1.5 pr-4 break-all">{row.model}</td>
-                                    <td className="py-1.5 pr-4 whitespace-nowrap">
-                                        {nodes.find(node => node.id === row.nodeId)?.label}
-                                    </td>
-                                    <td className={`${cell} font-semibold`}>
-                                        {row.best === null
-                                            ? '–'
-                                            : formatSpeed(row.best, row.bestEstimated)}
-                                    </td>
-                                    <td className={cell}>
-                                        {row.typical === null
-                                            ? '–'
-                                            : formatSpeed(row.typical, false)}
-                                    </td>
-                                    <td className={cell}>
-                                        {row.firstTokenMs === null
-                                            ? '–'
-                                            : formatFirstToken(row.firstTokenMs)}
-                                    </td>
-                                    <td className={cell}>
-                                        {row.tokens === 0 ? '–' : row.tokens.toLocaleString()}
-                                    </td>
-                                    <td className={cell}>{row.requests.toLocaleString()}</td>
-                                </tr>
-                            ))}
+                            {report.models.map(row => {
+                                const reuse = promptReuse(row.prompt)
+                                return (
+                                    <tr key={`${row.nodeId}/${row.model}`}>
+                                        <td className="py-1.5 pr-4 break-all">{row.model}</td>
+                                        <td className="py-1.5 pr-4 whitespace-nowrap">
+                                            {nodes.find(node => node.id === row.nodeId)?.label}
+                                        </td>
+                                        <td className={`${cell} font-semibold`}>
+                                            {row.best === null
+                                                ? '–'
+                                                : formatSpeed(row.best, row.bestEstimated)}
+                                        </td>
+                                        <td className={cell}>
+                                            {row.typical === null
+                                                ? '–'
+                                                : formatSpeed(row.typical, false)}
+                                        </td>
+                                        <td className={cell}>
+                                            {row.firstTokenMs === null
+                                                ? '–'
+                                                : formatFirstToken(row.firstTokenMs)}
+                                        </td>
+                                        <td className={cell}>
+                                            {reuse === null ? '–' : formatShare(reuse)}
+                                        </td>
+                                        <td className={cell}>
+                                            {row.tokens === 0 ? '–' : row.tokens.toLocaleString()}
+                                        </td>
+                                        <td className={cell}>{row.requests.toLocaleString()}</td>
+                                    </tr>
+                                )
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -99,6 +106,8 @@ function NodePanel({ node, report }: { node: NodeItem; report: PerformanceReport
         if (summary.typical !== null) {
             facts.push(`Typical ${formatSpeed(summary.typical, false)} tok/s`)
         }
+        const reuse = promptReuse(summary.prompt)
+        if (reuse !== null) facts.push(`Prompt cache ${formatShare(reuse)} reused`)
         if (summary.tokens > 0) facts.push(`${summary.tokens.toLocaleString()} tokens`)
         facts.push(`${summary.requests.toLocaleString()} requests`)
     }
@@ -216,7 +225,8 @@ export default function Performance() {
                     ))}
                     <Text kind="body/regular/sm" className="text-subtle-color px-1">
                         Speed and tokens cover streamed responses from OpenAI-compatible servers.
-                        Requests cover every engine.
+                        Requests cover every engine. Prompt cache is the share of prompt tokens a
+                        server did not have to read again, when it reports this.
                     </Text>
                 </>
             ) : (

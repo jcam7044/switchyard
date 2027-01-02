@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Workload, WorkloadPerformance } from '@/shared/types/workloads'
+import type { PromptTokens, Workload, WorkloadPerformance } from '@/shared/types/workloads'
 import { median } from '@/shared/utils/median'
 
 /** Older requests say little about how a server behaves now. */
@@ -45,12 +45,18 @@ export function tokensPerSecond(performance: WorkloadPerformance): number {
     return ((performance.outputTokens - 1) * 1000) / performance.generationMs
 }
 
+/** The share of prompt tokens reused; null when no server reported any. */
+export function promptReuse({ total, cached }: PromptTokens): number | null {
+    return total === 0 ? null : cached / total
+}
+
 /** Weighted by length, because reusing a long prompt saves the most time. */
-function promptReuse(timed: readonly WorkloadPerformance[]): number | null {
+function recentPromptReuse(timed: readonly WorkloadPerformance[]): number | null {
     const prompts = timed.flatMap(({ prompt }) => (prompt ? [prompt] : []))
-    const total = prompts.reduce((sum, prompt) => sum + prompt.total, 0)
-    if (total === 0) return null
-    return prompts.reduce((sum, prompt) => sum + prompt.cached, 0) / total
+    return promptReuse({
+        total: prompts.reduce((sum, prompt) => sum + prompt.total, 0),
+        cached: prompts.reduce((sum, prompt) => sum + prompt.cached, 0)
+    })
 }
 
 /**
@@ -93,7 +99,7 @@ export function modelHealthForNode(
         health.set(model, {
             requests: recent.length,
             failures: recent.filter(r => r.failed).length,
-            promptReuse: promptReuse(timed),
+            promptReuse: recentPromptReuse(timed),
             tokensPerSecond: median(withSpeed.map(tokensPerSecond)),
             speedEstimated: withSpeed.some(p => p.outputTokensEstimated),
             firstTokenMs: median(timed.map(p => p.firstTokenMs))
@@ -107,6 +113,11 @@ export function formatSpeed(tokensPerSecond: number, estimated: boolean): string
     const shown =
         tokensPerSecond < 10 ? tokensPerSecond.toFixed(1) : Math.round(tokensPerSecond).toString()
     return `${estimated ? '~' : ''}${shown}`
+}
+
+/** A share as a percentage, rounded down so that 100% means all of it. */
+export function formatShare(share: number): string {
+    return `${Math.floor(share * 100)}%`
 }
 
 export function formatFirstToken(milliseconds: number): string {
@@ -136,9 +147,8 @@ export function workloadSpeedLabels({ performance }: Pick<Workload, 'performance
     })
 }
 
-/** Rounded down, so that 100% means all of it. */
 export function promptReuseLabel({ promptReuse }: ModelHealth): string | null {
-    return promptReuse === null ? null : `Prompt cache: ${Math.floor(promptReuse * 100)}% reused`
+    return promptReuse === null ? null : `Prompt cache: ${formatShare(promptReuse)} reused`
 }
 
 export function modelFailureLabel(health: ModelHealth): string {

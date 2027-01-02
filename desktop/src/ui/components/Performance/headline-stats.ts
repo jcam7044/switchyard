@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { formatFirstToken, formatSpeed } from '@/ui/utils/model-health'
+import { formatFirstToken, formatShare, formatSpeed, promptReuse } from '@/ui/utils/model-health'
 import type { PerformanceReport } from '@/ui/utils/performance-report'
+
+const REUSE_LABEL = 'Prompt tokens reused'
+const REQUESTS_LABEL = 'Requests'
 
 interface HeadlineStat {
     label: string
@@ -11,9 +14,10 @@ interface HeadlineStat {
     detail: string
 }
 
-/** The cluster's main numbers, on both the page and the share image. */
+/** The cluster's main numbers. */
 export function headlineStats(report: PerformanceReport): HeadlineStat[] {
-    const { fastest, combined, firstTokenMs, tokens, requests, failures } = report
+    const { fastest, combined, firstTokenMs, tokens, prompt, requests, failures } = report
+    const reuse = promptReuse(prompt)
     const served = requests - failures
     return [
         {
@@ -41,7 +45,15 @@ export function headlineStats(report: PerformanceReport): HeadlineStat[] {
             detail: 'Median'
         },
         {
-            label: 'Requests',
+            label: REUSE_LABEL,
+            value: reuse === null ? '–' : formatShare(reuse),
+            detail:
+                reuse === null
+                    ? 'None reported'
+                    : `${prompt.cached.toLocaleString()} of ${prompt.total.toLocaleString()}`
+        },
+        {
+            label: REQUESTS_LABEL,
             value: requests.toLocaleString(),
             detail:
                 requests === 0
@@ -51,4 +63,10 @@ export function headlineStats(report: PerformanceReport): HeadlineStat[] {
                       : `${served.toLocaleString()} answered, ${failures.toLocaleString()} failed`
         }
     ]
+}
+
+/** The five numbers the share image has room for. Reuse replaces requests once it is known. */
+export function shareStats(report: PerformanceReport): HeadlineStat[] {
+    const left = promptReuse(report.prompt) === null ? REUSE_LABEL : REQUESTS_LABEL
+    return headlineStats(report).filter(stat => stat.label !== left)
 }

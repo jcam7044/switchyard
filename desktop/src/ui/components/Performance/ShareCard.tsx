@@ -17,7 +17,7 @@ import {
     type PerformanceRange,
     type PerformanceReport
 } from '@/ui/utils/performance-report'
-import { headlineStats } from './headline-stats'
+import { shareStats } from './headline-stats'
 import { PerformanceChartSvg, type ChartNode } from './PerformanceChartSvg'
 import { shorten } from '@/ui/utils/shorten'
 
@@ -43,7 +43,7 @@ export function ShareCard({
     hardware: readonly string[]
     ref: Ref<SVGSVGElement>
 }) {
-    const stats = headlineStats(report)
+    const stats = shareStats(report)
     const tileWidth = (WIDTH - EDGE * 2 - 16 * (stats.length - 1)) / stats.length
     const shownNodes = nodes.filter(node => (report.nodes.get(node.id)?.best ?? null) !== null)
     const models = report.models.filter(model => model.best !== null).slice(0, MAX_MODELS)

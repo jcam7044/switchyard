@@ -37,6 +37,12 @@ function hasOutput(event: JsonObject): boolean {
     })
 }
 
+/** One message of a chat request. */
+export interface ChatMessage {
+    role: 'user' | 'assistant'
+    content: string
+}
+
 /** Reads the events of a stream line by line; the callback gets each parsed `data:` line. */
 async function readEvents(
     body: ReadableStream<Uint8Array>,
@@ -61,7 +67,7 @@ async function readEvents(
 export async function timeResponse(
     port: number,
     model: string,
-    prompt: string,
+    messages: ChatMessage[],
     maxTokens: number,
     stop: AbortSignal
 ): Promise<TimedResponse> {
@@ -71,7 +77,7 @@ export async function timeResponse(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             model,
-            messages: [{ role: 'user', content: prompt }],
+            messages,
             max_tokens: maxTokens,
             temperature: 0,
             stream: true,

@@ -37,7 +37,7 @@ vi.mock('@/electron/service-bridge/modular-state', () => ({
 interface ChatRequest {
     model: string
     max_tokens: number
-    messages: { content: string }[]
+    messages: { role: string; content: string }[]
 }
 
 let server: Server
@@ -139,11 +139,33 @@ describe('benchmark run', () => {
         ).toThrow('not available')
     })
 
-    it('never sends the same prompt twice, so a prompt cache cannot help', async () => {
+    it('compares a long conversation with its next message', async () => {
+        answer = (request, response) =>
+            setTimeout(() => streamAnswer(response), request.messages.length > 1 ? 0 : 60)
+
+        const [result] = (await runToEnd(['fast'], { loads: [], answerTokens: 256 })).results
+
+        const followUps = requests.filter(request => request.messages.length > 1)
+        expect(followUps).toHaveLength(3)
+        for (const { messages } of followUps) {
+            expect(messages.map(message => message.role)).toEqual(['user', 'assistant', 'user'])
+            const opening = requests.find(
+                request =>
+                    request.messages.length === 1 &&
+                    request.messages[0].content === messages[0].content
+            )
+            expect(opening).toBeDefined()
+        }
+        expect(result.followUp?.firstMs).toBeGreaterThan(result.followUp?.nextMs ?? Infinity)
+    })
+
+    it('never starts two conversations alike, so a prompt cache cannot help', async () => {
         await runToEnd(['fast'])
 
-        const openings = requests.map(request => request.messages[0].content.slice(0, 40))
-        expect(new Set(openings).size).toBe(requests.length)
+        const openings = requests
+            .filter(request => request.messages.length === 1)
+            .map(request => request.messages[0].content.slice(0, 40))
+        expect(new Set(openings).size).toBe(openings.length)
     })
 
     it('counts output events when the server reports no usage', async () => {
@@ -227,12 +249,15 @@ describe('saved benchmark results', () => {
     it('from before the answer length could be chosen count as 256 tokens', async () => {
         const { results } = await runToEnd(['fast'])
         const file = path.join(environment.userData, 'configs', 'benchmarks.json')
-        const { answerTokens: _, ...older } = results[0]
+        const { answerTokens: _, followUp: __, ...older } = results[0]
         fs.writeFileSync(file, JSON.stringify([older]))
         vi.resetModules()
         const restarted = await import('@/electron/benchmark')
 
-        expect(restarted.getBenchmarkState().results[0].answerTokens).toBe(256)
+        expect(restarted.getBenchmarkState().results[0]).toMatchObject({
+            answerTokens: 256,
+            followUp: null
+        })
     })
 
     it('are still there after a restart, until removed', async () => {

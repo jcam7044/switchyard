@@ -36,6 +36,15 @@ export interface BenchmarkLoad {
     perResponse: number | null
 }
 
+/**
+ * Time to first token of a long conversation's first message and of its next one.
+ * A server that reuses its prompt cache starts the second much sooner.
+ */
+export interface BenchmarkFollowUp {
+    firstMs: number
+    nextMs: number
+}
+
 /** One model's finished benchmark. */
 export interface BenchmarkResult {
     id: string
@@ -49,6 +58,8 @@ export interface BenchmarkResult {
     firstTokenMs: number
     /** Prompt tokens per second, from a long prompt; null when it could not be measured. */
     promptSpeed: number | null
+    /** Null when it could not be measured, and in runs from before it was tested. */
+    followUp: BenchmarkFollowUp | null
     /** From 1 request up. Ends early at the first load with a failure. */
     loads: BenchmarkLoad[]
     /** The server reported no token counts, so output events were counted. */

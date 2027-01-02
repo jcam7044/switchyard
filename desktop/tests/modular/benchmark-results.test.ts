@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { STANDARD_BENCHMARK, type BenchmarkResult } from '@/shared/types/benchmark'
 import {
     benchmarkStats,
+    followUpLabels,
     peakLoad,
     previousResult,
     resultsByModel,
@@ -21,6 +22,7 @@ function result(completedAt: number, speed: number, changes: Partial<BenchmarkRe
         answerTokens: 256,
         hardware: ['1 node'],
         firstTokenMs: 250,
+        followUp: { firstMs: 1800, nextMs: 100 },
         promptSpeed: 1234.4,
         loads: [
             { requests: 1, failures: 0, combined: speed, perResponse: speed },
@@ -31,6 +33,19 @@ function result(completedAt: number, speed: number, changes: Partial<BenchmarkRe
         ...changes
     } satisfies BenchmarkResult
 }
+
+describe('followUpLabels', () => {
+    it.each([
+        [{ firstMs: 2000, nextMs: 1900 }, '1.9 s', 'No faster than a new chat'],
+        [{ firstMs: 2000, nextMs: 400 }, '400 ms', '5.0× faster than a new chat']
+    ])('describes %o', (followUp, time, comparison) => {
+        expect(followUpLabels(result(40, 1, { followUp }))).toEqual({ time, comparison })
+    })
+
+    it('has nothing to say when it was not tested', () => {
+        expect(followUpLabels(result(40, 1, { followUp: null }))).toBeNull()
+    })
+})
 
 describe('saved benchmark settings', () => {
     it('keep only choices that are offered, in order', () => {
@@ -84,7 +99,8 @@ describe('benchmark results', () => {
             ['100', '+18% since last run'],
             ['150', '2 requests at once'],
             ['0.3 s', 'Short prompt'],
-            [(1234).toLocaleString(), 'Long prompt']
+            [(1234).toLocaleString(), 'Long prompt'],
+            ['100 ms', '18× faster than a new chat']
         ])
     })
 

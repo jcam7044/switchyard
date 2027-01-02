@@ -48,6 +48,12 @@ export interface ModelFailure {
     nodeId: string
 }
 
+/** Prompt length, and how much of it the server reused from its cache. */
+export interface PromptTokens {
+    total: number
+    cached: number
+}
+
 export interface WorkloadPerformance {
     /** Dispatch to first output, including engine queueing and prompt reading. */
     firstTokenMs: number
@@ -56,6 +62,6 @@ export interface WorkloadPerformance {
     outputTokens: number
     /** The server reported no token usage, so `outputTokens` counts output events. */
     outputTokensEstimated: boolean
-    /** Prompt tokens, and how many the server reused from its cache; absent when it did not say. */
-    prompt?: { total: number; cached: number }
+    /** Absent when the server did not report its prompt cache. */
+    prompt?: PromptTokens
 }

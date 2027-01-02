@@ -5,6 +5,7 @@ import { Button, Flex, Stack, Text } from '@nvidia/foundations-react-core'
 import type { BenchmarkResult } from '@/shared/types/benchmark'
 import {
     benchmarkStats,
+    followUpLabels,
     peakLoad,
     previousResult,
     singleSpeed,
@@ -40,6 +41,7 @@ function RunTable({
                         <th className={`${cell} font-normal`}>Top combined</th>
                         <th className={`${cell} font-normal`}>First token</th>
                         <th className={`${cell} font-normal`}>Prompt reading</th>
+                        <th className={`${cell} font-normal`}>Follow-up</th>
                         <th aria-label="Actions" />
                     </tr>
                 </thead>
@@ -68,6 +70,7 @@ function RunTable({
                                         ? '–'
                                         : Math.round(run.promptSpeed).toLocaleString()}
                                 </td>
+                                <td className={cell}>{followUpLabels(run)?.time ?? '–'}</td>
                                 <td className="py-1 text-right whitespace-nowrap">
                                     <Button
                                         kind="tertiary"

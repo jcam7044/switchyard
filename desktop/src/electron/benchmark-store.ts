@@ -7,6 +7,7 @@ import path from 'node:path'
 import type { JsonObject, JsonValue } from '@/electron/service-bridge/json-rpc-subprocess'
 import {
     STANDARD_BENCHMARK,
+    type BenchmarkFollowUp,
     type BenchmarkLoad,
     type BenchmarkResult
 } from '@/shared/types/benchmark'
@@ -38,6 +39,12 @@ function parseLoad(value: JsonValue): BenchmarkLoad[] {
     ]
 }
 
+function parseFollowUp(value: JsonValue | undefined): BenchmarkFollowUp | null {
+    const followUp = objectValue(value)
+    if (typeof followUp?.firstMs !== 'number' || typeof followUp.nextMs !== 'number') return null
+    return { firstMs: followUp.firstMs, nextMs: followUp.nextMs }
+}
+
 /** One saved result, or nothing when it is not readable. */
 function parseResult(value: JsonValue): BenchmarkResult[] {
     const result = objectValue(value)
@@ -63,6 +70,7 @@ function parseResult(value: JsonValue): BenchmarkResult[] {
             hardware: result.hardware.filter(label => typeof label === 'string'),
             firstTokenMs: result.firstTokenMs,
             promptSpeed: numberOrNull(result.promptSpeed),
+            followUp: parseFollowUp(result.followUp),
             loads: result.loads.flatMap(parseLoad),
             estimated: result.estimated === true
         }
