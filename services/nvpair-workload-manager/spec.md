@@ -82,6 +82,7 @@ Tracks inference workloads cluster-wide as they are queued, executed, and retire
     generationMs: number
     outputTokens: number
     outputTokensEstimated?: boolean
+    prompt?: { total: number; cached: number }  // Prompt tokens, and those reused from the server's cache. Absent when the server did not report it.
   }
   failedOn?: string[]     // Nodes that failed this request, each once. Optional/additive (§7.3).
   alias?: string          // Model alias the client requested; `model` is the one used. Optional/additive (§7.3).

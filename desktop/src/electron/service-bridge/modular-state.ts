@@ -479,6 +479,13 @@ function parseWorkload(value: JsonValue | undefined): Workload | null {
             outputTokens: numberValue(performance.outputTokens),
             outputTokensEstimated: performance.outputTokensEstimated === true
         }
+        const prompt = objectValue(performance.prompt)
+        if (prompt) {
+            workload.performance.prompt = {
+                total: numberValue(prompt.total),
+                cached: numberValue(prompt.cached)
+            }
+        }
     }
     const failedOn = stringArrayValue(obj.failedOn)
     if (failedOn.length > 0) workload.failedOn = failedOn

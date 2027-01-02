@@ -48,6 +48,9 @@ last 20 requests in the past 24 hours:
   for streamed responses. Time to first token includes waiting in the server's
   queue and reading the prompt. A `~` means the server did not report token
   usage, so Switchyard counted output events instead.
+- **Prompt cache** is the share of prompt tokens the server reused instead of reading
+  again, when it reports this. New conversations lower it, so a low number does not
+  mean that caching is off. Without the number, the server did not report one.
 - **Failures** are requests the server could not answer: server errors, failed
   connections, and answers that broke off. A request that another node then
   answered still counts against the node that failed it. Requests you cancel,
@@ -112,6 +115,18 @@ change in single-request speed since the model's previous run with the same answ
 length. **Share** makes an image with the
 model, its hardware and the results, without node names. **Stop** cancels the test
 and keeps the models already finished.
+
+## Conversations and prompt caching
+
+Most servers keep a conversation they have read in memory, so they can answer the
+next message sooner. When several nodes serve the same model, Switchyard sends each
+follow-up to the node that answered before, and new conversations to the least busy
+node. This is automatic.
+
+A conversation moves when its node has more jobs than another one, is busy with other
+work, or is offline. The new node then reads the whole conversation once, and the
+conversation stays there. Your server must have prompt caching turned on to benefit.
+**Prompt cache** on the node card shows how much is being reused.
 
 ## Model aliases
 

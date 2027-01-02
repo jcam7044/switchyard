@@ -206,6 +206,13 @@ preference that the broker supplies with `node/set-model-aliases`. The proxy use
 the first model with an available node and falls back down the list. Refer to
 [Model aliases](spec.md#model-aliases).
 
+### Conversations
+
+On the `openai` engine a follow-up request prefers the node that answered the
+conversation before, so that the engine can reuse its prompt cache. It goes to a
+less loaded node when that one is busier or unavailable. Refer to
+[Conversations](spec.md#61-conversations).
+
 ### IPC Transport
 
 By default the proxy communicates over **stdin/stdout** using newline-delimited

@@ -22,6 +22,8 @@ interface Speed {
 export interface ModelHealth extends Speed {
     requests: number
     failures: number
+    /** Share of prompt tokens the server reused from its cache; null when it did not say. */
+    promptReuse: number | null
 }
 
 /** What one request showed about one model on one node. */
@@ -41,6 +43,14 @@ function hasSpeed(performance: WorkloadPerformance): boolean {
 /** The first token arrives as the generation clock starts, so it is not counted. */
 export function tokensPerSecond(performance: WorkloadPerformance): number {
     return ((performance.outputTokens - 1) * 1000) / performance.generationMs
+}
+
+/** Weighted by length, because reusing a long prompt saves the most time. */
+function promptReuse(timed: readonly WorkloadPerformance[]): number | null {
+    const prompts = timed.flatMap(({ prompt }) => (prompt ? [prompt] : []))
+    const total = prompts.reduce((sum, prompt) => sum + prompt.total, 0)
+    if (total === 0) return null
+    return prompts.reduce((sum, prompt) => sum + prompt.cached, 0) / total
 }
 
 /**
@@ -83,6 +93,7 @@ export function modelHealthForNode(
         health.set(model, {
             requests: recent.length,
             failures: recent.filter(r => r.failed).length,
+            promptReuse: promptReuse(timed),
             tokensPerSecond: median(withSpeed.map(tokensPerSecond)),
             speedEstimated: withSpeed.some(p => p.outputTokensEstimated),
             firstTokenMs: median(timed.map(p => p.firstTokenMs))
@@ -123,6 +134,11 @@ export function workloadSpeedLabels({ performance }: Pick<Workload, 'performance
         speedEstimated: performance.outputTokensEstimated,
         firstTokenMs: performance.firstTokenMs
     })
+}
+
+/** Rounded down, so that 100% means all of it. */
+export function promptReuseLabel({ promptReuse }: ModelHealth): string | null {
+    return promptReuse === null ? null : `Prompt cache: ${Math.floor(promptReuse * 100)}% reused`
 }
 
 export function modelFailureLabel(health: ModelHealth): string {

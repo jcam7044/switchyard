@@ -14,6 +14,7 @@ import {
 import {
     modelFailureLabel,
     modelHealthForNode,
+    promptReuseLabel,
     speedLabels,
     workloadSpeedLabels
 } from '@/ui/utils/model-health'
@@ -62,10 +63,30 @@ describe('modelHealthForNode', () => {
         expect(health).toEqual({
             requests: 3,
             failures: 0,
+            promptReuse: null,
             tokensPerSecond: 40,
             speedEstimated: false,
             firstTokenMs: 300
         })
+    })
+
+    it('weighs prompt reuse by length and skips requests without a report', () => {
+        const withPrompt = (total: number, cached: number) =>
+            request({
+                performance: {
+                    firstTokenMs: 300,
+                    generationMs: 1000,
+                    outputTokens: 41,
+                    outputTokensEstimated: false,
+                    prompt: { total, cached }
+                }
+            })
+        const requests = [withPrompt(100, 0), withPrompt(900, 899), request()]
+
+        const health = modelHealthForNode(requests, 'node-a', NOW).get('model-a')
+
+        expect(health?.promptReuse).toBeCloseTo(0.899)
+        expect(health && promptReuseLabel(health)).toBe('Prompt cache: 89% reused')
     })
 
     it('keeps each model and node separate', () => {
@@ -154,12 +175,15 @@ describe('model health labels', () => {
         const health = {
             requests: 1,
             failures: 0,
+            promptReuse: null,
             tokensPerSecond: 42.4,
             speedEstimated: true,
             firstTokenMs: 340
         }
 
         expect(speedLabels(health)).toEqual(['~42 tok/s', '0.3 s to first token'])
+        expect(promptReuseLabel(health)).toBeNull()
+        expect(promptReuseLabel({ ...health, promptReuse: 0 })).toBe('Prompt cache: 0% reused')
         expect(modelFailureLabel(health)).toBe('No failures in 1 recent request')
         expect(modelFailureLabel({ ...health, requests: 12, failures: 2 })).toBe(
             '2 of 12 recent requests failed'
@@ -190,7 +214,12 @@ describe('workload measurements from the broker', () => {
         originatedFrom: 'measured-node',
         scheduledOn: 'node-b',
         createdAt: 100,
-        performance: { firstTokenMs: 300, generationMs: 2000, outputTokens: 80 },
+        performance: {
+            firstTokenMs: 300,
+            generationMs: 2000,
+            outputTokens: 80,
+            prompt: { total: 100, cached: 90 }
+        },
         failedOn: ['node-a'],
         alias: 'coder',
         fallbackFrom: [{ model: 'model-b', nodeId: 'node-c' }]
@@ -202,7 +231,8 @@ describe('workload measurements from the broker', () => {
                 firstTokenMs: 300,
                 generationMs: 2000,
                 outputTokens: 80,
-                outputTokensEstimated: false
+                outputTokensEstimated: false,
+                prompt: { total: 100, cached: 90 }
             },
             failedOn: ['node-a'],
             alias: 'coder',

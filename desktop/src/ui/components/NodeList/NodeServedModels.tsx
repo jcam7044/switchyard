@@ -11,6 +11,7 @@ import { useWorkloadsStore } from '@/ui/stores/workloads.store'
 import {
     modelFailureLabel,
     modelHealthForNode,
+    promptReuseLabel,
     speedLabels,
     type ModelHealth
 } from '@/ui/utils/model-health'
@@ -19,7 +20,8 @@ import { servedModelNames } from '@/ui/utils/served-model-names'
 
 const HEALTH_TITLE =
     'Typical speed and failures over the last 20 requests in the past 24 hours. ' +
-    'Speed is measured on streamed responses.'
+    'Speed is measured on streamed responses. Prompt cache is the share of prompt tokens ' +
+    'the server did not have to read again; new conversations lower it.'
 
 function ModelDetailsText({ details }: { details: ModelDetails | undefined }) {
     const labels = modelDetailLabels(details)
@@ -39,10 +41,12 @@ function ModelHealthText({ health }: { health: ModelHealth | undefined }) {
             </Text>
         )
     }
-    const speed = speedLabels(health)
+    const labels = [...speedLabels(health), promptReuseLabel(health)].filter(
+        label => label !== null
+    )
     return (
         <Text kind="body/regular/sm" className="text-subtle-color" title={HEALTH_TITLE}>
-            {speed.map(label => `${label} · `)}
+            {labels.map(label => `${label} · `)}
             <span
                 style={
                     health.failures > 0 ? { color: 'var(--text-color-feedback-danger)' } : undefined

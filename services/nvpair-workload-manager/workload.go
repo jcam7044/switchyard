@@ -103,6 +103,15 @@ type Performance struct {
 	GenerationMs          int64 `json:"generationMs"`
 	OutputTokens          int64 `json:"outputTokens"`
 	OutputTokensEstimated bool  `json:"outputTokensEstimated,omitempty"`
+
+	Prompt *PromptTokens `json:"prompt,omitempty"`
+}
+
+// PromptTokens is the length of a prompt and how much of it came from the
+// server's prompt cache.
+type PromptTokens struct {
+	Total  int64 `json:"total"`
+	Cached int64 `json:"cached"`
 }
 
 // lifecycleParams / removeParams are the params envelopes for the two kinds

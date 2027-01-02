@@ -11,6 +11,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"nvpair-shared/modelalias"
 )
@@ -78,8 +79,9 @@ func (f *facade) resolveRequested(requested string) (candidates []candidate, isA
 
 // reserveRequested reserves capacity among the owners of the first available
 // model only. Balancing across an alias's models would let a less loaded node
-// override the order the user chose.
-func (p *Proxy) reserveRequested(f *facade, candidates []candidate) ([]candidate, reservation) {
+// override the order the user chose. The node that last answered the
+// conversation is preferred.
+func (p *Proxy) reserveRequested(f *facade, candidates []candidate, history conversation) ([]candidate, reservation) {
 	if len(candidates) == 0 {
 		return candidates, reservation{}
 	}
@@ -87,7 +89,8 @@ func (p *Proxy) reserveRequested(f *facade, candidates []candidate) ([]candidate
 	if owners < 0 {
 		owners = len(candidates)
 	}
-	first, held := p.reserveCandidate(f, candidates[:owners:owners])
+	last := p.conversations.recall(history, candidates[0].model, time.Now())
+	first, held := p.reserveCandidate(f, candidates[:owners:owners], last)
 	return slices.Concat(first, candidates[owners:]), held
 }
 

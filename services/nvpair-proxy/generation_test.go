@@ -56,6 +56,31 @@ func TestGenerationMeter_CountsOutputTokens(t *testing.T) {
 			`data: {"type":"response.completed","response":{"usage":{"output_tokens":9}}}`+"\n\n", 9, false)
 }
 
+func TestGenerationMeter_ReadsHowMuchOfThePromptWasReused(t *testing.T) {
+	for _, tt := range []struct {
+		name, last string
+		want       *PromptTokens
+	}{
+		{"chat usage", `{"usage":{"prompt_tokens":100,"prompt_tokens_details":{"cached_tokens":90}}}`, &PromptTokens{Total: 100, Cached: 90}},
+		{"nothing reused", `{"usage":{"prompt_tokens":100,"prompt_tokens_details":{"cached_tokens":0}}}`, &PromptTokens{Total: 100}},
+		{"responses usage", `{"response":{"usage":{"input_tokens":100,"input_tokens_details":{"cached_tokens":90}}}}`, &PromptTokens{Total: 100, Cached: 90}},
+		{"llama.cpp timings", `{"timings":{"cache_n":90,"prompt_n":10}}`, &PromptTokens{Total: 100, Cached: 90}},
+		{"no cache report", `{"usage":{"prompt_tokens":100,"prompt_tokens_details":null}}`, nil},
+		{"details without a count", `{"usage":{"prompt_tokens":100,"prompt_tokens_details":{"audio_tokens":0}}}`, nil},
+		{"more reused than sent", `{"usage":{"prompt_tokens":10,"prompt_tokens_details":{"cached_tokens":90}}}`, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stream := `data: {"choices":[{"text":"a"}]}` + "\n\ndata: " + tt.last + "\n\n"
+			meter := newGenerationMeter(eventStream(strings.NewReader(stream)), time.Now())
+			_, err := io.ReadAll(meter)
+			require.NoError(t, err)
+
+			require.NotNil(t, meter.performance())
+			assert.Equal(t, tt.want, meter.performance().Prompt)
+		})
+	}
+}
+
 // Servers send keepalives and an empty role event while still reading the
 // prompt, so neither may stop the first-token clock.
 func TestGenerationMeter_TimesFirstRealOutput(t *testing.T) {

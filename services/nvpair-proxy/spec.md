@@ -176,7 +176,7 @@ For a model-bearing inference request:
 2. Order the eligible owners: explicit `node/select` pin, then the scheduler's
    priority list, then deterministic default ordering.
 3. Reserve the least estimated-loaded scheduler-listed candidate and move it to
-   the front (§6).
+   the front (§6), or the node that last answered this conversation (§6.1).
 4. Forward, failing over through the remaining candidates on a retryable status
    or transport error. An upstream model `404` counts as retryable, because
    positive inventory can be stale.
@@ -474,7 +474,9 @@ only; node selection does not read them. No generated text is kept or logged.
   `firstTokenMs` (dispatch to the serving node until its first output),
   `generationMs` (first output to last), `outputTokens`, and
   `outputTokensEstimated` when the server sent no `usage` and output events were
-  counted instead. Keepalive comments and empty role events are not output. A
+  counted instead. `prompt` holds the prompt's `total` tokens and the `cached` ones
+  the server reused, from `usage` or from llama.cpp's `timings`; it is absent when
+  the server reports neither. Keepalive comments and empty role events are not output. A
   buffered or compressed response is not timed.
 - `failedOn` lists each node that failed the request, once: a 5xx or 408, a
   connection failure, no content, leaving discovery mid-attempt, or breaking off
@@ -680,6 +682,31 @@ an entry with no id is skipped, a negative value is floored at zero, and
 pressure is capped at `schedulerwire.MaxGPUPressure`. A nodes-only payload is
 valid and gives every node a zero baseline. An empty list clears the
 scheduler's influence and leaves stable-id ordering.
+
+### 6.1 Conversations
+
+An engine keeps the prompts it has read in a cache on its own node, so a
+conversation that changes nodes is read again from the start. On engines whose
+profile sets `KeepsConversations` (`openai`), the proxy prefers the node that
+last answered a conversation.
+
+- **Identity.** The messages of a chat request, or the `input` items of a
+  Responses request, are hashed into one value per prefix, seeded with `tools`
+  and `instructions`. An accepted request stores the hash of its whole history
+  against the model and node. A follow-up resends that history, so one of its
+  prefixes matches; the longest match wins. Conversations that share only an
+  opening, such as a system prompt, do not match.
+- **Limits.** Histories under `minConversationBytes` (4 KiB) are ignored, as they
+  are quick to read again. An entry lasts `conversationTTL` (30 minutes) and at
+  most `maxConversations` (4096) are kept. Only hashes are held, seeded per
+  process, in memory; nothing is logged, stored on disk or shared with peers.
+- **When it applies.** The node must be an eligible owner that the scheduler
+  lists and that has not just stalled. It loses to the least loaded node
+  when it has more jobs (`pending + reservations`), or when its GPU pressure is
+  more than one band higher. Pressure is not compared for `ownPressureFades` (15
+  seconds) after the last answer, because it is then mostly the conversation's own.
+- **Order.** A manual pin still wins, and an alias still uses its first available
+  model. Later retry rounds (§5.1) go by load alone.
 
 ## 7. Listener personalities
 

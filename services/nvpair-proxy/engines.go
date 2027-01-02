@@ -131,6 +131,10 @@ type engineProfile struct {
 
 	// SupportsAliases lets a request name one of the cluster's model aliases.
 	SupportsAliases bool
+
+	// KeepsConversations prefers the node that last answered a conversation, so
+	// that its prompt cache is used again.
+	KeepsConversations bool
 }
 
 // ollamaBaseRoutes is the engine-specific surface that Ollama exposes before
@@ -242,6 +246,7 @@ func buildProfiles() []engineProfile {
 			ReservedPersistedPort: 8101,
 			MeasuresGeneration:    true,
 			SupportsAliases:       true,
+			KeepsConversations:    true,
 		},
 	}
 }

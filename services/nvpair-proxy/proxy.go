@@ -439,6 +439,10 @@ type Proxy struct {
 	coolMu    sync.Mutex
 	coolUntil map[string]time.Time
 
+	// conversations recalls which node last answered each conversation. Like the
+	// cooldowns it is this process's own experience, kept in memory only.
+	conversations *conversationMemory
+
 	// transportMu guards the long-lived HTTP transports reused across forwards
 	// and model-list fetches. Allocating a new http.Transport per request
 	// defeats connection pooling and leaks idle sockets until GC.
@@ -462,9 +466,10 @@ type Proxy struct {
 // enableFacade, so nothing is listening when this returns.
 func NewProxy(codec *Codec) *Proxy {
 	return &Proxy{
-		codec:    codec,
-		runID:    newRunID(),
-		activity: nodeactivity.NewReporter(activityReportInterval),
+		conversations: newConversationMemory(),
+		codec:         codec,
+		runID:         newRunID(),
+		activity:      nodeactivity.NewReporter(activityReportInterval),
 	}
 }
 
@@ -1311,8 +1316,12 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		resMu sync.Mutex
 		held  reservation
 	)
+	var history conversation
 	if isInf && model != "" {
-		candidates, held = p.reserveRequested(f, candidates)
+		if f.profile.KeepsConversations {
+			history = p.conversations.read(bodyBytes)
+		}
+		candidates, held = p.reserveRequested(f, candidates, history)
 	}
 	// Released exactly once, whichever way the request ends: normal unwind,
 	// client disconnect, or an early return below. Without this a node stays
@@ -1525,6 +1534,10 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// the commit point.
 	var meter *generationMeter
 
+	// answeredModel is set once a node accepts the request, from when its prompt
+	// cache holds the conversation.
+	answeredModel := ""
+
 	// noteNodeFailure records a node that failed this request. A requester that
 	// has gone proves nothing about the node, so it is not counted.
 	noteNodeFailure := func(nodeID string) {
@@ -1559,6 +1572,10 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	// first and the node is still counted as loaded while we report.
 	defer func() {
 		aborted := recover()
+		if answeredModel != "" {
+			// Again, because the cache and the GPU were in use until now.
+			p.conversations.remember(history, answeredModel, servedNodeID, time.Now())
+		}
 		// An aborted copy is operational detail, not a verdict on the job. A
 		// stream that already committed a 2xx is a completion whether or not
 		// it reached its end, so this never feeds the terminal state below,
@@ -1703,7 +1720,9 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		defer resMu.Unlock()
 		p.releaseReservation(held)
 		var out []candidate
-		out, held = p.reserveRequested(f, cands)
+		// The conversation's node has just failed this request, so a new round
+		// goes by load alone.
+		out, held = p.reserveRequested(f, cands, nil)
 		return out
 	}
 
@@ -1968,6 +1987,12 @@ func (f *facade) handleHTTP(w http.ResponseWriter, r *http.Request) {
 				ttfbMs = time.Since(start).Milliseconds()
 				servedNodeID = cand.id
 				servedTarget = cand.url.Host
+				if resp.StatusCode < http.StatusMultipleChoices {
+					// Before the copy, because a client can send its next request
+					// before this one has unwound.
+					answeredModel = cand.model
+					p.conversations.remember(history, answeredModel, cand.id, time.Now())
+				}
 				proxyErr = "" // clear any error recorded from a failed-over candidate
 				// Arm the liveness report only now. statusCapture also carries
 				// the proxy's OWN error bodies — ReverseProxy's ErrorHandler
@@ -2353,7 +2378,10 @@ type reservation struct {
 // this stays a host method and takes the facade whose request it is serving.
 // Process-wide is the point: two facades bursting at once are competing for the
 // same GPU, so a dispatch through either has to be visible to the other.
-func (p *Proxy) reserveCandidate(f *facade, candidates []candidate) ([]candidate, reservation) {
+//
+// last, when set, is the node that last answered this conversation. It is chosen
+// instead of the least loaded one while keepsConversation allows.
+func (p *Proxy) reserveCandidate(f *facade, candidates []candidate, last lastAnswer) ([]candidate, reservation) {
 	if len(candidates) == 0 {
 		return candidates, reservation{}
 	}
@@ -2372,7 +2400,8 @@ func (p *Proxy) reserveCandidate(f *facade, candidates []candidate) ([]candidate
 
 	// Read before taking priorityMu: the cooldown has its own lock and nothing
 	// else nests the two.
-	cooling := p.coolingSet(time.Now())
+	now := time.Now()
+	cooling := p.coolingSet(now)
 
 	p.priorityMu.Lock()
 	defer p.priorityMu.Unlock()
@@ -2417,6 +2446,11 @@ func (p *Proxy) reserveCandidate(f *facade, candidates []candidate) ([]candidate
 	}
 	if bestIndex < 0 {
 		return candidates, reservation{}
+	}
+
+	if index, ok := candidateIndex[last.nodeID]; ok && !cooling[last.nodeID] &&
+		p.keepsConversation(last, candidates[bestIndex].id, now) {
+		bestIndex = index
 	}
 
 	chosen := candidates[bestIndex]

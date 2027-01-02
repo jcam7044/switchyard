@@ -30,6 +30,10 @@ Within that eligible owner set, proxy target precedence is:
 2. the scheduler priority list;
 3. deterministic proxy default ordering.
 
+On the `openai` engine, a conversation prefers the node that last answered it over
+the least loaded one, unless that node is busier or unavailable. The proxy
+identifies conversations by seeded hashes held in memory only.
+
 An ineligible manual selection cannot override the capability gate. Retryable
 failover, including an upstream model `404` caused by stale positive inventory,
 continues only through other advertised owners and never broadens to excluded

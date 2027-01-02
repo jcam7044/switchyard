@@ -447,6 +447,19 @@ Where you put each model decides what routing can do with it:
 - **Where work actually ran is observable.** Use the **Jobs** view rather than
   inferring routing from inventory.
 
+### Conversations Stay Together
+
+An engine keeps the prompts it has read in a cache on its own machine. If a
+conversation moves to another node, that node has to read all of it again before it
+can answer. On the OpenAI-compatible engine, the proxy therefore remembers which node
+last answered each conversation and sends the next message there.
+
+It uses a less loaded node instead when that one has more jobs, is busy with
+something else, or is unavailable. Conversations under about 1,000 tokens always go by
+load, because they are quick to read again. The proxy keeps only one-way fingerprints
+of a conversation, in memory, for 30 minutes. Each machine remembers only the
+requests its own applications send.
+
 ### Scheduler Limitations
 
 There is one policy today and it combines job count with coarse GPU utilization.

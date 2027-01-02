@@ -56,4 +56,6 @@ export interface WorkloadPerformance {
     outputTokens: number
     /** The server reported no token usage, so `outputTokens` counts output events. */
     outputTokensEstimated: boolean
+    /** Prompt tokens, and how many the server reused from its cache; absent when it did not say. */
+    prompt?: { total: number; cached: number }
 }

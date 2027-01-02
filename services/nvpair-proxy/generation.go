@@ -28,6 +28,15 @@ type Performance struct {
 	// OutputTokensEstimated is set when the server reported no usage and the
 	// count is the number of output events, which is usually one per token.
 	OutputTokensEstimated bool `json:"outputTokensEstimated,omitempty"`
+	// Prompt is nil when the server did not report its prompt cache.
+	Prompt *PromptTokens `json:"prompt,omitempty"`
+}
+
+// PromptTokens is the length of a prompt and how much of it the server reused
+// from its cache instead of reading it again.
+type PromptTokens struct {
+	Total  int64 `json:"total"`
+	Cached int64 `json:"cached"`
 }
 
 // generationMeter reads an OpenAI-style event stream as it is copied to the
@@ -47,6 +56,7 @@ type generationMeter struct {
 	first, last time.Time
 	events      int64
 	usageTokens int64
+	prompt      *PromptTokens
 }
 
 // newGenerationMeter wraps resp's body, or returns nil when the response is not
@@ -100,6 +110,23 @@ func (m *generationMeter) observe(b []byte, now time.Time) {
 type streamUsage struct {
 	CompletionTokens int64 `json:"completion_tokens"` // chat and text completions
 	OutputTokens     int64 `json:"output_tokens"`     // responses
+
+	PromptTokens        int64         `json:"prompt_tokens"`
+	PromptTokensDetails *cacheDetails `json:"prompt_tokens_details"`
+	InputTokens         int64         `json:"input_tokens"` // responses
+	InputTokensDetails  *cacheDetails `json:"input_tokens_details"`
+}
+
+// cacheDetails keeps a missing count apart from a count of zero.
+type cacheDetails struct {
+	CachedTokens *int64 `json:"cached_tokens"`
+}
+
+// streamTimings is what llama.cpp servers report, even to a client that did not
+// ask for usage. PromptN leaves out the reused tokens.
+type streamTimings struct {
+	CacheN  *int64 `json:"cache_n"`
+	PromptN int64  `json:"prompt_n"`
 }
 
 // streamEvent is the part of a chat completion, text completion or responses
@@ -118,6 +145,7 @@ type streamEvent struct {
 	// response.output_text.delta.
 	Delta    json.RawMessage `json:"delta"`
 	Usage    *streamUsage    `json:"usage"`
+	Timings  *streamTimings  `json:"timings"`
 	Response struct {
 		Usage *streamUsage `json:"usage"`
 	} `json:"response"`
@@ -136,7 +164,12 @@ func (m *generationMeter) observeLine(line []byte, now time.Time) {
 		if usage != nil {
 			// Some servers send a running total, so the latest one wins.
 			m.usageTokens = max(m.usageTokens, usage.CompletionTokens, usage.OutputTokens)
+			m.notePrompt(usage.PromptTokens, usage.PromptTokensDetails)
+			m.notePrompt(usage.InputTokens, usage.InputTokensDetails)
 		}
+	}
+	if t := ev.Timings; t != nil && t.CacheN != nil {
+		m.notePrompt(*t.CacheN+t.PromptN, &cacheDetails{CachedTokens: t.CacheN})
 	}
 	if !ev.hasOutput() {
 		return
@@ -146,6 +179,17 @@ func (m *generationMeter) observeLine(line []byte, now time.Time) {
 	}
 	m.last = now
 	m.events++
+}
+
+// notePrompt records the prompt's reuse, unless the server did not report it or
+// the counts make no sense.
+func (m *generationMeter) notePrompt(total int64, details *cacheDetails) {
+	if details == nil || details.CachedTokens == nil {
+		return
+	}
+	if cached := *details.CachedTokens; total > 0 && cached >= 0 && cached <= total {
+		m.prompt = &PromptTokens{Total: total, Cached: cached}
+	}
 }
 
 func (ev *streamEvent) hasOutput() bool {
@@ -179,6 +223,7 @@ func (m *generationMeter) performance() *Performance {
 		FirstTokenMs: m.first.Sub(m.dispatched).Milliseconds(),
 		GenerationMs: m.last.Sub(m.first).Milliseconds(),
 		OutputTokens: m.usageTokens,
+		Prompt:       m.prompt,
 	}
 	if perf.OutputTokens == 0 {
 		perf.OutputTokens = m.events
